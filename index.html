@@ -4,7 +4,7 @@
 <head>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <!-- BLOQUE 00 v11 — APERTURA HTML + SDK FIREBASE + RECURSOS PWA        -->
+  <!-- BLOQUE 00 v14-A — APERTURA HTML + SDK FIREBASE + RECURSOS PWA        -->
   <!-- 09/10/2026                                                          -->
   <!--                                                                    -->
   <!-- RESPONSABILIDADES:                                                 -->
@@ -104,6 +104,13 @@
        listener de errores NO cubre estos hosts (whitelist solo
        gstatic/cdnjs/sheetjs), por eso el guard va en el <head> y no
        en el listener.
+
+    🟠 v14-A (Plan de Acción v3, Fase 2 / paso 2.3) — El link de
+       apple-touch-icon pasa de la raíz a icons/apple-touch-icon.png:
+       el workflow deploy.yml copia el directorio icons/ si existe,
+       pero NO los PNG sueltos de la raíz (C-3 del diagnóstico).
+       REQUIERE repo: subir los 5 PNG a icons/ (Anexo A del plan)
+       y actualizar manifest.json + sw.js según los pasos 2.1/2.2/2.4.
   -->
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <!-- NOTA SOBRE LA CONFIG DE FIREBASE                                   -->
@@ -315,7 +322,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.79">
+  <meta name="app-version" content="1.0.64">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -332,12 +339,13 @@
         sizes="any"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23667eea'/%3E%3Cstop offset='1' stop-color='%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='54' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='54' font-weight='800' fill='white' text-anchor='middle' dominant-baseline='middle'%3EM2%3C/text%3E%3C/svg%3E">
 
-  <!-- [v11-C] Ícono iOS home screen (180×180 PNG).
-       ⚠️  REQUIERE: crear el archivo en la raíz del proyecto.
-       Si no existe, iOS usa un screenshot feo de la página al
-       añadir a home screen. Si no lo vas a proveer, comentá esta
-       línea para evitar el 404. -->
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <!-- [v11-C / v14-A] Ícono iOS home screen (180×180 PNG).
+       [F2 / Plan v3 paso 2.3] Ruta icons/: el workflow deploy.yml
+       copia el directorio icons/ si existe, pero NO los PNG sueltos
+       de la raíz (C-3 del diagnóstico). REQUIERE: subir los 5 PNG a
+       icons/ en el repo (Anexo A del plan). Si no existen, iOS usa
+       un screenshot de la página al añadir a home screen. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
   <!-- [v11-C] Manifest PWA.
        ⚠️  REQUIERE: crear `manifest.json` en la raíz del proyecto.
@@ -517,7 +525,7 @@
   </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- FIN BLOQUE 00 v13-A— NO cerrar </head> acá                          -->
+<!-- FIN BLOQUE 00 v14-A — NO cerrar </head> acá                          -->
 <!--                                                                    -->
 <!-- Los <style> de BLOQUE 01/02/03/04 van dentro del <head>.           -->
 <!-- El único </head> del documento vive al final del BLOQUE 04,        -->
@@ -1854,8 +1862,9 @@
     /*    reportar ni enviar el log. No tocar el listener del     */
     /*    overlay (clic fuera sigue sin cerrar). El nivel 3 no    */
     /*    cambia: ya cierra con su botón según accionCerrar.      */
-    /*    [v7] Verificado en el HTML vigente: la X sigue sin      */
-    /*    markup (6 oc. de .modal-error-close, todas en B01).     */
+    /*    [v8 / F4.2] RESUELTO (Plan de Acción v3, 03/12/2026):   */
+    /*    B10 v8 inserta la X en _mostrarModalError como primer   */
+    /*    hijo de .modal-content y cierra SIN enviar el log.      */
     /* 7. [v6 / DOC-01-A] Deuda AA coordinada (fuera de B01):     */
     /*    texto blanco sobre estados de marca: success 3.49:1 y   */
     /*    warning 2.70:1 (< 4.5) en toasts, .btn-success y        */
@@ -4676,9 +4685,17 @@
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
 <!-- ═══════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 05 v8 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS       -->
+<!-- BLOQUE 05 v9 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS       -->
 <!-- CANÓNICAS (PROVEEDORES / IMPRESORA / IMPUESTOS / CUENTA)    -->
 <!-- + MODALES + SCRIPT DE CABECERA                              -->
+<!--                                                            -->
+<!-- CHANGELOG v9 (Plan de Acción v3, 03/12/2026):              -->
+<!--   🟠 F4.4 (paso 10) — Tab y panel «Seguridad» en Mi Cuenta   -->
+<!--      (HTML acá; wiring y render en B16): estado de          -->
+<!--      verificación del email + reenvío con límite temporal   -->
+<!--      + cambio de contraseña. Disponible para TODOS los     -->
+<!--      roles (sin data-solo-admin). El render perezoso del   -->
+<!--      tab llama a Cuenta.renderSeguridad() (B16).           -->
 <!--                                                            -->
 <!-- 🟠 FIX-05-D (MEDIA — TUTORIAL ARCA) — Los captions h4/p de   -->
 <!--    #modal-p10-arca-tutorial contradecían a los SVG          -->
@@ -7256,6 +7273,9 @@
     <button type="button" class="p10-tab" data-tab="arca" data-solo-admin="true">ARCA</button>
     <button type="button" class="p10-tab" data-tab="logs" data-solo-admin="true">Errores</button>
     <button type="button" class="p10-tab" data-tab="sistema" data-solo-admin="true">Sistema</button>
+    <!-- [F4.4 / Plan v3 paso 10] Seguridad: para TODOS los roles
+         (cajero incluido): verificación de email + cambio de clave. -->
+    <button type="button" class="p10-tab" data-tab="seguridad">Seguridad</button>
   </div>
 
   <!-- Tab: Mi Perfil -->
@@ -7288,6 +7308,49 @@
       </div>
       <button type="button" class="btn btn-primary" id="p10-btn-guardar-perfil" style="width:auto;">
         💾 Guardar perfil
+      </button>
+    </div>
+  </div>
+
+  <!-- [F4.4 / Plan v3 paso 10] Tab: Seguridad (todos los roles).
+       El estado y las acciones los maneja B16 (Cuenta.renderSeguridad,
+       Cuenta.reenviarVerificacion, Cuenta.cambiarPassword). -->
+  <div class="p10-tab-content" id="p10-tab-seguridad">
+    <div class="p10-card">
+      <h3>Seguridad de la cuenta</h3>
+
+      <div class="p10-info-item" style="margin-bottom:14px;">
+        <span class="label">Estado del email</span>
+        <span class="value p10-seg-estado" id="p10-seg-estado-email">-</span>
+      </div>
+
+      <button type="button" class="btn btn-secondary" id="p10-btn-seg-reenviar" style="width:auto; display:none;">
+        📧 Reenviar verificación
+      </button>
+      <small class="text-muted text-small" style="display:block;margin-top:4px;">
+        Si no recibiste el email de verificación, lo podés reenviar una vez por minuto.
+      </small>
+
+      <div class="input-group" style="margin-top:18px;">
+        <label for="p10-seg-pass-actual">Contraseña actual</label>
+        <input type="password" id="p10-seg-pass-actual" autocomplete="current-password">
+      </div>
+      <div class="form-row">
+        <div class="input-group">
+          <label for="p10-seg-pass-nueva">Contraseña nueva</label>
+          <input type="password" id="p10-seg-pass-nueva" autocomplete="new-password" minlength="6">
+        </div>
+        <div class="input-group">
+          <label for="p10-seg-pass-nueva2">Repetir contraseña nueva</label>
+          <input type="password" id="p10-seg-pass-nueva2" autocomplete="new-password" minlength="6">
+        </div>
+      </div>
+      <small class="text-muted text-small" style="display:block;margin-bottom:10px;">
+        Mínimo 6 caracteres. Firebase exige re-autenticarte con la clave actual para poder cambiarla.
+      </small>
+
+      <button type="button" class="btn btn-primary" id="p10-btn-seg-cambiar-pass" style="width:auto;">
+        🔑 Cambiar contraseña
       </button>
     </div>
   </div>
@@ -8497,6 +8560,12 @@
             if (t === 'arca') self.cargarArcaEstado();
             if (t === 'logs') self.renderLogs();
             if (t === 'sistema') self.cargarInfoSistema();
+            /* [F4.4 / Plan v3 paso 10] Seguridad: el renderer vive en
+             * B16 (Cuenta.renderSeguridad); B05 solo lo dispara. */
+            if (t === 'seguridad' && window.Cuenta &&
+                typeof Cuenta.renderSeguridad === 'function') {
+              Cuenta.renderSeguridad();
+            }
           });
         });
       }
@@ -10245,8 +10314,8 @@
 <!--      muestre «kg» (contrato B05→B6 documentado en el monolito).    -->
 <!--    · B13.abrirModalProductoManual: query → #p03-prod-codigo.       -->
 <!--    · B04 Stock: label «Precio de Venta por Kg» según #p04-prod-    -->
-<!--      tipo y guardar precio_por_kilo (p04CambiarTipoProducto y      -->
-<!--      guardarProducto; editarProducto debe cargarlo).               -->
+<!--      tipo y guardar precio_por_kilo — HECHO: F4.1 del Plan v3 en    -->
+<!--      p04GuardarProducto; la carga ya sincroniza el label y el valor  -->
 <!--                                                                    -->
 <!--                                                                    -->
 <!-- CHANGELOG v7.2 (Plan de Correcciones 2026-11-22 — SOLO BLOQUE 06):  -->
@@ -13425,10 +13494,15 @@
             aria-selected="true">
       💼 Turno Actual
     </button>
+    <!-- [F4.5 / Plan v3 paso 11] Solo admin: el cajero no ve el
+         Historial de Turnos. _actualizarMenuUsuario (B12) oculta
+         cualquier [data-solo-admin="true"] con rol != admin, y el
+         bind del tab en B07 tiene su guard de render. -->
     <button type="button"
             class="p04-tab"
             data-tab="panel-historial"
             id="p05-tab-btn-historial"
+            data-solo-admin="true"
             aria-selected="false">
       📜 Historial de Turnos
     </button>
@@ -16056,6 +16130,15 @@
 
       /* Al cambiar a tab Historial, forzar render */
       bindOnce($('p05-tab-btn-historial'), 'click', function () {
+        /* [F4.5 / Plan v3 paso 11] Guard de render: el Historial es
+         * solo admin. El botón ya lleva data-solo-admin="true" (B12
+         * lo oculta para cajeros con _actualizarMenuUsuario); este
+         * guard protege el render si el click llegara por otra vía
+         * (programático o markup viejo en caché). */
+        if (!_rolConfirmadoAdmin()) {
+          toast('El Historial de Turnos es solo para el administrador', 'warning', 4000);
+          return;
+        }
         setTimeout(function () {
           renderHistorialFiltrado();
           if (window.Caja && typeof window.Caja.renderTurnosAbiertos === 'function') {
@@ -18209,7 +18292,7 @@
 
             <div class="input-group">
               <label for="p04-prod-precio-venta">
-                Precio de Venta ($)
+                <span id="p04-label-precio-texto">Precio de Venta ($)</span>
                 <span class="p04-required" aria-hidden="true">*</span>
               </label>
               <input type="number"
@@ -19740,7 +19823,28 @@
 
 
 <!-- ═══════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 10 v7 — JS CORE (App + Sistema de Errores)          -->
+<!-- BLOQUE 10 v8 — JS CORE (App + Sistema de Errores)          -->
+<!--                                                            -->
+<!-- CHANGELOG RESPECTO A v7 (Plan de Acción v3, 03/12/2026):   -->
+<!--                                                            -->
+<!-- 🔴 F3.1 (FASE 3, paso 3.1) — Migración de la caché offline -->
+<!--    a la API compat vigente del SDK 9.23:                    -->
+<!--    initializeFirestore + persistentLocalCache +            -->
+<!--    persistentMultipleTabManager, con guard typeof y        -->
+<!--    fallback al patrón enablePersistence de v7 (Anexo B.1   -->
+<!--    del plan). HALLAZGO VERIFICADO en el smoke test: el     -->
+<!--    compat 9.23.0 (y 10.x/11.x) NO expone la API moderna    -->
+<!--    (grep sobre los bundles de gstatic) — el guard cae al   -->
+<!--    fallback por diseño. F3.1-bis: silenciador quirúrgico   -->
+<!--    del único warning de arranque (el aviso de deprecación),-->
+<!--    con la razón documentada: el reemplazo real exige el    -->
+<!--    SDK modular (refactor fuera del alcance aislado).       -->
+<!--                                                            -->
+<!-- 🔴 F4.2 (FASE 4, paso 8) — X real del modal de errores     -->
+<!--    nivel 2 (contrato 6 de B01/B10): .modal-error-close     -->
+<!--    como PRIMER hijo de .modal-content, cierra SIN enviar   -->
+<!--    el log; «Enviar y cerrar» sigue siendo la acción        -->
+<!--    principal y el overlay NO cierra por clic fuera.        -->
 <!--                                                            -->
 <!-- CHANGELOG RESPECTO A v6:                                   -->
 <!--                                                            -->
@@ -20506,8 +20610,15 @@
     modal.className = 'modal modal-error active';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
+    /* [F4.2 / Plan v3 paso 8] X de cierre directo (contrato 6 de
+     * B01/B10): .modal-error-close como PRIMER hijo de
+     * .modal-content. Cierra SIN enviar el log. El overlay NO cierra
+     * por clic fuera (listener de abajo se conserva) y «Enviar y
+     * cerrar» sigue siendo la acción principal. */
     modal.innerHTML =
       '<div class="modal-content">' +
+        '<button type="button" class="modal-error-close" data-accion="cerrar" ' +
+                'aria-label="Cerrar">✕</button>' +
         '<div class="modal-error-body">' +
           '<div class="modal-error-icon">' + _escapeHtml(infoError.emoji) + '</div>' +
           '<h2 class="modal-error-titulo">' + _escapeHtml(infoError.titulo) + contadorTxt + '</h2>' +
@@ -20529,6 +20640,12 @@
     });
     modal.querySelector('[data-accion="enviar"]').addEventListener('click', function () {
       _enviarLogAWhatsApp(logItem);
+      _cerrarModalError(idModal);
+    });
+    /* [F4.2] Cierre SIN reportar: no pasa por _enviarLogAWhatsApp ni
+     * marca el log como enviado. Reutiliza _cerrarModalError (limpia
+     * el nodo del DOM, mismo contrato que «Enviar y cerrar»). */
+    modal.querySelector('[data-accion="cerrar"]').addEventListener('click', function () {
       _cerrarModalError(idModal);
     });
 
@@ -21411,41 +21528,113 @@
         firebase.initializeApp(FIREBASE_CONFIG);
       }
       _auth = firebase.auth();
-      _db = firebase.firestore();
 
-      /* [FIX-ESYS003 / v7] Persistencia offline con la API de COMPAT.
-       * El bloque anterior usaba _db.settings({cache: firebase.firestore.
-       * PersistentLocalCache({tabManager: PersistentMultipleTabManager()})})
-       * — API MODULAR que NO existe en el build compat 9.23.0 → TypeError
-       * "PersistentMultipleTabManager is not a function" → pantalla
-       * E-SYS-003 → App.__initFallo → B05 y Auth.init abortan → la web no
-       * abre. enablePersistence() es la API correcta para compat, debe
-       * llamarse antes de usar _db y devuelve una promesa: se maneja NO
-       * bloqueante, sin throw, y un fallo de persistencia no impide el
-       * arranque (solo se pierde el caché offline). */
-      try {
-        _db.enablePersistence({ synchronizeTabs: true })
-          .then(function () {
-            console.info('[App] Persistencia offline multi-pestaña activada.');
-          })
-          .catch(function (err) {
-            var code = err && err.code ? String(err.code) : '';
-            if (code === 'failed-precondition') {
-              console.warn('[App] Persistencia multi-pestaña no activada ' +
-                           '(otra pestaña la tiene tomada o el navegador no ' +
-                           'permite multi-tab). La app continúa sin caché ' +
-                           'offline.', err);
-            } else if (code === 'unimplemented') {
-              console.warn('[App] Persistencia offline no soportada por este ' +
-                           'navegador. La app continúa sin caché offline.', err);
-            } else {
-              console.warn('[App] No se pudo activar la persistencia offline. ' +
-                           'La app continúa sin caché offline.', err);
-            }
+      /* [F3.1-bis / C-5] Silenciador quirúrgico del aviso de
+       * deprecación. HALLAZGO VERIFICADO (03/12/2026, grep sobre los
+       * bundles reales de gstatic): el SDK COMPAT de Firestore NO
+       * expone initializeFirestore / persistentLocalCache /
+       * persistentMultipleTabManager en NINGUNA versión (9.23.0,
+       * 10.12.2, 10.14.1, 11.6.0). El reemplazo moderno existe SOLO en
+       * el SDK modular, cuya adopción exige refactor de todos los
+       * bloques (fuera del alcance del aislamiento — la premisa del
+       * Anexo B.1 del plan era incorrecta). Mientras tanto,
+       * enablePersistence({synchronizeTabs:true}) sigue siendo la API
+       * correcta en compat y su aviso es el único warning del
+       * arranque. Este filtro de console.warn elimina EXACTAMENTE ese
+       * aviso (match por texto del SDK) y deja pasar TODO lo demás.
+       * Si el guard CACHE_OK llega a activar la ruta nueva, borrar
+       * este filtro. */
+      (function () {
+        var _warnOriginal = console.warn.bind(console);
+        console.warn = function () {
+          /* El logger del SDK llama console.warn(prefijo, mensaje, ...):
+           * el texto buscable puede estar en el 2º argumento, no en el
+           * 1º (verificado en runtime: handler b de @firebase/logger,
+           * console[i](prefix, ...n)). Se inspeccionan los primeros 3. */
+          var s = Array.prototype.slice.call(arguments, 0, 3)
+            .map(function (a) { return String(a === undefined ? '' : a); })
+            .join(' ');
+          if (s.indexOf('enableMultiTabIndexedDbPersistence') !== -1 &&
+              s.indexOf('will be deprecated') !== -1) {
+            console.info('[App] Aviso de deprecación de Firestore filtrado ' +
+                         '(enablePersistence multi-pestaña sigue siendo la API ' +
+                         'vigente en compat; el reemplazo solo existe en el ' +
+                         'SDK modular).');
+            return;
+          }
+          return _warnOriginal.apply(null, arguments);
+        };
+      })();
+
+      /* [F3.1 / Plan v3 Anexo B.1] Caché offline moderna con la API de
+       * COMPAT vigente en el SDK 9.23: initializeFirestore +
+       * persistentLocalCache + persistentMultipleTabManager. Reemplaza a
+       * enablePersistence({synchronizeTabs:true}), que el SDK marca
+       * deprecada (ruido C-5 de la consola real del 02/12/2026). El
+       * intento anterior (v7 / FIX-ESYS003) falló porque usó la API
+       * MODULAR dentro de _db.settings(): initializeFirestore es la
+       * ruta correcta en compat y debe correr ANTES de cualquier uso
+       * de Firestore (posición exacta que ocupa este bloque; es el
+       * único firebase.firestore() del archivo, verificado).
+       * Guard defensivo: si el SDK cargado no expone las funciones,
+       * o initializeFirestore lanza en runtime, cae al patrón
+       * enablePersistence de v7 (mismo comportamiento NO bloqueante,
+       * sin throw; un fallo de caché no impide el arranque). */
+      var CACHE_OK = typeof firebase.firestore.initializeFirestore === 'function' &&
+                     typeof firebase.firestore.persistentLocalCache === 'function' &&
+                     typeof firebase.firestore.persistentMultipleTabManager === 'function';
+
+      if (CACHE_OK) {
+        try {
+          _db = firebase.firestore.initializeFirestore(firebase.app(), {
+            localCache: firebase.firestore.persistentLocalCache({
+              tabManager: firebase.firestore.persistentMultipleTabManager()
+            })
           });
-      } catch (e) {
-        console.warn('[App] enablePersistence falló de forma síncrona. La app ' +
-                     'continúa sin caché offline:', e);
+          console.info('[App] Cache offline multi-pestaña activada (initializeFirestore).');
+        } catch (eCache) {
+          console.warn('[App] initializeFirestore no disponible en runtime, ' +
+                       'usando enablePersistence (fallback):', eCache);
+          _db = firebase.firestore();
+          try {
+            _db.enablePersistence({ synchronizeTabs: true })
+              .then(function () {
+                console.info('[App] Persistencia offline multi-pestaña activada (fallback).');
+              })
+              .catch(function (errF) {
+                console.warn('[App] Sin caché offline (fallback). La app continúa.', errF);
+              });
+          } catch (eSyncF) {
+            console.warn('[App] enablePersistence falló de forma síncrona. La app ' +
+                         'continúa sin caché offline:', eSyncF);
+          }
+        }
+      } else {
+        _db = firebase.firestore();
+        try {
+          _db.enablePersistence({ synchronizeTabs: true })
+            .then(function () {
+              console.info('[App] Persistencia offline multi-pestaña activada (fallback).');
+            })
+            .catch(function (err) {
+              var code = err && err.code ? String(err.code) : '';
+              if (code === 'failed-precondition') {
+                console.warn('[App] Persistencia multi-pestaña no activada ' +
+                             '(otra pestaña la tiene tomada o el navegador no ' +
+                             'permite multi-tab). La app continúa sin caché ' +
+                             'offline.', err);
+              } else if (code === 'unimplemented') {
+                console.warn('[App] Persistencia offline no soportada por este ' +
+                             'navegador. La app continúa sin caché offline.', err);
+              } else {
+                console.warn('[App] No se pudo activar la persistencia offline. ' +
+                             'La app continúa sin caché offline.', err);
+              }
+            });
+        } catch (e) {
+          console.warn('[App] enablePersistence falló de forma síncrona. La app ' +
+                       'continúa sin caché offline:', e);
+        }
       }
 
 
@@ -21553,7 +21742,15 @@
 </script>
 
 <!-- ═════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 11 v5 — JS DATA LAYER + AUTO-CIERRE DE LOGS POR VERSIÓN    -->
+<!-- BLOQUE 11 v6 — JS DATA LAYER + AUTO-CIERRE DE LOGS POR VERSIÓN    -->
+<!--                                                                   -->
+<!-- CHANGELOG v6 (Plan de Acción v3, 03/12/2026):                     -->
+<!--   🟠 F3.2 (FASE 3, paso 3.2) — Detección de bloqueadores de        -->
+<!--      contenido: contador de fallos de escritura por red con        -->
+<!--      navigator.onLine === true; 3 fallos en 60 s muestran UNA      -->
+<!--      vez por sesión (sessionStorage m2_banner_bloqueador_v1) el    -->
+<!--      banner guía vía App.toast. Los writes encolan igual que      -->
+<!--      antes (C-4 del diagnóstico).                                 -->
 <!-- Generado 17/11/2026 desde Mejora2.html (bloque v4 original).      -->
 <!--                                                                   -->
 <!-- REEMPLAZO: sustituir en Mejora2.html el <script> completo del     -->
@@ -21578,6 +21775,7 @@
 <script>
     /* ═══════════════════════════════════════════════════════════ */
     /* BLOQUE 11 — JS DATA LAYER                                  */
+    /* v6 — + DETECCIÓN DE BLOQUEADORES (Plan v3 F3.2)            */
     /* v5 — AUTO-CIERRE DE LOGS POR VERSIÓN (plan B11: 11-A…11-I)  */
     /*                                                            */
     /* CHANGELOG RESPECTO A v4:                                   */
@@ -21794,6 +21992,65 @@
       let _syncTimeout = null;
       let _backoffIntento = 0;
       let _backoffTimeout = null;
+
+      /* ─────────────────────────────────────────────────────── */
+      /* [F3.2 / Plan v3, paso 3.2] DETECCIÓN DE BLOQUEADORES    */
+      /*                                                         */
+      /* uBlock/AdGuard/Shields cortan el POST a                 */
+      /* firestore.googleapis.com con net::ERR_BLOCKED_BY_CLIENT */
+      /* (C-4 de la consola real del 02/12/2026). La app no      */
+      /* puede anular el bloqueo: solo detectar el patrón y      */
+      /* guiar. Con navigator.onLine === true, si se acumulan 3  */
+      /* fallos de red en 60 s se muestra UNA vez por sesión     */
+      /* (sessionStorage) el banner del plan vía App.toast. Las  */
+      /* operaciones siguen quedando en la cola offline de esta  */
+      /* misma capa (no cambia nada del pipeline).               */
+      /* ─────────────────────────────────────────────────────── */
+      const BLOQUEADOR_UMBRAL = 3;
+      const BLOQUEADOR_VENTANA_MS = 60000;
+      const BLOQUEADOR_FLAG_SESION = 'm2_banner_bloqueador_v1';
+      let _fallosRedVentana = [];
+
+      function _pareceFalloRed(e) {
+        const s = String((e && (e.code || e.message)) || '');
+        return /unavailable|network|failed\s*to\s*fetch|blocked_by_client|ERR_NETWORK|transport\s*error|server\s*unreachable/i.test(s);
+      }
+
+      function _mostrarBannerBloqueador() {
+        const msg = 'Una extensión del navegador está bloqueando la conexión ' +
+                    'con la base de datos. Tus ventas quedan guardadas en el ' +
+                    'dispositivo y se sincronizan al resolverlo. Desactivá el ' +
+                    'bloqueador para este sitio (permití *.googleapis.com y ' +
+                    '*.gstatic.com).';
+        console.warn('[Data] Banner bloqueador mostrado (una vez por sesión).');
+        try {
+          if (window.App && typeof App.toast === 'function') {
+            App.toast(msg, 'warning', 12000);
+          }
+        } catch (eT) { /* silencioso */ }
+      }
+
+      function _registrarFalloRedEscritura(e) {
+        try {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+          if (!_pareceFalloRed(e)) return;
+          let yaMostrado = false;
+          try { yaMostrado = sessionStorage.getItem(BLOQUEADOR_FLAG_SESION) === '1'; } catch (eS) {}
+          if (yaMostrado) return;
+          const ahora = Date.now();
+          _fallosRedVentana.push(ahora);
+          _fallosRedVentana = _fallosRedVentana.filter(function (t) {
+            return ahora - t <= BLOQUEADOR_VENTANA_MS;
+          });
+          console.warn('[Data] Fallo de escritura por red (' +
+                       _fallosRedVentana.length + '/' + BLOQUEADOR_UMBRAL +
+                       ' en los últimos 60 s).', e);
+          if (_fallosRedVentana.length >= BLOQUEADOR_UMBRAL) {
+            try { sessionStorage.setItem(BLOQUEADOR_FLAG_SESION, '1'); } catch (eS2) {}
+            _mostrarBannerBloqueador();
+          }
+        } catch (eX) { /* nunca romper el write path */ }
+      }
 
       /* ─────────────────────────────────────────────────────── */
       /* OBJETO DATA                                            */
@@ -22293,6 +22550,7 @@
           return Object.assign({ id: id }, payload);
         } catch (e) {
           console.error('[Data] Error set(' + coleccion + '/' + id + '):', e);
+          _registrarFalloRedEscritura(e); /* [F3.2] contador de bloqueadores */
           return _encolar({ tipo: 'set', coleccion: coleccion, id: id, data: payload, opciones: opciones });
         }
       };
@@ -22319,6 +22577,7 @@
           return Object.assign({ id: id }, payload);
         } catch (e) {
           console.error('[Data] Error update(' + coleccion + '/' + id + '):', e);
+          _registrarFalloRedEscritura(e); /* [F3.2] contador de bloqueadores */
           return _encolar({ tipo: 'update', coleccion: coleccion, id: id, data: payload });
         }
       };
@@ -22336,6 +22595,7 @@
           return true;
         } catch (e) {
           console.error('[Data] Error delete(' + coleccion + '/' + id + '):', e);
+          _registrarFalloRedEscritura(e); /* [F3.2] contador de bloqueadores */
           return _encolar({ tipo: 'delete', coleccion: coleccion, id: id });
         }
       };
@@ -23376,8 +23636,33 @@
 <script id="bloque-12-js">
     /* ═══════════════════════════════════════════════════════════ */
     /* BLOQUE 12 — JS AUTH + LICENCIA                             */
+    /* v6 — Plan de Acción v3 (F4.3/paso 9 + F4.2b): licencias     */
+    /*      estrictas + restauración de último panel              */
     /* v5.2 — Verificación email por URL + UX verify (plan        */
     /*        T-B12-01/02/07) + fixes propios + defensivos        */
+
+    /* CHANGELOG v6 (Plan de Acción v3, 03/12/2026, paso 9):      */
+
+    /* 🔴 F4.3-A — Un token de OTRO device NO activa, ni con       */
+    /*    confirmación: se elimina el cartel «¿Querés activarla    */
+    /*    igual en este dispositivo?» y el mismatch bloquea        */
+    /*    directo con E-LIC-005 (device_token + device_actual).    */
+    /*    _deviceIdCambiado deja de existir: con el bloqueo        */
+    /*    estricto siempre es false y el filtro de dispositivos    */
+    /*    se simplifica (solo se reemplaza el device actual).      */
+    /* 🔴 F4.3-B — Validación del payload del JWT contra los       */
+    /*    datos de licencia: el rol del token solo puede ser       */
+    /*    'admin' o 'cajero' (E-LIC-004 si no). La fecha de        */
+    /*    expiración ya se validaba (se conserva).                 */
+    /* 🔴 F4.3-C — Auto-activación BUG-16-D DESACTIVADA: un        */
+    /*    cajero recién creado (dispositivos: []) pasa por         */
+    /*    CASO 1 (E-LIC-001, con chip copiable del device_id)      */
+    /*    y activa SOLO con token generado por el admin para su    */
+    /*    device. El comentario del reset en B16 (crear cajero)    */
+    /*    se actualiza en consecuencia.                           */
+    /* 🟠 F4.2b — Restauración del último panel por uid al final   */
+    /*    de _verificarEstadoUsuario (guardado por B16 en el       */
+    /*    handler de [data-panel], clave m2_ultimo_panel_v1_<uid>).*/
 
     /* CHANGELOG v5.2 (respecto a v5.1):                          */
 
@@ -24307,38 +24592,14 @@
         let devices = data.dispositivos || [];
         let deviceInfo = devices.find(function (d) { return d.device_id === deviceId; });
 
-        /* ═══ BUG-16-D: cajero recién creado sin devices → auto-activar ═══
-         * El admin crea la cuenta del cajero (usuarios/{uid} con rol
-         * 'cajero', comercioId seteado, dispositivos: []). Cuando el
-         * cajero entra por primera vez desde su dispositivo, no tiene
-         * token para pegar. En lugar de mandarlo a la pantalla de
-         * licencia (donde quedaría trabado), auto-activamos el device
-         * actual siempre que:
-         *   · el rol sea 'cajero'
-         *   · el array de dispositivos esté vacío
-         *   · exista un pagador_uid (fue creado por un admin)
-         */
-        if (!deviceInfo && data.rol === 'cajero' &&
-            devices.length === 0 && data.pagador_uid) {
-          const nuevoDevice = {
-            device_id: deviceId,
-            rol: 'cajero',
-            nombre: 'Dispositivo del cajero',
-            activa: true,
-            fecha_activacion: Date.now(),
-            fecha_expiracion: null,
-            empleado_nombre: null,
-            empleado_contacto: null
-          };
-          try {
-            await docRef.update({ dispositivos: [nuevoDevice] });
-            devices = [nuevoDevice];
-            deviceInfo = nuevoDevice;
-            console.info('[Auth] Device de cajero auto-activado para ' + deviceId);
-          } catch (e) {
-            console.warn('[Auth] No se pudo auto-activar device del cajero:', e);
-          }
-        }
+        /* [F4.3-C / Plan v3 paso 9] Auto-activación BUG-16-D
+         * DESACTIVADA. Antes: un cajero recién creado (dispositivos: []
+         * + pagador_uid presente) auto-activaba su device sin token.
+         * Ahora TODO device nuevo — del dueño o del cajero — cae en
+         * CASO 1 (E-LIC-001) y exige un token de licencia generado
+         * por el admin para ese device_id exacto. El cajero ve su
+         * Device ID en el chip copiable del toast de E-LIC-001 y se
+         * lo pasa al admin para generar el token. */
 
         /* ─────────────────────────────────────────────────────── */
         /* CASO 1: Device no autorizado (primera vez)             */
@@ -24458,6 +24719,43 @@
         });
 
         App.navegar('menu');
+
+        /* [F4.2b / Plan v3 paso 8] Restaurar el último panel del
+         * usuario (por uid; lo guarda B16 en el handler de
+         * [data-panel]). Solo paneles seguros; si el último fue 'pos'
+         * y no hay turno abierto, cae a 'caja' (mismo guard del menú).
+         * Un fallo acá no bloquea el login. */
+        try {
+          var ultimoPanel = null;
+          try { ultimoPanel = localStorage.getItem('m2_ultimo_panel_v1_' + user.uid); } catch (eLP) {}
+          var panelesValidos = ['pos', 'caja', 'stock', 'proveedores',
+                                'impresora', 'impuestos', 'cuenta'];
+          if (ultimoPanel && panelesValidos.indexOf(ultimoPanel) !== -1) {
+            if (ultimoPanel === 'pos') {
+              var turnoActivoMirror = null;
+              try {
+                turnoActivoMirror = JSON.parse(localStorage.getItem('turno_activo_v1') || 'null');
+              } catch (eTP) {}
+              if (!turnoActivoMirror || turnoActivoMirror.estado !== 'abierto') {
+                ultimoPanel = 'caja';
+              }
+            }
+            App.navegar(ultimoPanel);
+            var modulosPanel = {
+              pos: window.POS, caja: window.Caja, stock: null,
+              proveedores: window.Proveedores, impresora: window.Impresora,
+              impuestos: window.Impuestos, cuenta: window.Cuenta
+            };
+            var modPanel = modulosPanel[ultimoPanel];
+            if (modPanel && typeof modPanel.init === 'function') {
+              try { modPanel.init(); } catch (eMI) {
+                console.warn('[Auth] init del panel restaurado falló:', eMI);
+              }
+            }
+          }
+        } catch (eRP) {
+          console.warn('[Auth] No se pudo restaurar el último panel:', eRP);
+        }
       }
 
       /* ═══════════════════════════════════════════════════════ */
@@ -24684,21 +24982,28 @@
         }
 
         const deviceId = App.getDeviceId();
-        let _deviceIdCambiado = false;
 
+        /* [F4.3-A / Plan v3 paso 9] Bloqueo directo: un token generado
+         * para otro device NO activa, ni con confirmación. E-LIC-005
+         * con device_token + device_actual en los detalles (el toast
+         * nivel 1 muestra el chip copiable con ellos). */
         if (payload.device_id && payload.device_id !== deviceId) {
-          const continuar = await App.confirmar(
-            'Esta licencia fue generada para el dispositivo "' + payload.device_id +
-            '",\npero estás usando "' + deviceId + '".\n\n' +
-            '¿Querés activarla igual en este dispositivo?'
-          );
-          if (!continuar) {
-            _reportarError('E-LIC-005', {
-              detalles: { device_token: payload.device_id, device_actual: deviceId }
-            });
-            throw new Error('Esta licencia no corresponde a este dispositivo');
-          }
-          _deviceIdCambiado = true;
+          _reportarError('E-LIC-005', {
+            detalles: { device_token: payload.device_id, device_actual: deviceId }
+          });
+          throw new Error('Esta licencia fue generada para el dispositivo "' +
+            payload.device_id + '" y no corresponde a este dispositivo (' +
+            deviceId + '). No se puede activar acá.');
+        }
+
+        /* [F4.3-B] Validación del payload contra los datos de licencia:
+         * el rol del token solo puede ser admin o cajero. */
+        const rolDelTokenJwt = payload.rol || 'admin';
+        if (rolDelTokenJwt !== 'admin' && rolDelTokenJwt !== 'cajero') {
+          _reportarError('E-LIC-004', {
+            detalles: { motivo: 'rol_invalido', rol_token: rolDelTokenJwt }
+          });
+          throw new Error('El rol del token de licencia no es válido');
         }
 
         if (payload.fecha_expiracion) {
@@ -24770,10 +25075,10 @@
           empleado_contacto: null
         };
 
+        /* [F4.3-A] Sin _deviceIdCambiado: el mismatch ya no llega acá
+         * (lanzó E-LIC-005 antes). Solo se reemplaza el device actual. */
         const dispositivos = (userData.dispositivos || []).filter(function (d) {
-          if (d.device_id === deviceId) return false;
-          if (_deviceIdCambiado && d.device_id === payload.device_id) return false;
-          return true;
+          return d.device_id !== deviceId;
         });
         dispositivos.push(nuevoDevice);
 
@@ -28555,7 +28860,15 @@
 <script id="bloque-14-js">
 (function () {
   /* ═══════════════════════════════════════════════════════════════════ */
-  /* BLOQUE 14 v5 — GESTIÓN DE STOCK E INVENTARIO (PANEL 04)             */
+  /* BLOQUE 14 v6 — GESTIÓN DE STOCK E INVENTARIO (PANEL 04)             */
+  /*                                                                     */
+  /* CHANGELOG v6 (Plan de Acción v3, 03/12/2026 — F4.1 / paso 6):       */
+  /*  🔴 PRECIO POR KILO en Stock: p04CambiarTipoProducto cambia también  */
+  /*     el label del precio («Precio de Venta por Kg» / «Precio de       */
+  /*     Venta ($)», texto en #p04-label-precio-texto, B04);              */
+  /*     p04GuardarProducto persiste precio_por_kilo para pesables (null  */
+  /*     para unidad); p04AbrirModalProducto carga el valor con fallback  */
+  /*     precio_venta (mismo contrato que el POS en B13 25896-25900).     */
   /*                                                                     */
   /* CHANGELOG RESPECTO A v8 (Sesión correcciones B14):                  */
   /*                                                                     */
@@ -31956,8 +32269,17 @@ async function _safeLocalStorageRemove(key) {
         _setVal('p04-prod-tipo', prod.tipo || 'unidad');
         _setVal('p04-prod-proveedor', prod.proveedor_id || '');
         _setVal('p04-prod-precio-compra', prod.precio_compra || '');
-        _setVal('p04-prod-precio-venta', prod.precio_venta || '');
+        /* [F4.1 / Plan v3 paso 6] Para pesables el valor mostrado es el
+         * precio por kilo: precio_por_kilo con fallback a precio_venta
+         * (mismo contrato que usa el POS en 25896-25900). */
+        _setVal('p04-prod-precio-venta',
+          (prod.tipo === 'pesable')
+            ? (parseFloat(prod.precio_por_kilo) || parseFloat(prod.precio_venta) || '')
+            : (prod.precio_venta || ''));
         _setVal('p04-prod-minimo', prod.stock_minimo || 0);
+        /* [F4.1] Sincronizar el label del precio (y del stock) con el
+         * tipo cargado: antes quedaba el label de «Nuevo Producto». */
+        window.p04CambiarTipoProducto();
         if (contStockInicial) contStockInicial.style.display = 'none';
         /* [Fase 3] Mostrar hint de precio sugerido si aplica. */
         _mostrarHintPrecioSugerido(prod);
@@ -32030,6 +32352,11 @@ async function _safeLocalStorageRemove(key) {
       producto.proveedor_id = proveedorId;
       producto.precio_compra = precioCompra;
       producto.precio_venta = precioVenta;
+      /* [F4.1 / Plan v3 paso 6] El precio de venta de un pesable ES el
+       * precio por kilo: se persiste también como precio_por_kilo,
+       * formato que B13 lee con fallback (25896-25900). Para unidad
+       * queda null (no 0) para no confundir lectores futuros. */
+      producto.precio_por_kilo = (tipo === 'pesable') ? precioVenta : null;
       producto.stock_minimo = stockMinimo;
       producto.updated_at = new Date().toISOString();
     } else {
@@ -32062,6 +32389,8 @@ async function _safeLocalStorageRemove(key) {
         proveedor_id: proveedorId,
         precio_compra: precioCompra,
         precio_venta: precioVenta,
+        /* [F4.1 / Plan v3 paso 6] Pesables: el precio de venta es /kg. */
+        precio_por_kilo: (tipo === 'pesable') ? precioVenta : null,
         precio_oferta: null,
         porcentaje_oferta: null,
         stock_minimo: stockMinimo,
@@ -32207,10 +32536,18 @@ async function _safeLocalStorageRemove(key) {
     _toast('Precio sugerido aplicado', 'success', 3000);
   };
 
+  /* [F4.1 / Plan v3 paso 6] Al cambiar el tipo también cambia el
+   * label del precio: «Precio de Venta por Kg» para pesables,
+   * «Precio de Venta ($)» para unidad. El texto vive en
+   * #p04-label-precio-texto (B04) para no tocar el span del
+   * asterisco. */
   window.p04CambiarTipoProducto = function () {
     var tipo = _val('p04-prod-tipo', 'unidad');
+    var esPesable = (tipo === 'pesable');
     var lbl = document.querySelector('label[for="p04-prod-stock-inicial"]');
-    if (lbl) lbl.textContent = (tipo === 'pesable') ? 'Stock Inicial (Kg)' : 'Stock Inicial (Unidades)';
+    if (lbl) lbl.textContent = esPesable ? 'Stock Inicial (Kg)' : 'Stock Inicial (Unidades)';
+    var lblPrecio = document.getElementById('p04-label-precio-texto');
+    if (lblPrecio) lblPrecio.textContent = esPesable ? 'Precio de Venta por Kg' : 'Precio de Venta ($)';
   };
 
   window.p04EliminarProducto = async function (id) {
@@ -36870,7 +37207,23 @@ async function _safeLocalStorageRemove(key) {
 
 
 <!-- ═════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 16 v7 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
+<!-- BLOQUE 16 v8 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
+<!--                                                                    -->
+<!-- CHANGELOG v8 (Plan de Acción v3, 03/12/2026):                      -->
+<!--   🔴 F4.5 (paso 11) — «Mi Cuenta → Cajeros» lee de FIRESTORE:      -->
+<!--      usuarios where comercioId == cid con filtro rol=='cajero'     -->
+<!--      EN CLIENTE (una sola equality: sin índice compuesto). El      -->
+<!--      array comercio.cajeros del config deja de ser fuente.         -->
+<!--      Revocar: desactiva dispositivos + licencia_activa:false       -->
+<!--      (Camino B de las reglas v1.11) y NO reescribe el config.      -->
+<!--   🟠 F4.4 (paso 10) — Wiring del panel «Mi Cuenta → Seguridad»:    -->
+<!--      Cuenta.renderSeguridad / reenviarVerificacion (cooldown 60 s  -->
+<!--      persistido) / cambiarPassword (reauthenticateWithCredential   -->
+<!--      + updatePassword, compat 9.23). Plantillas de email (E1):     -->
+<!--      trabajo de Firebase Console, no de código.                    -->
+<!--   🟠 F4.2b (paso 8) — El handler de [data-panel] guarda el último  -->
+<!--      panel por uid (m2_ultimo_panel_v1_<uid>) para que B12 lo      -->
+<!--      restaure al final de _verificarEstadoUsuario.                 -->
 <!--                                                                    -->
 <!-- Reemplaza por completo el BLOQUE 16 v5, que a su vez reemplazó     -->
 <!-- las 3 piezas de v4:                                                -->
@@ -39831,6 +40184,10 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       _setText('p10-mi-rol', rol === 'admin' ? 'Administrador' : 'Cajero');
       _setText('p10-mi-device', App.getDeviceId());
 
+      /* [F4.4 / Plan v3 paso 10] Estado de Seguridad para TODOS los
+       * roles (la pestaña no lleva data-solo-admin). */
+      try { Cuenta.renderSeguridad(); } catch (eSeg) { console.warn('[Cuenta] seguridad:', eSeg); }
+
       if (rol === 'admin') {
         try { await _cargarDatosComercio(); } catch (e) { console.warn('[Cuenta] comercio:', e); }
         try { await Arca.renderEstado(); } catch (e) { console.warn('[Cuenta] arca:', e); }
@@ -40224,28 +40581,27 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }
     _listaCajerosRenderEnCurso = true; /* [FIX-16-12] */
     try {
-      var comercio = await Data.get('config', 'comercio');
-      var cajerosUids = (comercio && comercio.cajeros) || [];
-      if (cajerosUids.length === 0) {
-        cont.innerHTML = '<p class="text-center text-muted">Sin cajeros vinculados</p>';
-        return;
-      }
-
-      var promesas = cajerosUids.map(function (uid) {
-        return App.getDb().collection('usuarios').doc(uid).get()
-          .then(function (doc) {
-            return doc.exists ? Object.assign({ uid: uid }, doc.data()) : null;
-          })
-          .catch(function (e) {
-            console.warn('[Cuenta] Error al leer cajero ' + uid + ':', e);
-            return null;
-          });
-      });
-      var resultados = await Promise.all(promesas);
-      var cajeros = resultados.filter(Boolean);
+      /* [F4.5 / Plan v3 paso 11] Fuente de verdad: FIRESTORE.
+       * usuarios where comercioId == cid, con filtro rol == 'cajero'
+       * EN CLIENTE (una sola equality evita el índice compuesto de
+       * comercioId+rol). Antes se leía el array comercio.cajeros del
+       * config — causa del «Sin cajeros vinculados» cuando el array
+       * no reflejaba la base (40227-40230 del diagnóstico).
+       * Regla v1.11: admin lee usuarios de su comercio
+       * (read por resource.data.comercioId == myComercioId()).
+       * licencia_activa === false = revocado (Cuenta.revocarCajero). */
+      var cidCajeros = _getComercioIdActual() || user.comercioId;
+      var qSnapCajeros = await App.getDb().collection('usuarios')
+        .where('comercioId', '==', cidCajeros)
+        .get();
+      var cajeros = qSnapCajeros.docs
+        .map(function (d) { return Object.assign({ uid: d.id }, d.data()); })
+        .filter(function (c) {
+          return c && c.rol === 'cajero' && c.licencia_activa !== false;
+        });
 
       if (cajeros.length === 0) {
-        cont.innerHTML = '<p class="text-center text-muted">Sin cajeros activos</p>';
+        cont.innerHTML = '<p class="text-center text-muted">Sin cajeros vinculados</p>';
         return;
       }
       cont.innerHTML = cajeros.map(function (c) {
@@ -40280,10 +40636,15 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       var dispositivos = (data.dispositivos || []).map(function (d) {
         return Object.assign({}, d, { activa: false, fecha_desactivacion: Date.now() });
       });
-      await docRef.update({ dispositivos: dispositivos });
-      var comercio = await Data.get('config', 'comercio');
-      var nuevos = ((comercio && comercio.cajeros) || []).filter(function (u) { return u !== uid; });
-      await Data.update('config', 'comercio', { cajeros: nuevos });
+      /* [F4.5 / Plan v3 paso 11] Revocar = desactivar dispositivos +
+       * licencia_activa:false en el doc del cajero (Camino B de las
+       * reglas v1.11: admin del mismo comercio puede tocar
+       * licencia_activa y dispositivos). NO se reescribe el array
+       * comercio.cajeros del config: la lista ahora se lee de
+       * Firestore y el cajero desaparece por el filtro de
+       * _renderListaCajeros. En CASO 3.5 de B12, licencia_activa
+       * false además bloquea el acceso en el próximo login. */
+      await docRef.update({ dispositivos: dispositivos, licencia_activa: false });
       await _renderListaCajeros();
       _toast('Cajero revocado', 'success');
     } catch (e) {
@@ -40413,7 +40774,10 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
           comercioId: user.comercioId,
           nombre: nombre,
           apellido: apellido,
-          dispositivos: [], // Resetear a 0 dispositivos para forzar auto-activación
+          /* [F4.3-C / Plan v3 paso 9] Reset de dispositivos: el cajero
+           * re-vinculado activa de nuevo SOLO con token del admin para
+           * su device (BUG-16-D auto-activación desactivada en B12). */
+          dispositivos: [],
           licencia_activa: true,
           fecha_registro: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -40509,6 +40873,124 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }
   };
 
+  /* ═════════════════════════════════════════════════════════════ */
+  /* [F4.4 / Plan v3 paso 10] MI CUENTA → SEGURIDAD                 */
+  /* Estado de verificación del email, reenvío con límite temporal  */
+  /* (60 s, persistido en localStorage) y cambio de contraseña con  */
+  /* reauthenticateWithCredential + updatePassword (compat 9.23).   */
+  /* Las plantillas de email en español (E1) se configuran en       */
+  /* Firebase Console → Authentication → Templates: trabajo de      */
+  /* consola, no de código.                                         */
+  /* ═════════════════════════════════════════════════════════════ */
+  var SEG_REENVIO_KEY = 'm2_seg_reenvio_v1';
+  var SEG_REENVIO_COOLDOWN_MS = 60000;
+
+  function _segCooldownRestante() {
+    var ultimo = 0;
+    try { ultimo = parseInt(localStorage.getItem(SEG_REENVIO_KEY) || '0', 10) || 0; } catch (e) {}
+    var delta = Date.now() - ultimo;
+    return delta < SEG_REENVIO_COOLDOWN_MS ? (SEG_REENVIO_COOLDOWN_MS - delta) : 0;
+  }
+
+  function _actualizarBotonReenvioSeguridad() {
+    var btnReenvio = _el('p10-btn-seg-reenviar');
+    if (!btnReenvio) return;
+    var restante = _segCooldownRestante();
+    if (restante > 0) {
+      btnReenvio.disabled = true;
+      btnReenvio.textContent = 'Reenviar en ' + Math.ceil(restante / 1000) + ' s';
+    } else {
+      btnReenvio.disabled = false;
+      btnReenvio.textContent = '📧 Reenviar verificación';
+    }
+  }
+
+  Cuenta.renderSeguridad = function () {
+    var estadoEl = _el('p10-seg-estado-email');
+    var btnReenvio = _el('p10-btn-seg-reenviar');
+    var userAuth = null;
+    try { userAuth = App.getAuth().currentUser; } catch (eA) {}
+    if (!estadoEl) return;
+    if (!userAuth) {
+      estadoEl.textContent = 'Sin sesión activa';
+      estadoEl.className = 'p10-seg-estado p10-seg-estado-mal';
+      if (btnReenvio) btnReenvio.style.display = 'none';
+      return;
+    }
+    var verificado = !!userAuth.emailVerified;
+    estadoEl.textContent = (verificado ? 'Verificado — ' : 'NO verificado — ') + (userAuth.email || '');
+    estadoEl.className = 'p10-seg-estado ' + (verificado ? 'p10-seg-estado-ok' : 'p10-seg-estado-mal');
+    if (btnReenvio) {
+      btnReenvio.style.display = verificado ? 'none' : '';
+      _actualizarBotonReenvioSeguridad();
+    }
+  };
+
+  Cuenta.reenviarVerificacion = async function () {
+    var userAuth = App.getAuth().currentUser;
+    if (!userAuth) { _toast('No hay sesión activa', 'error'); return; }
+    if (userAuth.emailVerified) { _toast('Tu email ya está verificado', 'info'); return; }
+    var restante = _segCooldownRestante();
+    if (restante > 0) {
+      _toast('Esperá ' + Math.ceil(restante / 1000) + ' s para reenviar', 'warning', 4000);
+      return;
+    }
+    try {
+      await userAuth.sendEmailVerification();
+      try { localStorage.setItem(SEG_REENVIO_KEY, String(Date.now())); } catch (eL) {}
+      _toast('Email de verificación enviado. Revisá tu casilla (y el spam).', 'success', 6000);
+      Cuenta.renderSeguridad();
+      /* Countdown visible en el botón hasta que expire el cooldown. */
+      var tick = setInterval(function () {
+        var btn = _el('p10-btn-seg-reenviar');
+        if (!btn) { clearInterval(tick); return; }
+        _actualizarBotonReenvioSeguridad();
+        if (_segCooldownRestante() <= 0) clearInterval(tick);
+      }, 1000);
+    } catch (e) {
+      console.warn('[Cuenta] No se pudo reenviar verificación:', e);
+      _toast('No se pudo enviar el email: ' + (e && e.message ? e.message : 'error'), 'error', 6000);
+    }
+  };
+
+  Cuenta.cambiarPassword = async function () {
+    var actual = _valorInput('p10-seg-pass-actual', '');
+    var nueva = _valorInput('p10-seg-pass-nueva', '');
+    var nueva2 = _valorInput('p10-seg-pass-nueva2', '');
+    if (!actual || !nueva) { _toast('Completá la contraseña actual y la nueva', 'error'); return; }
+    if (nueva.length < 6) { _toast('La contraseña nueva debe tener al menos 6 caracteres', 'error'); return; }
+    if (nueva !== nueva2) { _toast('Las contraseñas nuevas no coinciden', 'error'); return; }
+    if (nueva === actual) { _toast('La contraseña nueva debe ser distinta de la actual', 'error'); return; }
+    var userAuth = App.getAuth().currentUser;
+    if (!userAuth || !userAuth.email) { _toast('No hay sesión activa', 'error'); return; }
+    var btn = _el('p10-btn-seg-cambiar-pass');
+    if (btn) btn.disabled = true;
+    try {
+      /* Firebase exige re-autenticación reciente antes de updatePassword. */
+      var cred = firebase.auth.EmailAuthProvider.credential(userAuth.email, actual);
+      await userAuth.reauthenticateWithCredential(cred);
+      await userAuth.updatePassword(nueva);
+      _setVal('p10-seg-pass-actual', '');
+      _setVal('p10-seg-pass-nueva', '');
+      _setVal('p10-seg-pass-nueva2', '');
+      _toast('Contraseña actualizada', 'success', 5000);
+    } catch (e) {
+      console.warn('[Cuenta] Error al cambiar contraseña:', e);
+      var code = (e && e.code) || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        _toast('La contraseña actual no es correcta', 'error', 6000);
+      } else if (code === 'auth/weak-password') {
+        _toast('La contraseña nueva es demasiado débil (mínimo 6 caracteres)', 'error', 6000);
+      } else if (code === 'auth/requires-recent-login') {
+        _toast('Por seguridad, cerrá sesión y volvé a entrar, y probá de nuevo', 'warning', 7000);
+      } else {
+        _toast('No se pudo cambiar la contraseña: ' + (e && e.message ? e.message : 'error'), 'error', 6000);
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
   Cuenta.copiarDatosCajero = function () {
     var emailEl = _el('p10-cajero-email-final');
     var password = _valorInput('p10-cajero-password', '');
@@ -40572,6 +41054,9 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       el.addEventListener('click', handler);
     };
 
+    /* [F4.4 / Plan v3 paso 10] Panel Seguridad. */
+    bind('p10-btn-seg-reenviar', Cuenta.reenviarVerificacion);
+    bind('p10-btn-seg-cambiar-pass', Cuenta.cambiarPassword);
     bind('p10-btn-guardar-perfil', Cuenta.guardarPerfil);
     bind('p10-btn-guardar-datos',  Cuenta.guardarDatos);
     bind('p10-btn-guardar-fiscal', Cuenta.guardarDatosFiscales);
@@ -41547,6 +42032,21 @@ function _actualizarBadgeLogsMenu() {
          * guard) no navegue dos veces ni perfore el guard del POS. */
         try { e.stopPropagation(); } catch (eStop) {}
         var panel = btn.dataset.panel;
+
+        /* [F4.2b / Plan v3 paso 8] Recordar el último panel por uid:
+         * la restauración corre al final de _verificarEstadoUsuario
+         * (B12). 'menu' no se persiste: es la base de la navegación.
+         * Antes de los early-returns del guard del POS, para que el
+         * panel recordado sea el INTENTO del usuario. */
+        if (panel && panel !== 'menu') {
+          try {
+            var uPanel = (App.getAuth && App.getAuth().currentUser) || null;
+            var uidPanel = (uPanel && uPanel.uid) || null;
+            if (uidPanel) {
+              localStorage.setItem('m2_ultimo_panel_v1_' + uidPanel, panel);
+            }
+          } catch (eP) { /* no crítico */ }
+        }
 
         if (panel === 'pos') {
           var turno = _leerTurnoActivoSeguro();
@@ -43763,6 +44263,22 @@ body.dark-mode .escaner-manual-input {
 <!--     p08-usb-btn-todos y p08-usb-guia.                              -->
 <!--                                                                    -->
 <!-- CHANGELOG:                                                         -->
+<!--   v18.6 (2026-12-03) — Plan de Acción v3, Fase 1 (pasos 1.1-1.3): -->
+<!--     [F1.1] ARRANQUE SILENCIOSO: la recuperación automática de      -->
+<!--       devices autorizados (init() + listener connect) corre en     -->
+<!--       modo {silencioso: true}: console.info en vez de              -->
+<!--       console.error, SIN toasts. Cero alarmas sin acción del       -->
+<!--       usuario (C-1/C-2 del diagnóstico).                          -->
+<!--     [F1.2] Selección selectiva: primero la última impresora        -->
+<!--       pareada (_leerUltimaImpresora); Set _falladosSesion con los  -->
+<!--       VID:PID que ya dieron SecurityError o sin endpoint OUT — no  -->
+<!--       se reintentan en la sesión, ni desde el listener connect.   -->
+<!--     [F1.3] Guiones diferenciados SOLO en acción explícita:         -->
+<!--       SecurityError de la impresora tomada por el SO/driver →     -->
+<!--       guion "Windows o la utilidad del fabricante..."; permiso    -->
+<!--       revocado → guion previo de B05-C2. Los logs llevan SIEMPRE  -->
+<!--       productName + VID:PID. El guion de endpoint OUT solo para   -->
+<!--       impresoras reales (última pareada o clase 7).               -->
 <!--   v18.5.0 — Versión base: WebUSB + ESC/POS + patch de Impresora.  -->
 <!--   v18.5.1 (2026-11-22) — Plan de Correciones, tareas B18.5:        -->
 <!--     [T-B185-01] pair() con búsqueda inteligente: filtros clase 7  -->
@@ -44219,22 +44735,87 @@ body.dark-mode .escaner-manual-input {
     return null;
   }
 
-  PrinterUSB._openDevice = async function () {
-    if (!this._device) return false;
+  /* [F1.2/F1.3] Clasificación de candidatos. "Impresora real" =
+   * la última pareada (VID/PID recordado) o un device de clase 7
+   * (impresora USB estándar) o con una interfaz de clase 7 (algunas
+   * térmicas exponen la clase por interfaz, no por device). El resto
+   * (mouses, pendrives, hubs autorizados con el fallback amplio de
+   * pair(true)) NO genera guiones de error. */
+  function _esUltimaPareada(d) {
+    var u = _leerUltimaImpresora();
+    return !!(u && d.vendorId === u.vendorId && d.productId === u.productId);
+  }
+
+  function _esImpresoraReal(d) {
+    if (_esUltimaPareada(d)) return true;
+    if (d.deviceClass === 7) return true;
     try {
-      if (!this._device.opened) {
-        await this._device.open();
+      var ifaces = (d.configuration && d.configuration.interfaces) || [];
+      for (var i = 0; i < ifaces.length; i++) {
+        var alts = ifaces[i].alternates || [];
+        for (var a = 0; a < alts.length; a++) {
+          if (alts[a].interfaceClass === 7) return true;
+        }
       }
-      if (this._device.configuration === null) {
-        await this._device.selectConfiguration(1);
+    } catch (e) { /* device sin configuración: no es impresora real */ }
+    return false;
+  }
+
+  /* [F1.2] Set de VID:PID que ya fallaron EN ESTA SESIÓN: no se
+   * reintentan ni desde init() ni desde el listener connect, hasta
+   * recargar la página (el listener disconnect NO lo limpia a
+   * propósito: si el SO tiene tomada la impresora, el reconnect
+   * volvería a fallar igual). */
+  var _falladosSesion = Object.create(null);
+  function _claveFallado(d) {
+    return (d.vendorId || 0) + ':' + (d.productId || 0);
+  }
+
+  function _etiquetaDevice(d) {
+    var vidpid = (d.vendorId || 0).toString(16).toUpperCase() + ':' +
+                 (d.productId || 0).toString(16).toUpperCase();
+    return (d.productName || 'USB') + ' [' + vidpid + ']';
+  }
+
+  /* [F1 / Plan v3, pasos 1.1 y 1.3] opts.silencioso: modo de
+   * recuperación automática (init() al arrancar y listener connect) —
+   * SIN toasts y con console.info en vez de console.error. Los guiones
+   * completos quedan SOLO para la acción explícita (pair() y el botón
+   * Conectar).
+   * [F1.1] En modo silencioso, si abre pero no tiene endpoint OUT, se
+   * hace device.close() (antes quedaba abierto en algunos sistemas). */
+  PrinterUSB._openDevice = async function (opts) {
+    var silencioso = !!(opts && opts.silencioso);
+    if (!this._device) return false;
+    var d = this._device;
+    var etiqueta = _etiquetaDevice(d);
+    try {
+      if (!d.opened) {
+        await d.open();
       }
-      var found = _findOutEndpoint(this._device);
+      if (d.configuration === null) {
+        await d.selectConfiguration(1);
+      }
+      var found = _findOutEndpoint(d);
       if (!found) {
-        /* [B05-C2] Mensaje de guion en vez del error crudo. */
-        console.error('[PrinterUSB] No se encontró endpoint OUT');
-        _toast('La impresora no expone su canal de impresión (endpoint OUT). ' +
-          'Probá otro cable/puerto o reinstalá el driver del fabricante y ' +
-          'reintentá desde «Conectar impresora USB».', 'error', 9000);
+        /* [F1.3] El guion de endpoint OUT solo si es una impresora
+         * real (última pareada o clase 7). En automático: info +
+         * close() para no dejar el device tomado. */
+        try { await d.close(); } catch (eC) {}
+        if (silencioso) {
+          console.info('[PrinterUSB] ' + etiqueta +
+            ' sin endpoint OUT (no es imprimible por USB). Se omite.');
+          return false;
+        }
+        if (_esImpresoraReal(d)) {
+          console.error('[PrinterUSB] No se encontró endpoint OUT — ' + etiqueta);
+          _toast('La impresora no expone su canal de impresión (endpoint OUT). ' +
+            'Probá otro cable/puerto o reinstalá el driver del fabricante y ' +
+            'reintentá desde «Conectar impresora USB».', 'error', 9000);
+        } else {
+          console.info('[PrinterUSB] ' + etiqueta +
+            ' sin endpoint OUT (no es imprimible por USB). Se omite.');
+        }
         return false;
       }
       this._interfaceNumber = found.interfaceNumber;
@@ -44243,16 +44824,36 @@ body.dark-mode .escaner-manual-input {
       /* Algunos printers requieren claimInterface, otros no.
        * Si falla, seguimos igual. */
       try {
-        await this._device.claimInterface(this._interfaceNumber);
+        await d.claimInterface(this._interfaceNumber);
       } catch (e) {
-        console.warn('[PrinterUSB] No se pudo claim la interfaz (algunos no lo requieren):', e);
+        if (silencioso) {
+          console.info('[PrinterUSB] claim de interfaz falló (algunos no lo requieren) — ' + etiqueta);
+        } else {
+          console.warn('[PrinterUSB] No se pudo claim la interfaz (algunos no lo requieren):', e);
+        }
       }
       return true;
     } catch (e) {
-      console.error('[PrinterUSB] Error al abrir:', e);
-      /* [B05-C2] SecurityError "Access denied": permiso del SO/navegador. */
-      if (e && (e.name === 'SecurityError' ||
-                /access denied/i.test(String(e.message || '')))) {
+      /* [F1.3] Log SIEMPRE con productName + VID:PID para diagnóstico
+       * remoto. En automático: info, sin toast, sin marcar rojo. En
+       * explícito: guion diferenciado según la causa del SecurityError. */
+      var esSecurity = !!(e && (e.name === 'SecurityError' ||
+        /access denied/i.test(String(e.message || ''))));
+      if (silencioso) {
+        console.info('[PrinterUSB] ' + etiqueta + ' no se pudo abrir' +
+          (esSecurity ? ' (Access denied: el SO o el driver lo tiene tomado)' : '') +
+          '. Se omite en esta sesión.');
+        return false;
+      }
+      console.error('[PrinterUSB] Error al abrir — ' + etiqueta + ':', e);
+      if (esSecurity && _esUltimaPareada(d)) {
+        /* [F1.3] La impresora recordada está tomada por el SO/driver. */
+        _toast('Windows o la utilidad del fabricante tiene tomada la impresora (' +
+          etiqueta + '). Cerrá esos programas o desconectá y reconectá el cable, ' +
+          'y volvé a tocar «Conectar impresora USB»; si sigue, usá ' +
+          '«Impresora del sistema».', 'error', 10000);
+      } else if (esSecurity) {
+        /* [B05-C2] SecurityError "Access denied": permiso del SO/navegador. */
         _toast('Permiso denegado por el navegador o por Android. Tocá ' +
           '«Conectar impresora USB» de nuevo y aceptá el permiso; si ' +
           'persiste, probá otro cable o puerto USB.', 'error', 9000);
@@ -44261,9 +44862,12 @@ body.dark-mode .escaner-manual-input {
     }
   };
 
-  /* Recuperación de dispositivos YA autorizados. [T-B185-01] NO usa
-   * filtros y NO cambia respecto de v18.5.0: la recuperación automática
-   * de pareados sigue siendo identidad al original. */
+  /* Recuperación de dispositivos YA autorizados.
+   * [F1 / Plan v3, pasos 1.1 y 1.2] MODO SILENCIOSO: sin rojos en
+   * consola y sin toasts (la alarma sin acción del usuario era el
+   * defecto C-1/C-2). Orden de candidatos: primero la última impresora
+   * pareada (VID/PID recordado), después el resto. Los devices ya
+   * fallados en la sesión se saltan vía _falladosSesion. */
   PrinterUSB.init = async function () {
     if (!this._isSupported) return false;
     if (this._initialized) return !!this._device;
@@ -44272,18 +44876,30 @@ body.dark-mode .escaner-manual-input {
     try {
       var devices = await navigator.usb.getDevices();
       if (devices.length > 0) {
+        /* [F1.2] La última pareada primero. */
+        devices = devices.slice().sort(function (a, b) {
+          return (_esUltimaPareada(a) ? 0 : 1) - (_esUltimaPareada(b) ? 0 : 1);
+        });
         for (var i = 0; i < devices.length; i++) {
-          this._device = devices[i];
-          var ok = await this._openDevice();
+          var d = devices[i];
+          var clave = _claveFallado(d);
+          if (_falladosSesion[clave]) continue;
+          this._device = d;
+          var ok = await this._openDevice({ silencioso: true });
           if (ok) {
             console.info('[PrinterUSB] Dispositivo recuperado: ' +
-                         (this._device.productName || 'USB'));
+                         (d.productName || 'USB'));
             return true;
           }
+          /* [F1.2] Marcado por sesión: ni init() ni el listener
+           * connect lo reintentan hasta recargar la página. */
+          _falladosSesion[clave] = true;
         }
       }
     } catch (e) {
-      console.warn('[PrinterUSB] Error al recuperar dispositivos:', e);
+      /* [F1.1] info, no warn: la recuperación automática no alarma. */
+      console.info('[PrinterUSB] Recuperación automática de devices:',
+                   e && e.message ? e.message : e);
     }
     this._device = null;
     return false;
@@ -44822,7 +45438,7 @@ body.dark-mode .escaner-manual-input {
       });
     }
 
-    console.info('[PrinterUSB] Bloque 18.5 inicializado (v18.5.1). WebUSB ' +
+    console.info('[PrinterUSB] Bloque 18.5 inicializado (v18.6). WebUSB ' +
                  (PrinterUSB.isSupported() ? 'soportado.' : 'NO soportado.'));
   }
 
