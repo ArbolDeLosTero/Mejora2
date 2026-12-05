@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -322,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.81">
+  <meta name="app-version" content="1.0.82">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -2683,11 +2682,39 @@
   /*    Fuente única de la lista: todo anclado a #p03-lista-productos   */
   /*    para ganar la cascada frente a B13/B06/B07 (03-v2-A).           */
   /* ----------------------------------------------------------------- */
+  /* [FIX-POS-SOLO-BUSQUEDA] Se quitó la grilla "Productos Disponibles":
+     el ticket ocupa todo el ancho y la única vía de carga es el
+     buscador con sugerencias desplegables. */
   .p03-pos-layout {
     display: grid;
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: 1fr;
     gap: 20px;
     align-items: start;
+  }
+
+  /* [FIX-POS-SOLO-BUSQUEDA] Contenedor de sugerencias flotante anclado
+     a la barra de búsqueda. */
+  .p03-busqueda {
+    position: relative;
+  }
+
+  .p03-busqueda-sugerencias {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    max-height: 46vh;
+    overflow-y: auto;
+    border-radius: var(--m2-radius-sm, 10px);
+    box-shadow: 0 10px 30px rgba(15, 15, 40, 0.28);
+  }
+
+  .p03-busqueda-sugerencias #p03-lista-productos,
+  .p03-busqueda-sugerencias .p03-lista-productos {
+    max-height: none;
+    min-height: 0;
+    box-shadow: none;
   }
 
   .p03-busqueda-container {
@@ -5173,6 +5200,35 @@
     color: var(--m2-text-mid, #4a5160);
   }
 
+  /* [FIX-MODO-CLARO-LEGAIBLE] Rectángulo blanco detrás de los títulos
+     de panel para que las letras negras se lean sobre el fondo violeta
+     del gradiente. Solo aplica en modo claro; el modo oscuro conserva
+     sus tokens. Cubre los 7 paneles: Proveedores, Impresora,
+     Impuestos, Mi Cuenta (.p05-view-header), Mi Caja (.p03-header),
+     Control de Caja (#vista-caja .p05-header) y Stock (.panel-header). */
+  body:not(.dark-mode) .p05-view-header,
+  body:not(.dark-mode) .p03-header,
+  body:not(.dark-mode) #vista-caja .p05-header,
+  body:not(.dark-mode) .panel-header {
+    background: #ffffff;
+    border: 1px solid rgba(102, 126, 234, 0.18);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(30, 27, 75, 0.10);
+    padding: 14px 16px;
+  }
+
+  /* [FIX-MODO-CLARO-LEGAIBLE] Pestañas de panel legibles en claro. */
+  body:not(.dark-mode) .p07-tabs,
+  body:not(.dark-mode) .p09-tabs,
+  body:not(.dark-mode) .p10-tabs,
+  body:not(.dark-mode) #p05-tabs,
+  body:not(.dark-mode) #p04-tabs {
+    background: #ffffff;
+    border: 1px solid rgba(102, 126, 234, 0.18);
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+
   /* ─────────────────────────────────────────────────────────── */
   /* TABS (P07, P09, P10)                                       */
   /* ─────────────────────────────────────────────────────────── */
@@ -5775,6 +5831,8 @@
   }
 
   .p08-cola-item.reimpreso { border-left: 3px solid var(--m2-success, #2a9d4a); }
+  .p08-cola-item.imprimido { border-left: 3px solid var(--m2-success, #2a9d4a); }
+  .p08-cola-filtros .p08-cola-filtro { text-transform: none; }
   .p08-cola-item.error { border-left: 3px solid var(--m2-error, #d33); }
   .p08-cola-item.pendiente { border-left: 3px solid var(--m2-warning, #f57c00); }
 
@@ -6486,19 +6544,24 @@
   }
 
   @media (max-width: 640px) {
+    /* [FIX-HEADER-UNA-FILA] El desplegable de usuario queda a la par
+       del logo (misma fila, lado derecho, conservando su posición
+       horizontal) en vez de caer a una segunda fila debajo del logo. */
     #header-global.p05-header-global {
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
     }
     .p05-header-actions {
-      width: 100%;
+      width: auto;
       justify-content: flex-end;
+      flex: 0 1 auto;
     }
     /* [T-B05-02] Trigger compacto y desplegable anclado a la derecha. */
     .p05-user-trigger {
-      max-width: 62vw;
+      max-width: 48vw;
     }
     #header-usuario-nombre {
-      max-width: 40vw;
+      max-width: 30vw;
     }
     .p05-user-dropdown {
       min-width: 240px;
@@ -6561,7 +6624,9 @@
               title="Cuenta de usuario">
         <span id="p05-user-dot" class="p05-user-dot cerrada" aria-hidden="true"></span>
         <span id="header-usuario-nombre" title="Usuario activo">Cajero</span>
-        <i class="fas fa-chevron-down p05-user-chevron" aria-hidden="true"></i>
+        <!-- [FIX-FLECHA-SOBRANTE] Se eliminó el chevron ▾ que quedaba
+             de código filtrado a la derecha del nombre de usuario en
+             todos los paneles. El desplegable sigue abriéndose igual. -->
       </button>
 
       <div id="p05-user-dropdown" class="p05-user-dropdown" role="menu">
@@ -6644,18 +6709,20 @@
               style="display:none;" aria-live="polite">0</span>
       </button>
 
-      <button class="menu-item" type="button"
-              data-panel="impuestos"
-              data-solo-admin="true">
-        <span class="menu-item-icon" aria-hidden="true">📊</span>
-        <span class="menu-item-label">Impuestos</span>
-      </button>
-
+      <!-- [FIX-MENU-ORDEN] «Mi Cuenta» pasa al medio: entre Impresora
+           e Impuestos (pedido del usuario, captura marca celeste). -->
       <button class="menu-item" type="button" data-panel="cuenta">
         <span class="menu-item-icon" aria-hidden="true">👤</span>
         <span class="menu-item-label">Mi Cuenta</span>
         <span id="menu-badge-logs" class="menu-badge"
               style="display:none;" aria-live="polite">0</span>
+      </button>
+
+      <button class="menu-item" type="button"
+              data-panel="impuestos"
+              data-solo-admin="true">
+        <span class="menu-item-icon" aria-hidden="true">📊</span>
+        <span class="menu-item-label">Impuestos</span>
       </button>
     </div>
   </div>
@@ -6911,6 +6978,24 @@
           <span>Mostrar número de ticket</span>
         </label>
 
+        <!-- [FIX-HORARIOS-FUERA] «Mostrar horarios en el ticket» ahora
+             vive en Apariencia: se marca sin entrar al desplegable de
+             horarios. Al marcarlo se despliega la sección de horarios. -->
+        <label class="checkbox-label" style="margin-top:6px;">
+          <input type="checkbox" id="p08-mostrar-horarios">
+          <span>Mostrar horarios en el ticket</span>
+        </label>
+
+        <!-- [FIX-NUMERO-FACTURA] Solo se activa con datos fiscales
+             completos (razón social, CUIT, domicilio, condición IVA y
+             punto de venta en Mi Cuenta → Fiscal). -->
+        <label class="checkbox-label" style="margin-top:6px;">
+          <input type="checkbox" id="p08-mostrar-numero-factura">
+          <span>Número de factura</span>
+        </label>
+        <small class="text-muted text-small" id="p08-factura-hint"
+               style="display:block;margin-top:-2px;"></small>
+
         <div class="input-group" style="margin-top:12px;">
           <label for="p08-mensaje-pie">Mensaje al pie</label>
           <textarea id="p08-mensaje-pie" rows="2"
@@ -6918,19 +7003,25 @@
         </div>
       </div>
 
-      <!-- Sección: Horarios -->
-      <div class="p08-config-section">
-        <h3>Horarios del comercio</h3>
-        <label class="checkbox-label" style="margin-bottom:10px;">
-          <input type="checkbox" id="p08-mostrar-horarios">
-          <span>Mostrar horarios en el ticket</span>
-        </label>
-        <div id="p08-horarios-container"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" class="btn btn-secondary btn-small" id="p08-btn-agrupar"
-                  style="width:auto;">Agrupar días iguales</button>
-          <button type="button" class="btn btn-secondary btn-small" id="p08-btn-desagrupar"
-                  style="width:auto;">Desagrupar</button>
+      <!-- [FIX-HORARIOS-DESPLEGABLE] Sección colapsable: solo accede
+           quien quiere editar los horarios del comercio. El checkbox
+           «Mostrar horarios en el ticket» se movió a Apariencia. -->
+      <div class="p08-config-section" id="p08-seccion-horarios">
+        <button type="button" class="p08-acc-header" id="p08-horarios-toggle"
+                aria-expanded="false" aria-controls="p08-horarios-wrap"
+                style="display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;cursor:pointer;padding:0;margin:0;font:inherit;color:inherit;text-align:left;">
+          <h3 style="margin:0;">Horarios del comercio</h3>
+          <span class="p08-acc-caret" aria-hidden="true"
+                style="font-size:16px;transition:transform .2s ease;">▾</span>
+        </button>
+        <div id="p08-horarios-wrap" style="display:none;">
+          <div id="p08-horarios-container"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-small" id="p08-btn-agrupar"
+                    style="width:auto;">Agrupar días iguales</button>
+            <button type="button" class="btn btn-secondary btn-small" id="p08-btn-desagrupar"
+                    style="width:auto;">Desagrupar</button>
+          </div>
         </div>
       </div>
 
@@ -7030,14 +7121,23 @@
         <div class="p08-preview-ticket" id="p08-preview-ticket"></div>
       </div>
 
+      <!-- [FIX-COLA-REGISTRO] Registro completo de impresiones: cada
+           ticket impreso o no, del dueño y de todos los cajeros del
+           comercio (sync por Firestore comercios/{cid}/impresiones). -->
       <div class="p08-config-section p08-sticky-cola" style="margin-top:16px;">
         <h3>
-          🗂️ Cola de impresión
+          🗂️ Cola pendiente (impresiones)
           <span id="p08-cola-badge" class="menu-badge"
                 style="position:static;display:none;margin-left:6px;">0</span>
         </h3>
+        <div class="p08-cola-filtros" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px 0;">
+          <button type="button" class="btn btn-secondary btn-small p08-cola-filtro" data-filtro-cola="todas" style="width:auto;">Todas</button>
+          <button type="button" class="btn btn-secondary btn-small p08-cola-filtro" data-filtro-cola="pendiente" style="width:auto;">Pendientes</button>
+          <button type="button" class="btn btn-secondary btn-small p08-cola-filtro" data-filtro-cola="imprimido" style="width:auto;">Impresas</button>
+          <button type="button" class="btn btn-secondary btn-small p08-cola-filtro" data-filtro-cola="error" style="width:auto;">Errores</button>
+        </div>
         <div id="p08-cola-lista">
-          <p class="text-center text-muted">Sin tickets pendientes</p>
+          <p class="text-center text-muted">Sin impresiones registradas</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <button type="button" class="btn btn-primary btn-small" id="p08-btn-cola-imprimir-todos"
@@ -7058,6 +7158,46 @@
   </div>
 </div>
 
+
+<script>
+/* [FIX-HORARIOS-DESPLEGABLE] Acordeón de la sección «Horarios del
+ * comercio» + auto-apertura cuando se marca «Mostrar horarios en el
+ * ticket». El estado abierto/cerrado se recuerda por dispositivo. */
+(function () {
+  var KEY_ABIERTO = 'p08_horarios_abierto_v1';
+  function _get() { try { return localStorage.getItem(KEY_ABIERTO) === '1'; } catch (e) { return false; } }
+  function _set(v) { try { localStorage.setItem(KEY_ABIERTO, v ? '1' : '0'); } catch (e) {} }
+  function _aplicar(abierto) {
+    var wrap = document.getElementById('p08-horarios-wrap');
+    var btn = document.getElementById('p08-horarios-toggle');
+    var caret = btn && btn.querySelector('.p08-acc-caret');
+    if (!wrap || !btn) return;
+    wrap.style.display = abierto ? '' : 'none';
+    btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    if (caret) caret.style.transform = abierto ? 'rotate(180deg)' : '';
+    _set(abierto);
+  }
+  function _init() {
+    var btn = document.getElementById('p08-horarios-toggle');
+    if (!btn || btn.dataset.fixHorariosBound === '1') return;
+    btn.dataset.fixHorariosBound = '1';
+    btn.addEventListener('click', function () {
+      var wrap = document.getElementById('p08-horarios-wrap');
+      _aplicar(wrap && wrap.style.display === 'none');
+    });
+    var chk = document.getElementById('p08-mostrar-horarios');
+    if (chk) {
+      chk.addEventListener('change', function () {
+        if (chk.checked) _aplicar(true);
+      });
+    }
+    _aplicar(_get());
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _init);
+  } else { _init(); }
+})();
+</script>
 
 <!-- ═══════════════════════════════════════════════════════════ -->
 <!-- VISTA IMPUESTOS (P09) — reemplaza versión de Block 04       -->
@@ -7331,23 +7471,111 @@
         Si no recibiste el email de verificación, lo podés reenviar una vez por minuto.
       </small>
 
+      <!-- [FIX-PASS-OJO+REGLAS] Botón 👁 para ver lo que se escribe en
+           los tres campos + checklist en vivo de las reglas de
+           contraseña de Mejora2. -->
+      <style>
+        .p10-pass-wrap { position: relative; }
+        .p10-pass-wrap input { padding-right: 44px; width: 100%; }
+        .p10-pass-ojo {
+          position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+          border: none; background: none; cursor: pointer;
+          font-size: 17px; color: var(--m2-text-mid, #4a5160);
+          padding: 4px 6px; line-height: 1; border-radius: 6px;
+        }
+        .p10-pass-ojo:hover { background: rgba(102,126,234,.12); }
+        .p10-pass-reglas { list-style: none; margin: 8px 0 4px 0; padding: 0; }
+        .p10-pass-reglas li {
+          font-size: 12px; color: var(--m2-text-mid, #4a5160);
+          margin: 3px 0; transition: color .15s ease;
+        }
+        .p10-pass-reglas li::before { content: "○ "; }
+        .p10-pass-reglas li.ok { color: var(--m2-success, #2a9d4a); }
+        .p10-pass-reglas li.ok::before { content: "● "; }
+      </style>
       <div class="input-group" style="margin-top:18px;">
         <label for="p10-seg-pass-actual">Contraseña actual</label>
-        <input type="password" id="p10-seg-pass-actual" autocomplete="current-password">
+        <div class="p10-pass-wrap">
+          <input type="password" id="p10-seg-pass-actual" autocomplete="current-password">
+          <button type="button" class="p10-pass-ojo" data-pass-ojo="p10-seg-pass-actual"
+                  title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar la contraseña actual">👁</button>
+        </div>
       </div>
       <div class="form-row">
         <div class="input-group">
           <label for="p10-seg-pass-nueva">Contraseña nueva</label>
-          <input type="password" id="p10-seg-pass-nueva" autocomplete="new-password" minlength="6">
+          <div class="p10-pass-wrap">
+            <input type="password" id="p10-seg-pass-nueva" autocomplete="new-password" minlength="6">
+            <button type="button" class="p10-pass-ojo" data-pass-ojo="p10-seg-pass-nueva"
+                    title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar la contraseña nueva">👁</button>
+          </div>
         </div>
         <div class="input-group">
           <label for="p10-seg-pass-nueva2">Repetir contraseña nueva</label>
-          <input type="password" id="p10-seg-pass-nueva2" autocomplete="new-password" minlength="6">
+          <div class="p10-pass-wrap">
+            <input type="password" id="p10-seg-pass-nueva2" autocomplete="new-password" minlength="6">
+            <button type="button" class="p10-pass-ojo" data-pass-ojo="p10-seg-pass-nueva2"
+                    title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar la repetición">👁</button>
+          </div>
         </div>
       </div>
+      <ul class="p10-pass-reglas" id="p10-pass-reglas" aria-live="polite">
+        <li data-regla="largo">Mínimo 6 caracteres</li>
+        <li data-regla="numMayus">Contiene un número o una letra mayúscula</li>
+        <li data-regla="simbolo">Contiene un símbolo (ej: . , ! ? * #)</li>
+      </ul>
       <small class="text-muted text-small" style="display:block;margin-bottom:10px;">
-        Mínimo 6 caracteres. Firebase exige re-autenticarte con la clave actual para poder cambiarla.
+        Firebase exige re-autenticarte con la clave actual para poder cambiarla.
       </small>
+
+      <script>
+      /* [FIX-PASS-OJO+REGLAS] Ver/ocultar las tres contraseñas y
+         checklist en vivo de las reglas: mínimo 6 caracteres, al menos
+         un número O una mayúscula, y un símbolo. */
+      (function () {
+        window._validarReglasPassword = function (pass) {
+          pass = String(pass || '');
+          var faltan = [];
+          if (pass.length < 6) faltan.push('mínimo 6 caracteres');
+          if (!/\d/.test(pass) && !/[A-Z]/.test(pass)) faltan.push('un número o una mayúscula');
+          if (!/[^A-Za-z0-9]/.test(pass)) faltan.push('un símbolo');
+          return { ok: faltan.length === 0, faltan: faltan };
+        };
+        function _init() {
+          document.querySelectorAll('[data-pass-ojo]').forEach(function (btn) {
+            if (btn.dataset.passBound === '1') return;
+            btn.dataset.passBound = '1';
+            btn.addEventListener('click', function () {
+              var inp = document.getElementById(btn.dataset.passOjo);
+              if (!inp) return;
+              var ver = inp.type === 'password';
+              inp.type = ver ? 'text' : 'password';
+              btn.textContent = ver ? '🙈' : '👁';
+            });
+          });
+          var nueva = document.getElementById('p10-seg-pass-nueva');
+          if (nueva && nueva.dataset.reglasBound !== '1') {
+            nueva.dataset.reglasBound = '1';
+            nueva.addEventListener('input', function () {
+              var v = nueva.value;
+              var okLargo = v.length >= 6;
+              var okNumMayus = /\d/.test(v) || /[A-Z]/.test(v);
+              var okSimbolo = /[^A-Za-z0-9]/.test(v);
+              var ul = document.getElementById('p10-pass-reglas');
+              if (!ul) return;
+              var map = { largo: okLargo, numMayus: okNumMayus, simbolo: okSimbolo };
+              Object.keys(map).forEach(function (k) {
+                var li = ul.querySelector('[data-regla="' + k + '"]');
+                if (li) li.classList.toggle('ok', map[k]);
+              });
+            });
+          }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', _init);
+        } else { _init(); }
+      })();
+      </script>
 
       <button type="button" class="btn btn-primary" id="p10-btn-seg-cambiar-pass" style="width:auto;">
         🔑 Cambiar contraseña
@@ -9044,7 +9272,11 @@
           negocio: user.negocio || '',
           comercioId: cid,
           rol: 'cajero',
-          licencia_activa: true,
+          /* [FIX-CAJERO-PENDIENTE] El cajero nace PENDIENTE de activación:
+           * el panel lo muestra sin activar y el acceso se habilita
+           * cuando activa su device con el token que el admin genera
+           * con su Device ID (flujo E-LIC-001 → Activar Licencia). */
+          licencia_activa: false,
           licencia_tipo: 'cajero',
           pagador_uid: user.uid,
           dispositivos: [],
@@ -9230,6 +9462,14 @@
           tipo_comprobante: val('p10-fiscal-tipo-comprobante')
         }
       }, 'Datos fiscales guardados');
+
+      /* [FIX-NUMERO-FACTURA] Reevalúa el checkbox «Número de factura»
+       * con la configuración recién guardada. */
+      setTimeout(function () {
+        if (window.Impresora && typeof Impresora.refrescarFiscales === 'function') {
+          Impresora.refrescarFiscales();
+        }
+      }, 800);
     },
 
     /* ─────────────────────────────────────────────────────── */
@@ -11478,23 +11718,22 @@
               aria-label="Escanear código de barras con la cámara">
         <i class="fa-solid fa-camera" aria-hidden="true"></i>
       </button>
-    </div>
 
-    <div class="p03-pos-layout">
-      <div class="card">
-        <div class="card-header">
-          <h3>
-            <i class="fa-solid fa-box" aria-hidden="true"></i>
-            Productos Disponibles
-          </h3>
-        </div>
+      <!-- [FIX-POS-SOLO-BUSQUEDA] Sugerencias desplegables ancladas al
+           buscador: reemplazan a la grilla «Productos Disponibles». -->
+      <div id="p03-busqueda-sugerencias" class="p03-busqueda-sugerencias" hidden>
         <div id="p03-lista-productos"
              class="p03-lista-productos"
-             aria-label="Productos disponibles">
-          <p class="p03-lista-productos-vacia">Cargando productos...</p>
+             aria-label="Sugerencias de productos">
+          <p class="p03-lista-productos-vacia">Escribí para buscar productos…</p>
         </div>
       </div>
+    </div>
 
+    <!-- [FIX-POS-SOLO-BUSQUEDA] La grilla «Productos Disponibles» se
+         eliminó: las sugerencias salen del buscador (desplegable
+         #p03-busqueda-sugerencias) y el ticket ocupa todo el ancho. -->
+    <div class="p03-pos-layout">
       <div class="p03-ticket card">
         <div class="card-header">
           <h3>
@@ -13111,6 +13350,22 @@
 
   #vista-caja .p05-acciones-grid .btn {
     width: 100%;
+  }
+
+  /* [FIX-ARQUEO-CENTRADO] En pantallas angostas la grilla auto-fit
+     deja el 3er botón (Hacer Arqueo Físico) pegado a la izquierda,
+     justo debajo de "Registrar Ingreso". Con 2 columnas fijas, el
+     arqueo ocupa la fila completa y queda centrado ENTRE ambos
+     botones de ingresos/egresos. */
+  @media (max-width: 640px) {
+    #vista-caja .p05-acciones-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #vista-caja .p05-acciones-grid .btn:last-child {
+      grid-column: 1 / -1;
+      justify-self: center;
+      max-width: 300px;
+    }
   }
 
   /* ─── Tabla ─── */
@@ -20104,8 +20359,12 @@
                     mensaje: 'La clave de licencia ingresada no es válida.', nivel: 2, accionCerrar: 'close' },
     'E-LIC-005': { emoji: '⚠️', titulo: 'Token de otro dispositivo',
                     mensaje: 'Esta licencia fue generada para un dispositivo distinto.', nivel: 2, accionCerrar: 'close' },
+    /* [FIX-E-LIC-006] Antes el usuario quedaba atrapado en la pantalla
+     * de error (solo «Copiar» + «Ir al login») sin poder activar su
+     * licencia. Ahora el botón lleva a la pantalla Activar Licencia
+     * para pegar el token de reactivación / comunicarse con soporte. */
     'E-LIC-006': { emoji: '🚫', titulo: 'Dispositivo desactivado',
-                    mensaje: 'Este dispositivo fue desvinculado. Contactá al administrador.', nivel: 3, accionCerrar: 'login' },
+                    mensaje: 'Este dispositivo fue desvinculado o tu licencia venció. Tocá "Ir a licencia" para activar: ahí podés pegar el token nuevo que te enviemos o comunicarte con soporte (E-LIC-006).', nivel: 3, accionCerrar: 'licencia' },
     'E-LIC-007': { emoji: '❓', titulo: 'Licencia no encontrada',
                     mensaje: 'No pudimos validar tu licencia. Volvé a ingresar.', nivel: 2, accionCerrar: 'login' },
     'E-LIC-008': { emoji: '🔒', titulo: 'Licencia suspendida',
@@ -26379,9 +26638,14 @@
       } catch (e) {}
     }
     if (Array.isArray(prod.lotes) && prod.lotes.length > 0) {
-      return prod.lotes.reduce(function (a, l) {
+      /* [FIX-STOCK-NEGATIVO] stock_total conserva el déficit en
+       * negativo cuando las ventas superaron el stock; mostrarlo en
+       * lugar de la suma de lotes (que nunca es negativa). */
+      var sumaLotes = prod.lotes.reduce(function (a, l) {
         return a + (parseFloat(l.cantidad) || 0);
       }, 0);
+      var stTotal = parseFloat(prod.stock_total) || parseFloat(prod.stock) || 0;
+      return (stTotal < 0 && stTotal < sumaLotes) ? stTotal : sumaLotes;
     }
     return parseFloat(prod.stock_total) || parseFloat(prod.stock) || 0;
   }
@@ -26398,6 +26662,24 @@
     }
     console.warn('[POS] Sin Stock.descontarStock; stock no descontado en módulo Stock');
     return false;
+  }
+
+  /* ═══════════════════════════════════════════════════════════ */
+  /* [FIX-PESABLE-BALANZA] Parser de códigos de balanza/fiambrería.
+   * Formato estándar (EAN-13 de balanza): 13 dígitos empezando con 2:
+   *   2 + 5 dígitos de código interno + 5 dígitos de PESO EN GRAMOS
+   *   + 1 dígito verificador.
+   * Ej.: 2001234001500 → producto interno 00123, peso 00150 g = 0,150 kg.
+   * Si la balanza usa otro layout (precio embebido, código de 6, otro
+   * prefijo), se ajusta acá. */
+  function _parseCodigoBalanza (codigo) {
+    var s = String(codigo || '').trim().replace(/\D/g, '');
+    if (s.length !== 13) return null;
+    if (s.charAt(0) !== '2') return null;
+    var codInterno = s.substr(1, 5);
+    var gramos = parseInt(s.substr(6, 5), 10);
+    if (!isFinite(gramos) || gramos <= 0 || gramos > 99999) return null;
+    return { codigo: codInterno, gramos: gramos, kg: gramos / 1000 };
   }
 
   /* ═══════════════════════════════════════════════════════════ */
@@ -26559,9 +26841,23 @@
         inputBuscar.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter') return;
           e.preventDefault();
+          /* [FIX-PESABLE-BALANZA] Un código de balanza (13 dígitos con
+           * prefijo 2) se resuelve directo: producto + peso embebido. */
+          var texto = inputBuscar.value.trim();
+          if (/^\d{13}$/.test(texto.replace(/\D/g, ''))) {
+            var bal = _parseCodigoBalanza(texto);
+            if (bal && self._agregarDesdeBalanza(bal)) return;
+          }
           var first = document.querySelector(
             '#p03-lista-productos .p03-producto-item:not(.p03-producto-crear):not([data-agotado="1"])'
           );
+          /* [FIX-STOCK-NEGATIVO] Si todos los resultados están agotados,
+           * igual se agrega el primero (venta en negativo permitida). */
+          if (!first) {
+            first = document.querySelector(
+              '#p03-lista-productos .p03-producto-item:not(.p03-producto-crear)'
+            );
+          }
           if (first) first.click();
         });
       }
@@ -26592,6 +26888,12 @@
               var prod = self.productos.find(function (p) {
                 return String(p.codigo || p.codigo_barras || '') === String(codigo);
               });
+              /* [FIX-PESABLE-BALANZA] Si no hay coincidencia exacta,
+               * se prueba el formato de balanza: código + peso. */
+              if (!prod) {
+                var bal = _parseCodigoBalanza(codigo);
+                if (bal && self._agregarDesdeBalanza(bal)) return;
+              }
               if (prod) {
                 self.agregarAlTicket(prod.id);
                 toast('Agregado: ' + (prod.nombre || codigo), 'success', 2500);
@@ -26740,6 +27042,11 @@
       var cont = $('p03-lista-productos');
       if (!cont) return;
 
+      /* [FIX-POS-SOLO-BUSQUEDA] El desplegable solo se muestra mientras
+       * hay texto de búsqueda: la lista ya no vive como grilla fija. */
+      var drop = $('p03-busqueda-sugerencias');
+      if (drop) drop.hidden = !filtro;
+
       filtro = (filtro || '').toString().trim().toLowerCase();
       var productos = this.productos;
       var totalOriginal = productos.length;
@@ -26826,10 +27133,8 @@
             POS.abrirModalProductoManual(el.dataset.crearProducto);
             return;
           }
-          if (el.dataset.agotado === '1') {
-            toast('Sin stock disponible', 'warning');
-            return;
-          }
+          /* [FIX-STOCK-NEGATIVO] Los productos agotados también se
+           * pueden vender: el stock queda en negativo hasta reponer. */
           POS.agregarAlTicket(el.dataset.productoId);
         });
       });
@@ -26882,9 +27187,15 @@
       });
       var cantActual = existente ? existente.cantidad : 0;
 
+      /* [FIX-STOCK-NEGATIVO] Se permite vender aunque el stock llegue
+       * a cero o quede negativo: la venta se registra igual y el
+       * faltante queda en negativo hasta que se reponga desde Stock. */
       if (_redondear2(cantActual + 1) > _redondear2(stockDisponible) + 1e-9) {
-        toast('Stock insuficiente. Disponible: ' + _fmtCantidad(stockDisponible, pesable), 'warning');
-        return;
+        toast(
+          'Sin stock suficiente (disponible: ' + _fmtCantidad(stockDisponible, pesable) + '). ' +
+          'Se vende igual y el stock queda en negativo hasta reponer.',
+          'warning', 5000
+        );
       }
 
       /* Si el ítem ya en el ticket tenía precio 0 (estado heredado del
@@ -26912,6 +27223,60 @@
       this.guardarYRenderizarTicket();
     },
 
+    /* [FIX-PESABLE-BALANZA] Resuelve un código de balanza contra el
+     * catálogo (pesables) y agrega el ítem con el peso leído.
+     * Devuelve true si pudo agregarlo. */
+    _agregarDesdeBalanza: function (bal) {
+      if (!bal || !bal.codigo) return false;
+      var prod = this.productos.find(function (p) {
+        if (!_esPesableProd(p)) return false;
+        var c = String(p.codigo || p.codigo_barras || '').trim();
+        return c !== '' && (c === bal.codigo || c.slice(-5) === bal.codigo);
+      });
+      if (!prod) return false;
+      this.agregarPesableConKg(prod.id, bal.kg);
+      toast('Pesable: ' + (prod.nombre || bal.codigo) + ' · ' + bal.kg.toFixed(3) + ' kg', 'success', 3500);
+      return true;
+    },
+
+    /* [FIX-PESABLE-BALANZA] Agrega (o suma) un ítem pesable con una
+     * cantidad en kg exacta (la que vino en el código de balanza). */
+    agregarPesableConKg: function (productoId, kg) {
+      var prod = this.productos.find(function (p) {
+        return String(p.id) === String(productoId);
+      });
+      if (!prod) { toast('Producto no encontrado', 'error'); return; }
+
+      if (!_esPesableProd(prod)) { this.agregarAlTicket(productoId); return; }
+
+      var precio = precioDeVenta(prod);
+      if (precio <= 0) {
+        toast('El producto "' + (prod.nombre || 'sin nombre') + '" no tiene precio de venta. ' +
+              'Completalo en Stock antes de venderlo.', 'error', 6000);
+        return;
+      }
+
+      var cant = Math.max(0.001, _redondear2(parseFloat(kg) || 0));
+      var existente = this.ticket.find(function (i) {
+        return String(i.productoId) === String(productoId);
+      });
+      if (existente) {
+        existente.cantidad = _redondear2(existente.cantidad + cant);
+        existente.subtotal = _redondear2(existente.cantidad * existente.precioUnitario);
+      } else {
+        this.ticket.push({
+          productoId: prod.id,
+          nombre: prod.nombre || 'Producto',
+          precioUnitario: precio,
+          cantidad: cant,
+          es_pesable: true,
+          unidad: 'kg',
+          subtotal: _redondear2(cant * precio)
+        });
+      }
+      this.guardarYRenderizarTicket();
+    },
+
     /* [13-OO] Rechaza si el producto ya no está en el catálogo.
      * [13-YY-A] Delta DECIMAL permitido (kilos); stock validado en kg
      * con tolerancia 1e-9; subtotal redondeado a 2 decimales. */
@@ -26936,9 +27301,10 @@
 
       var nueva = _redondear2(item.cantidad + (parseFloat(delta) || 0));
       if (nueva <= 0) { this.eliminarDelTicket(productoId); return; }
+      /* [FIX-STOCK-NEGATIVO] Se permite superar el stock: la cantidad
+       * extra queda como faltante en negativo hasta la reposición. */
       if (nueva > _redondear2(stockDisponible) + 1e-9) {
-        toast('No podés superar el stock (' + _fmtCantidad(stockDisponible, pesable) + ')', 'warning');
-        return;
+        toast('Superás el stock disponible (' + _fmtCantidad(stockDisponible, pesable) + '). Quedará en negativo.', 'warning', 5000);
       }
 
       item.cantidad = nueva;
@@ -30226,7 +30592,11 @@ async function _safeLocalStorageRemove(key) {
       if (!Array.isArray(prod.lotes) || prod.lotes.length === 0) {
         return parseFloat(prod.stock_total) || 0;
       }
-      return _sumarLotes(prod.lotes);
+      /* [FIX-STOCK-NEGATIVO] stock_total conserva el déficit en
+       * negativo cuando las ventas superaron los lotes. */
+      var sLotes = _sumarLotes(prod.lotes);
+      var sTotal = parseFloat(prod.stock_total) || 0;
+      return (sTotal < 0 && sTotal < sLotes) ? sTotal : sLotes;
     },
 
     descontarStock: async function (productoId, cantidadADescontar) {
@@ -30237,7 +30607,9 @@ async function _safeLocalStorageRemove(key) {
       if (restante <= 0) return true;
 
       if (!Array.isArray(prod.lotes) || prod.lotes.length === 0) {
-        prod.stock_total = Math.max(0, (parseFloat(prod.stock_total) || 0) - restante);
+        /* [FIX-STOCK-NEGATIVO] Sin clamp en 0: el faltante queda
+         * registrado en negativo y se recupera al reponer stock. */
+        prod.stock_total = (parseFloat(prod.stock_total) || 0) - restante;
         await Storage.saveProducto(prod);
         renderListaProductos();
         return true;
@@ -30276,7 +30648,10 @@ async function _safeLocalStorageRemove(key) {
       prod.lotes = prod.lotes.filter(function (l) {
         return (parseFloat(l.cantidad) || 0) > 0;
       });
-      prod.stock_total = _sumarLotes(prod.lotes);
+      /* [FIX-STOCK-NEGATIVO] Si el descuento superó todos los lotes, el
+       * remanente (restante) queda como stock negativo: la venta queda
+       * registrada y el faltante visible hasta la reposición. */
+      prod.stock_total = _sumarLotes(prod.lotes) - (restante > 0 ? restante : 0);
 
       await Storage.saveProducto(prod);
       renderListaProductos();
@@ -30297,6 +30672,21 @@ async function _safeLocalStorageRemove(key) {
 
       if (!Array.isArray(prod.lotes)) prod.lotes = [];
 
+      /* [FIX-STOCK-NEGATIVO] Primero se cubre el faltante en negativo
+       * (ventas hechas sin stock): la reposición lo absorbe antes de
+       * crear el lote nuevo. */
+      var deficit = Math.min(0, parseFloat(prod.stock_total) || 0);
+      var cantLote = cantNum + deficit;
+      if (cantLote <= 0) {
+        prod.stock_total = deficit + cantNum;
+        await Storage.saveProducto(prod);
+        renderListaProductos();
+        renderTablaVencimientos();
+        _toast('La reposición se absorbió por el stock negativo de ' + prod.nombre +
+               ' (ahora: ' + (Math.round(prod.stock_total * 1000) / 1000) + ')', 'info', 4500);
+        return true;
+      }
+
       var precioLote = (precioCompra !== null && precioCompra !== undefined && precioCompra !== '')
         ? (parseFloat(precioCompra) || 0)
         : (parseFloat(prod.precio_compra) || 0);
@@ -30305,7 +30695,7 @@ async function _safeLocalStorageRemove(key) {
         id: _genId('lote'),
         fecha_ingreso: new Date().toISOString().split('T')[0],
         fecha_vencimiento: fechaVencimiento || null,
-        cantidad: cantNum,
+        cantidad: cantLote,
         precio_compra: precioLote
       });
       prod.stock_total = _sumarLotes(prod.lotes);
@@ -32449,12 +32839,89 @@ async function _safeLocalStorageRemove(key) {
         } else {
           _toast('Código escaneado', 'success', 2500);
         }
+        /* [FIX-AUTOBUSQUEDA-GTIN] Con el código en mano, buscá los datos
+         * del producto en bases abiertas y autocompletá el formulario. */
+        window.p04BuscarDatosProducto(String(codigo), inp);
       });
       return;
     }
 
     inp.value = _generarCodigoBarrasEAN13Simulado();
     _toast('Código interno generado (escáner no disponible)', 'info', 3000);
+  };
+
+  /* [FIX-AUTOBUSQUEDA-GTIN] Bases abiertas de productos y palabras
+   * clave para sugerir una categoría del select del formulario. */
+  var _P04_CAT_KEYWORDS = [
+    ['bebida', 'Bebidas'], ['gaseosa', 'Bebidas'], ['cerveza', 'Bebidas'],
+    ['vino', 'Bebidas'], ['jugo', 'Bebidas'], ['energizante', 'Bebidas'],
+    ['leche', 'Lácteos'], ['lácteo', 'Lácteos'], ['lacteo', 'Lácteos'],
+    ['queso', 'Lácteos'], ['yogur', 'Lácteos'], ['manteca', 'Lácteos'],
+    ['golosina', 'Golosinas'], ['caramelo', 'Golosinas'], ['chicle', 'Golosinas'],
+    ['chocolate', 'Golosinas'], ['alfajor', 'Golosinas'], ['snack', 'Golosinas'],
+    ['pan', 'Panadería'], ['galleta', 'Panadería'], ['bizcocho', 'Panadería'],
+    ['torta', 'Panadería'], ['prepizza', 'Panadería'],
+    ['fiambre', 'Fiambrería'], ['jamón', 'Fiambrería'], ['jamon', 'Fiambrería'],
+    ['salame', 'Fiambrería'], ['salchich', 'Fiambrería'], ['mortadela', 'Fiambrería'],
+    ['bondiola', 'Fiambrería'], ['chacinad', 'Fiambrería'],
+    ['detergente', 'Limpieza'], ['lavandina', 'Limpieza'], ['jabón', 'Limpieza'],
+    ['jabon', 'Limpieza'], ['esponja', 'Limpieza'], ['cloro', 'Limpieza'],
+    ['yerba', 'Almacén'], ['azúcar', 'Almacén'], ['azucar', 'Almacén'],
+    ['harina', 'Almacén'], ['aceite', 'Almacén'], ['arroz', 'Almacén'],
+    ['fideo', 'Almacén'], ['café', 'Almacén'], ['cafe', 'Almacén'],
+    ['conserva', 'Almacén'], ['enlatad', 'Almacén']
+  ];
+
+  /* [FIX-AUTOBUSQUEDA-GTIN] Busca el producto por código de barras en
+   * bases abiertas (Open Food Facts → Open Products Facts) y
+   * autocompleta nombre y categoría del formulario «Nuevo Producto».
+   * Requiere internet; si no hay resultado, todo queda editable a mano. */
+  window.p04BuscarDatosProducto = async function (codigo) {
+    var s = String(codigo || '').trim();
+    if (!/^\d{8,14}$/.test(s)) return;
+    var fuentes = [
+      'https://world.openfoodfacts.org/api/v2/product/' + s + '.json?fields=product_name,product_name_es,generic_name,brands,categories',
+      'https://world.openproductsfacts.org/api/v2/product/' + s + '.json?fields=product_name,product_name_es,generic_name,brands,categories'
+    ];
+    for (var i = 0; i < fuentes.length; i++) {
+      try {
+        var ctrl = new AbortController();
+        var t = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 7000);
+        var res = await fetch(fuentes[i], { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) continue;
+        var json = await res.json();
+        var p = json && json.product;
+        if (!p) continue;
+        var nombre = p.product_name_es || p.product_name || p.generic_name || '';
+        var marcas = String(p.brands || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (marcas.length && nombre && nombre.toLowerCase().indexOf(marcas[0].toLowerCase()) === -1) {
+          nombre = marcas[0] + ' ' + nombre;
+        }
+        var cats = String(p.categories || '').toLowerCase();
+        var categoria = '';
+        for (var j = 0; j < _P04_CAT_KEYWORDS.length; j++) {
+          if (cats.indexOf(_P04_CAT_KEYWORDS[j][0]) !== -1) { categoria = _P04_CAT_KEYWORDS[j][1]; break; }
+        }
+        var inpNombre = document.getElementById('p04-prod-nombre');
+        if (inpNombre && nombre && !inpNombre.value.trim()) {
+          inpNombre.value = String(nombre).slice(0, 120);
+        }
+        if (categoria) {
+          var selCat = document.getElementById('p04-prod-categoria');
+          if (selCat) {
+            for (var k = 0; k < selCat.options.length; k++) {
+              if (selCat.options[k].value === categoria) { selCat.value = categoria; break; }
+            }
+          }
+        }
+        if (nombre) {
+          _toast('Datos cargados de la base abierta: "' + String(nombre).slice(0, 60) + '". Revisá y completá lo que falte.', 'success', 5000);
+          return;
+        }
+      } catch (e) { /* sin internet / sin resultado → siguiente fuente */ }
+    }
+    _toast('No se encontró información automática para el código ' + s + '. Completá los datos manualmente.', 'info', 5000);
   };
 
   window.p04CalcularMargenGanancia = function () {
@@ -37960,7 +38427,7 @@ function _genId(prefix) {
   }
   var COLA_KEY                   = 'cola_impresion_v1';
   var IMPRESORA_SELECCIONADA_KEY = 'impresora_seleccionada_v1';
-  var MAX_COLA                   = 50;
+  var MAX_COLA                   = 150;  /* [FIX-COLA-REGISTRO] antes 50: ahora es registro completo de impresiones */
   var LOGO_MAX_BYTES             = 300 * 1024;
   var LOGO_MAX_BASE64            = 450 * 1024;
   var _DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -37978,6 +38445,7 @@ function _genId(prefix) {
     mensaje_pie: '',
     mostrar_fecha: true,
     mostrar_numero: true,
+    mostrar_numero_factura: false,
     fuente: 'Courier New',
     tamano_letra: 12,
     negritas: false,
@@ -37993,6 +38461,48 @@ function _genId(prefix) {
   Object.freeze(_defaultsImpresora.orden_encabezado);
   Object.freeze(_defaultsImpresora.orden_pie);
   Object.freeze(_defaultsImpresora);
+
+  /* [FIX-NUMERO-FACTURA] Datos fiscales completos (mismos requisitos
+   * que la validación de facturas de B05-C8). */
+  Impresora._fiscalesCompletos = function () {
+    var f = Impresora._fiscalesCache || {};
+    return !!(String(f.razon_social || '').trim() &&
+              String(f.cuit || '').trim() &&
+              String(f.domicilio || '').trim() &&
+              String(f.condicion || '').trim() &&
+              String(f.punto_venta || '').trim());
+  };
+
+  /* [FIX-NUMERO-FACTURA] Habilita/deshabilita el checkbox «Número de
+   * factura» según los datos fiscales del comercio. */
+  Impresora._actualizarEstadoNumeroFactura = function () {
+    var chk = document.getElementById('p08-mostrar-numero-factura');
+    var hint = document.getElementById('p08-factura-hint');
+    if (!chk) return;
+    var ok = Impresora._fiscalesCompletos();
+    chk.disabled = !ok;
+    if (!ok && chk.checked) {
+      chk.checked = false;
+      Impresora.config.mostrar_numero_factura = false;
+    }
+    if (hint) {
+      hint.textContent = ok
+        ? 'Activo: el comprobante factura imprime la numeración.'
+        : 'Inactivo: completá los datos fiscales en Mi Cuenta → Fiscal (razón social, CUIT, domicilio, condición IVA y punto de venta).';
+    }
+  };
+
+  /* [FIX-NUMERO-FACTURA] Relee datos_fiscales del comercio y reevalúa
+   * el checkbox (se llama al guardar en Mi Cuenta → Fiscal). */
+  Impresora.refrescarFiscales = async function () {
+    try {
+      if (window.Data && typeof Data.get === 'function') {
+        var comercio = await Data.get('config', 'comercio');
+        Impresora._fiscalesCache = (comercio && comercio.datos_fiscales) || null;
+      }
+    } catch (e) { /* offline: se mantiene la caché actual */ }
+    Impresora._actualizarEstadoNumeroFactura();
+  };
 
   /* [FIX-B16-16] Deep-clone de la config de impresora.
    * Object.assign es shallow: sin esto, `config.horarios` y los
@@ -38112,6 +38622,10 @@ function _genId(prefix) {
         /* [B05-C8] Caché de datos fiscales para la validación y el
          * bloque impreso del comprobante (razón social, CUIT, etc.). */
         Impresora._fiscalesCache = (comercio && comercio.datos_fiscales) || null;
+        /* [FIX-NUMERO-FACTURA] Reevaluar el checkbox al cargar. */
+        if (typeof Impresora._actualizarEstadoNumeroFactura === 'function') {
+          Impresora._actualizarEstadoNumeroFactura();
+        }
       } catch (e) {
         console.warn('[Impresora] No se pudo leer modo_fiscal:', e);
       }
@@ -38200,6 +38714,8 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     c.mensaje_pie        = _valorInput('p08-mensaje-pie', c.mensaje_pie);
     c.mostrar_fecha      = _checkedInput('p08-mostrar-fecha', c.mostrar_fecha);
     c.mostrar_numero     = _checkedInput('p08-mostrar-numero', c.mostrar_numero);
+    /* [FIX-NUMERO-FACTURA] Estado del checkbox propio. */
+    c.mostrar_numero_factura = _checkedInput('p08-mostrar-numero-factura', c.mostrar_numero_factura === true);
     c.fuente             = _fuenteSegura(_valorInput('p08-fuente', c.fuente));
     c.negritas           = _checkedInput('p08-negritas', c.negritas);
     c.tipo_comprobante   = _valorInput('p08-tipo-comprobante', c.tipo_comprobante);
@@ -38230,6 +38746,10 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         /* [B05-C8] Mantener la caché fiscal fresca tras cada guardado. */
         if (comercio && comercio.datos_fiscales) {
           Impresora._fiscalesCache = comercio.datos_fiscales;
+          /* [FIX-NUMERO-FACTURA] Reevaluar el checkbox tras guardar. */
+          if (typeof Impresora._actualizarEstadoNumeroFactura === 'function') {
+            Impresora._actualizarEstadoNumeroFactura();
+          }
         }
       }
     } catch (e) {
@@ -38305,6 +38825,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     _setVal('p08-mensaje-pie', c.mensaje_pie);
     _setChecked('p08-mostrar-fecha', c.mostrar_fecha);
     _setChecked('p08-mostrar-numero', c.mostrar_numero);
+    _setChecked('p08-mostrar-numero-factura', c.mostrar_numero_factura === true);
     _setVal('p08-fuente', _fuenteSegura(c.fuente));
     _setVal('p08-tamano-letra', c.tamano_letra);
     _setText('p08-tamano-valor', String(c.tamano_letra));
@@ -38314,6 +38835,11 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     _setVal('p08-comp-destinatario', c.comp_destinatario || '');
     _setVal('p08-comp-dest-domicilio', c.comp_dest_domicilio || '');
     _setChecked('p08-comp-firma', c.comp_firma === true);
+
+    /* [FIX-NUMERO-FACTURA] Reevalúa habilitación según datos fiscales. */
+    if (typeof Impresora._actualizarEstadoNumeroFactura === 'function') {
+      Impresora._actualizarEstadoNumeroFactura();
+    }
 
     if (c.impresora_nombre) {
       var selImp = _el('p08-impresora-detectada');
@@ -38601,6 +39127,25 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         }
         break;
       case 'numero':
+        /* [FIX-NUMERO-FACTURA] Con «Número de factura» activado (exige
+         * datos fiscales completos) y un comprobante de tipo factura,
+         * se imprime la numeración de factura N° PV-NNNNNNNN en lugar
+         * del número de ticket. */
+        if (c.mostrar_numero_factura === true && Impresora._fiscalesCompletos &&
+            Impresora._fiscalesCompletos() &&
+            String(c.tipo_comprobante || 'ticket').indexOf('factura') === 0) {
+          var pvRaw = String((Impresora._fiscalesCache && Impresora._fiscalesCache.punto_venta) || '1');
+          var pv4 = (pvRaw.replace(/\D/g, '') || '1').slice(-4).padStart(4, '0');
+          var numFact = null;
+          if (esPrint && venta) {
+            numFact = (parseInt(venta.numero, 10) > 0)
+              ? parseInt(venta.numero, 10)
+              : (parseInt(venta.ticket_numero, 10) || 0);
+          }
+          frag.appendChild(document.createTextNode(
+            'Factura N° ' + pv4 + '-' + (numFact ? String(numFact).padStart(8, '0') : '————————')));
+          break;
+        }
         if (c.mostrar_numero) {
           var texto;
           if (esPrint && venta && venta.ticket_numero !== undefined && venta.ticket_numero !== null) {
@@ -38863,10 +39408,114 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     ticket.estado = 'pendiente';
     ticket.creado = ticket.creado || Date.now();
     ticket.intentos = 0;
+    var u = _getUser();
+    ticket.usuario = (u && (u.email || u.uid)) || '';
+    ticket.rol = _rolActual() || '';
     Impresora.cola.unshift(ticket);
     if (Impresora.cola.length > MAX_COLA) Impresora.cola = Impresora.cola.slice(0, MAX_COLA);
     Impresora.guardarCola();
+    _syncImpresionFirestore(ticket);
     _toast('Ticket en cola de impresión', 'info');
+  };
+
+  /* ═══════════════════════════════════════════════════════════════
+   * [FIX-COLA-REGISTRO] Registro COMPLETO de impresiones: cada ticket
+   * impreso (o no) del dueño y de todos los cajeros del comercio queda
+   * en la cola con su estado, usuario y fecha. Los exitosos también se
+   * registran (antes solo entraban los fallidos). Local + Firestore:
+   * comercios/{cid}/impresiones/{id} (best-effort, silencioso offline). */
+  Impresora.registrarImpresion = function (ticket, estado) {
+    try {
+      ticket = ticket || {};
+      ticket.id = ticket.id || _genId('cola');
+      ticket.estado = estado || 'imprimido';
+      ticket.creado = ticket.creado || Date.now();
+      ticket.intentos = ticket.intentos || 0;
+      var u = _getUser();
+      ticket.usuario = (u && (u.email || u.uid)) || '';
+      ticket.rol = _rolActual() || '';
+      try {
+        ticket.dispositivo = (window.App && typeof App.getDeviceId === 'function')
+          ? (App.getDeviceId() || '') : '';
+      } catch (eD) { ticket.dispositivo = ''; }
+      Impresora.cola.unshift(ticket);
+      if (Impresora.cola.length > MAX_COLA) Impresora.cola = Impresora.cola.slice(0, MAX_COLA);
+      Impresora.guardarCola();
+      _syncImpresionFirestore(ticket);
+    } catch (e) { console.warn('[Impresora] registrarImpresion:', e); }
+  };
+
+  function _syncImpresionFirestore (ticket) {
+    try {
+      if (!window.App || typeof App.getDb !== 'function') return;
+      var db = App.getDb();
+      if (!db) return;
+      var cid = _getComercioIdActual();
+      if (!cid) return;
+      db.collection('comercios').doc(String(cid))
+        .collection('impresiones').doc(String(ticket.id || _genId('cola')))
+        .set({
+          tipo: ticket.tipo || '',
+          estado: ticket.estado || '',
+          usuario: ticket.usuario || '',
+          rol: ticket.rol || '',
+          dispositivo: ticket.dispositivo || '',
+          titulo: (ticket.payload && ticket.payload.ticket_numero)
+            ? 'Ticket #' + String(ticket.payload.ticket_numero).padStart(5, '0')
+            : (ticket.tipo || ''),
+          total: (ticket.payload && ticket.payload.total) ? ticket.payload.total : null,
+          creado: ticket.creado || Date.now(),
+          intentos: ticket.intentos || 0,
+          actualizado: Date.now()
+        }, { merge: true })
+        .catch(function () { /* offline / reglas pendientes: silencioso */ });
+    } catch (e) { /* silencioso */ }
+  }
+
+  var _lastSyncColaRemota = 0;
+  Impresora.sincronizarColaRemota = async function () {
+    var ahora = Date.now();
+    if (ahora - _lastSyncColaRemota < 20000) return;
+    _lastSyncColaRemota = ahora;
+    try {
+      if (!window.App || typeof App.getDb !== 'function') return;
+      var db = App.getDb();
+      if (!db) return;
+      var cid = _getComercioIdActual();
+      if (!cid) return;
+      var snap = await db.collection('comercios').doc(String(cid))
+        .collection('impresiones').orderBy('creado', 'desc').limit(60).get();
+      var cambios = false;
+      snap.forEach(function (d) {
+        var rem = d.data();
+        if (!rem || !d.id) return;
+        var local = Impresora.cola.find(function (t) { return t.id === d.id; });
+        if (local) {
+          if (local.estado !== rem.estado) {
+            local.estado = rem.estado;
+            cambios = true;
+          }
+          return;
+        }
+        Impresora.cola.push({
+          id: d.id,
+          tipo: rem.tipo || '',
+          estado: rem.estado || '',
+          usuario: rem.usuario || '',
+          rol: rem.rol || '',
+          creado: rem.creado || 0,
+          payload: rem.total != null ? { total: rem.total } : null,
+          _remoto: true
+        });
+        cambios = true;
+      });
+      if (cambios) {
+        Impresora.cola.sort(function (a, b) { return (b.creado || 0) - (a.creado || 0); });
+        if (Impresora.cola.length > MAX_COLA) Impresora.cola = Impresora.cola.slice(0, MAX_COLA);
+        Impresora.renderCola(true);
+        _actualizarBadgeCola();
+      }
+    } catch (e) { /* offline o reglas sin publicar: solo registro local */ }
   };
 
   Impresora.reimprimirItem = async function (id) {
@@ -38950,12 +39599,31 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     _toast('Cola vaciada', 'info');
   };
 
+  /* [FIX-COLA-REGISTRO] Filtro activo del registro de impresiones. */
+  Impresora._filtroCola = 'todas';
+
   Impresora.renderCola = function (forzar) {
     var cont = _el('p08-cola-lista');
     if (!cont) return;
 
-    if (Impresora.cola.length === 0) {
-      var htmlVacio = '<p class="text-center text-muted">Sin tickets pendientes</p>';
+    /* [FIX-COLA-REGISTRO] Trae (con throttle) las impresiones de los
+     * demás dispositivos del comercio (dueño + cajeros). */
+    Impresora.sincronizarColaRemota();
+
+    var lista = Impresora.cola.slice();
+    if (Impresora._filtroCola === 'pendiente') {
+      lista = lista.filter(function (t) { return t.estado === 'pendiente'; });
+    } else if (Impresora._filtroCola === 'imprimido') {
+      lista = lista.filter(function (t) { return t.estado === 'imprimido' || t.estado === 'reimpreso'; });
+    } else if (Impresora._filtroCola === 'error') {
+      lista = lista.filter(function (t) { return t.estado === 'error'; });
+    }
+
+    if (lista.length === 0) {
+      var htmlVacio = '<p class="text-center text-muted">' +
+        (Impresora._filtroCola === 'todas'
+          ? 'Sin impresiones registradas'
+          : 'Sin impresiones «' + Impresora._filtroCola + '»') + '</p>';
       if (cont.innerHTML !== htmlVacio || forzar) {
         cont.innerHTML = htmlVacio;
         _lastColaFingerprint = '';
@@ -38963,30 +39631,45 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       return;
     }
 
-    var fingerprint = Impresora.cola.map(function (t) {
+    var fingerprint = Impresora._filtroCola + '::' + Impresora.cola.map(function (t) {
       return (t.id || '') + ':' + (t.estado || '') + ':' + (t.intentos || 0);
     }).join('|');
 
     if (!forzar && fingerprint === _lastColaFingerprint) return;
     _lastColaFingerprint = fingerprint;
 
-    cont.innerHTML = Impresora.cola.map(function (t) {
+    var etiquetaEstado = function (e) {
+      switch (e) {
+        case 'imprimido': return '✅ Impresa';
+        case 'reimpreso': return '✅ Reimpresa';
+        case 'pendiente': return '⏳ Pendiente';
+        case 'error':     return '⚠️ Error';
+        default:          return String(e || '—');
+      }
+    };
+
+    cont.innerHTML = lista.map(function (t) {
       var titulo = (t.payload && t.payload.ticket_numero)
         ? 'Ticket #' + String(t.payload.ticket_numero).padStart(5, '0')
-        : (t.tipo || 'Ticket');
+        : (t.titulo || t.tipo || 'Ticket');
+      var esRemoto = t._remoto === true;
       return '<div class="p08-cola-item ' + _escapeAttr(t.estado || '') + '">' +
         '<div class="p08-cola-item-icono">' + _emojiPorTipo(t.tipo) + '</div>' +
         '<div class="p08-cola-item-info">' +
         '<div class="p08-cola-item-titulo">' + _escapeHtml(titulo) + '</div>' +
         '<div class="p08-cola-item-meta">' +
+        '<span>' + _escapeHtml(etiquetaEstado(t.estado)) + '</span>' +
         '<span>' + _escapeHtml(App.formatearFechaHora(t.creado)) + '</span>' +
+        (t.usuario ? '<span>👤 ' + _escapeHtml(t.usuario) + '</span>' : '') +
         (t.payload && t.payload.total ? '<span>' + _escapeHtml(App.formatearMoneda(t.payload.total)) + '</span>' : '') +
         (t.intentos > 0 ? '<span>Intentos: ' + t.intentos + '</span>' : '') +
         '</div></div>' +
+        (esRemoto ? '' :
         '<div class="p08-cola-item-acciones">' +
         '<button class="btn-reimprimir" data-reimprimir="' + _escapeAttr(t.id) + '">🖨️</button>' +
         '<button class="btn-cancelar-item" data-cancelar="' + _escapeAttr(t.id) + '">🗑️</button>' +
-        '</div></div>';
+        '</div>') +
+        '</div>';
     }).join('');
 
     cont.querySelectorAll('[data-reimprimir]').forEach(function (btn) {
@@ -39408,6 +40091,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         Impresora.agregarACola({ tipo: 'pesable', payload: _pesablesTickets.slice() });
         return;
       }
+      Impresora.registrarImpresion({ tipo: 'pesable', payload: _pesablesTickets.slice() }, 'imprimido');
       App.cerrarModal('modal-p08-pesables');
       _pesablesTickets = [];
     } catch (e) {
@@ -39538,6 +40222,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       c.mostrar_horarios = _checkedInput('p08-mostrar-horarios', c.mostrar_horarios);
       c.mostrar_fecha    = _checkedInput('p08-mostrar-fecha', c.mostrar_fecha);
       c.mostrar_numero   = _checkedInput('p08-mostrar-numero', c.mostrar_numero);
+      c.mostrar_numero_factura = _checkedInput('p08-mostrar-numero-factura', c.mostrar_numero_factura === true);
       c.fuente           = _fuenteSegura(_valorInput('p08-fuente', c.fuente));
       c.tipo_comprobante = _valorInput('p08-tipo-comprobante', c.tipo_comprobante);
       c.tamano_papel     = _papelSeguro(_valorInput('p08-tamano-papel', c.tamano_papel));
@@ -39551,6 +40236,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       _bindImp(_el(id), 'input', _syncLiveFn);
     });
     ['p08-mostrar-horarios', 'p08-mostrar-fecha', 'p08-mostrar-numero',
+     'p08-mostrar-numero-factura',
      'p08-fuente', 'p08-tipo-comprobante', 'p08-tamano-papel',
      'p08-comp-firma'].forEach(function (id) {
       _bindImp(_el(id), 'change', _syncLiveFn);
@@ -39582,6 +40268,16 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     ];
     ids.forEach(function (par) {
       _bindImp(_el(par[0]), 'click', par[1]);
+    });
+
+    /* [FIX-COLA-REGISTRO] Filtros del registro de impresiones. */
+    document.querySelectorAll('.p08-cola-filtro').forEach(function (b) {
+      if (b.dataset.filtroBound === '1') return;
+      b.dataset.filtroBound = '1';
+      _bindImp(b, 'click', function () {
+        Impresora._filtroCola = b.dataset.filtroCola || 'todas';
+        Impresora.renderCola(true);
+      });
     });
 
     _bindImp(_el('p08-logo'), 'change', function (e) {
@@ -40354,6 +41050,13 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         fecha_actualizacion: Date.now()
       });
 
+      /* [FIX-NUMERO-FACTURA] Actualiza la caché y el checkbox con los
+       * datos recién guardados. */
+      if (window.Impresora && typeof Impresora._actualizarEstadoNumeroFactura === 'function') {
+        Impresora._fiscalesCache = datos;
+        Impresora._actualizarEstadoNumeroFactura();
+      }
+
       if (window.Impresora && typeof Impresora.actualizarModoFiscal === 'function') {
         Impresora.actualizarModoFiscal(modoSaneado);
       }
@@ -40778,7 +41481,9 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
            * re-vinculado activa de nuevo SOLO con token del admin para
            * su device (BUG-16-D auto-activación desactivada en B12). */
           dispositivos: [],
-          licencia_activa: true,
+          /* [FIX-CAJERO-PENDIENTE] Re-vinculación: también queda
+           * pendiente de activación hasta activar device con token. */
+          licencia_activa: false,
           fecha_registro: firebase.firestore.FieldValue.serverTimestamp()
         });
         perfilCreado = true;
@@ -40811,7 +41516,9 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
           rol: 'cajero',
           comercioId: user.comercioId,
           dispositivos: [],
-          licencia_activa: true,
+          /* [FIX-CAJERO-PENDIENTE] La cuenta nace sin activar: el admin
+           * la habilita con el Device ID + código de validación. */
+          licencia_activa: false,
           licencia_tipo: 'cajero',
           pagador_uid: user.uid,
           fecha_registro: firebase.firestore.FieldValue.serverTimestamp(),
@@ -40958,7 +41665,22 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     var nueva = _valorInput('p10-seg-pass-nueva', '');
     var nueva2 = _valorInput('p10-seg-pass-nueva2', '');
     if (!actual || !nueva) { _toast('Completá la contraseña actual y la nueva', 'error'); return; }
-    if (nueva.length < 6) { _toast('La contraseña nueva debe tener al menos 6 caracteres', 'error'); return; }
+    /* [FIX-PASS-REGLAS] Reglas de contraseña de Mejora2: mínimo 6
+     * caracteres, al menos un número O una mayúscula, y un símbolo.
+     * La actual no se valida contra las reglas (ya existe en Firebase);
+     * las NUEVAS y su repetición deben cumplirlas. */
+    var reglas = (typeof window._validarReglasPassword === 'function')
+      ? window._validarReglasPassword(nueva) : { ok: nueva.length >= 6, faltan: [] };
+    if (!reglas.ok) {
+      _toast('La contraseña nueva no cumple las reglas: ' + reglas.faltan.join(', '), 'error', 7000);
+      return;
+    }
+    var reglas2 = (typeof window._validarReglasPassword === 'function')
+      ? window._validarReglasPassword(nueva2) : { ok: true, faltan: [] };
+    if (!reglas2.ok) {
+      _toast('La repetición no cumple las reglas de contraseña', 'error');
+      return;
+    }
     if (nueva !== nueva2) { _toast('Las contraseñas nuevas no coinciden', 'error'); return; }
     if (nueva === actual) { _toast('La contraseña nueva debe ser distinta de la actual', 'error'); return; }
     var userAuth = App.getAuth().currentUser;
@@ -46013,6 +46735,25 @@ body.dark-mode .escaner-manual-input {
     return true;
   }
 
+  /* [FIX-COLA-REGISTRO] Se agrega AL FINAL de la cadena de wrappers
+   * (después de la validación C8 y de la ruta USB/Bluetooth): registra
+   * la impresión EXITOSA de ventas; los fallos ya entran por
+   * agregarACola como «pendiente». */
+  function _parcheRegistrarImpresion() {
+    if (!window.Impresora || typeof Impresora.imprimirTicket !== 'function') return false;
+    if (Impresora.__b05RegistroWrapped) return true;
+    Impresora.__b05RegistroWrapped = true;
+    var origRegistrar = Impresora.imprimirTicket;
+    Impresora.imprimirTicket = function (venta) {
+      var r = origRegistrar.apply(this, arguments);
+      if (r !== false) {
+        Impresora.registrarImpresion({ tipo: 'venta', payload: venta }, 'imprimido');
+      }
+      return r;
+    };
+    return true;
+  }
+
   /* Parche de «Detectar / refrescar»: tras detectar, refresca lista. */
   function _parcheDetectar() {
     if (!window.Impresora || typeof Impresora.detectarImpresoras !== 'function') return false;
@@ -46058,6 +46799,7 @@ body.dark-mode .escaner-manual-input {
       await new Promise(function (r) { setTimeout(r, 250); });
       intentosPatch++;
     }
+    _parcheRegistrarImpresion();  /* [FIX-COLA-REGISTRO] envuelve la cadena completa */
     _parcheDetectar();
 
     _refrescarListaYAviso();
@@ -46567,23 +47309,11 @@ body.dark-mode .escaner-manual-input {
         return true;
       }
 
-      var sistema = document.getElementById('p10-tab-sistema');
-      if (!sistema) return false;
-
-      var cards = sistema.querySelectorAll('.p10-card');
-      var anchor = null;
-      for (var i = 0; i < cards.length; i++) {
-        var h3 = cards[i].querySelector('h3');
-        if (h3 && h3.textContent.indexOf('Información del sistema') !== -1) {
-          anchor = cards[i];
-          break;
-        }
-      }
-
-      var cont = document.createElement('div');
-      cont.id = 'theme-toggle-container';
-      cont.className = 'p10-card';
-      cont.innerHTML =
+      /* [FIX-TEMA-CAJERO] La pestaña «Sistema» es solo-admin. Si el rol
+       * actual NO es admin, la tarjeta «Apariencia» se inyecta en
+       * «Mi Perfil» (visible para todos los roles) para que el cajero
+       * también pueda cambiar entre modo claro y oscuro. */
+      var htmlCard =
         '<h3>🎨 Apariencia</h3>' +
         '<p class="text-muted text-small mb-md">Elegí cómo querés ver la aplicación.</p>' +
         '<button type="button" class="theme-toggle-btn" id="theme-toggle">' +
@@ -46591,8 +47321,38 @@ body.dark-mode .escaner-manual-input {
         '<span class="theme-label">Cambiar a Modo Oscuro</span>' +
         '</button>';
 
-      if (anchor) sistema.insertBefore(cont, anchor);
-      else sistema.appendChild(cont);
+      var rolActual = '';
+      try { rolActual = String(localStorage.getItem('rol_actual_v1') || ''); } catch (eR) {}
+
+      var cont = null;
+      var ancla = null;
+
+      if (rolActual === 'admin') {
+        var sistema = document.getElementById('p10-tab-sistema');
+        if (!sistema) return false;
+        var cards = sistema.querySelectorAll('.p10-card');
+        for (var i = 0; i < cards.length; i++) {
+          var h3 = cards[i].querySelector('h3');
+          if (h3 && h3.textContent.indexOf('Información del sistema') !== -1) {
+            ancla = cards[i];
+            break;
+          }
+        }
+        cont = document.createElement('div');
+        cont.id = 'theme-toggle-container';
+        cont.className = 'p10-card';
+        cont.innerHTML = htmlCard;
+        if (ancla) sistema.insertBefore(cont, ancla);
+        else sistema.appendChild(cont);
+      } else {
+        var perfil = document.getElementById('p10-tab-perfil');
+        if (!perfil) return false;
+        cont = document.createElement('div');
+        cont.id = 'theme-toggle-container';
+        cont.className = 'p10-card';
+        cont.innerHTML = htmlCard;
+        perfil.insertBefore(cont, perfil.firstChild);
+      }
 
       var btn = document.getElementById('theme-toggle');
       if (btn) btn.addEventListener('click', _toggleTema);
