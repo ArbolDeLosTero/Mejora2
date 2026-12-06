@@ -321,9 +321,7 @@
 
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
-       version.json vía GitHub Action (§5.2 auditoría).
-       [MEJORA2] Bump manual a 1.0.80: versión final con las 11
-       correcciones de UI + escáner optimizado (Mejora2-final). -->
+       version.json vía GitHub Action (§5.2 auditoría). -->
   <meta name="app-version" content="1.0.83">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
@@ -3072,7 +3070,6 @@
 <!--    ✅ v7 NO toca CSS ni JS: framework completo, banner                   -->
 <!--       .auth-banner-warning con su variante dark, p04CambiarTab y el     -->
 <!--       MutationObserver quedan intactos.                                 -->
-<!-- 
 <!-- CHANGELOG v7 → v8 (auditoría de cierre de bloque — SOLO B04):          -->
 <!--                                                                         -->
 <!--   📝 08-v8-A — Consistencia documental (H-01): los dos comentarios      -->
@@ -3116,11 +3113,6 @@
 <!--      · Snapshot canónico: 43.909 (header de B00) vs 44.110 (07-v7-B    -->
 <!--        cita como vigente). Confirmar cuál es el archivo base antes     -->
 <!--        de aplicar v8.                                                   -->
-<!-- [MEJORA2-F8] Defecto 11: acá había un terminador de comentario      -->
-<!-- huérfano (un cierre «-- &gt;» sobrante de una actualización          -->
-<!-- anterior). Era el ÚNICO del archivo y el navegador lo convertía en   -->
-<!-- un nodo de texto visible en TODAS las vistas. Eliminado.             -->
-
 <!-- CHANGELOG v5 → v6 (Plan de Correciones — SOLO tareas de este bloque):   -->
 <!--                                                                         -->
 <!--   🟠 06-v6-A — [T-B04-01] Banner "quedate en esta ventana" en            -->
@@ -5730,27 +5722,6 @@
 
   .p08-preview-ticket.negrita { font-weight: bold; }
 
-  .p08-zona-encabezado,
-  .p08-zona-pie {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-height: 20px;
-  }
-
-  /* [FIX-05-F] #888 (3.54:1, reprobado AA) y borde #bbb fijos
-   * → tokens de tema. Claro: #4a5160 sobre papel blanco = 7.96:1.
-   * Dark: el ticket pasa a #2a2a32 y el token a #a8a8b0. */
-  .p08-zona-central {
-    border: 1px dashed var(--m2-border, #e0e0e0);
-    padding: 10px;
-    margin: 10px 0;
-    text-align: center;
-    font-style: italic;
-    color: var(--m2-text-mid, #4a5160);
-    font-size: 11px;
-  }
-
   /* [MEJORA2-F4] Filas de ejemplo de la vista previa (defecto 4):
    * imitan el ticket impreso (nombre a la izquierda, importe a la
    * derecha) para que la previsualización muestre contenido real
@@ -5797,6 +5768,27 @@
     font-weight: bold;
     font-size: 1.15em;
     font-style: normal;
+  }
+
+  .p08-zona-encabezado,
+  .p08-zona-pie {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 20px;
+  }
+
+  /* [FIX-05-F] #888 (3.54:1, reprobado AA) y borde #bbb fijos
+   * → tokens de tema. Claro: #4a5160 sobre papel blanco = 7.96:1.
+   * Dark: el ticket pasa a #2a2a32 y el token a #a8a8b0. */
+  .p08-zona-central {
+    border: 1px dashed var(--m2-border, #e0e0e0);
+    padding: 10px;
+    margin: 10px 0;
+    text-align: center;
+    font-style: italic;
+    color: var(--m2-text-mid, #4a5160);
+    font-size: 11px;
   }
 
   .p08-elemento-arrastrable {
@@ -5998,6 +5990,38 @@
     margin: 0 0 12px 0;
     font-size: 15px;
     color: var(--m2-text-dark, #1f2430);
+  }
+
+    /* [MEJORA2-F3] Card «Ventas por cajero» (defecto 1). */
+  .p10-cajero-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border: 1px solid var(--m2-border, #e0e0e0);
+    border-radius: var(--m2-radius-xs, 8px);
+    background: var(--m2-card-bg-soft, #f8f9fa);
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .p10-cajero-row-total {
+    background: rgba(102, 126, 234, 0.10);
+    border-color: var(--m2-primary, #667eea);
+    font-weight: 700;
+  }
+  .p10-cajero-nombre {
+    font-weight: 700;
+    color: var(--m2-text-dark, #1f2430);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .p10-cajero-datos {
+    color: var(--m2-text-mid, #4a5160);
+    text-align: right;
   }
 
   .p10-info-grid {
@@ -6526,38 +6550,6 @@
     background: var(--m2-card-bg);
     border-color: var(--m2-border);
     color: var(--m2-text-dark);
-  }
-
-  /* [MEJORA2-F3] Card «Ventas por cajero» (defecto 1). */
-  .p10-cajero-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 9px 12px;
-    border: 1px solid var(--m2-border, #e0e0e0);
-    border-radius: var(--m2-radius-xs, 8px);
-    background: var(--m2-card-bg-soft, #f8f9fa);
-    margin-bottom: 8px;
-    font-size: 13px;
-  }
-  .p10-cajero-row-total {
-    background: rgba(102, 126, 234, 0.10);
-    border-color: var(--m2-primary, #667eea);
-    font-weight: 700;
-  }
-  .p10-cajero-nombre {
-    font-weight: 700;
-    color: var(--m2-text-dark, #1f2430);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .p10-cajero-datos {
-    color: var(--m2-text-mid, #4a5160);
-    text-align: right;
   }
 
   body.dark-mode .p07-vincular-lista,
@@ -7646,21 +7638,6 @@
               style="margin-top:12px;width:auto;">🔄 Actualizar información</button>
     </div>
 
-    <!-- [MEJORA2-F3] Defecto 1: desglose de ventas por cajero.
-         Muestra, por cada cajero del comercio, cantidad de ventas,
-         total facturado y su ticket promedio. La llena
-         Cuenta.renderVentasPorCajero (B16) con la caché de ventas
-         más un refresco async con Data.todos('ventas'). -->
-    <div class="p10-card">
-      <h3>Ventas por cajero</h3>
-      <p class="text-muted text-small">
-        Promedio total de ventas del comercio y desglose por cada cajero.
-      </p>
-      <div id="p10-cajeros-stats">
-        <p class="text-center text-muted">Sin ventas registradas</p>
-      </div>
-    </div>
-
     <div class="p10-card">
       <h3>Backup y restauración</h3>
       <p class="text-muted text-small">
@@ -7673,6 +7650,21 @@
           ⬆️ Restaurar backup
           <input type="file" id="p10-input-backup" accept=".json" style="display:none;">
         </label>
+      </div>
+    </div>
+
+    <!-- [MEJORA2-F3] Defecto 1: desglose de ventas por cajero.
+         Muestra, por cada cajero del comercio, cantidad de ventas,
+         total facturado y su ticket promedio. La llena
+         Cuenta.renderVentasPorCajero (B16) con la caché de ventas
+         más un refresco async con Data.todos('ventas'). -->
+    <div class="p10-card">
+      <h3>Ventas por cajero</h3>
+      <p class="text-muted text-small">
+        Promedio total de ventas del comercio y desglose por cada cajero.
+      </p>
+      <div id="p10-cajeros-stats">
+        <p class="text-center text-muted">Sin ventas registradas</p>
       </div>
     </div>
 
@@ -10614,10 +10606,6 @@
 
   /* [v7.2-A / T-B06-01] Badge amarillo del número de ticket. El ID
    * #p03-ticket-numero vive en el HTML (B13 escribe el texto). */
-  /* [MEJORA2-F5] Badge del ticket (defecto 10): más chico, más
-   * cuadrado (radio 8px en vez de píldora) y con elipsis para que
-   * nunca tape el título «Punto de Venta». Sigue en la esquina
-   * derecha del header del POS. */
   .p03-ticket-badge {
     margin-left: auto;
     padding: 3px 10px;
@@ -16887,6 +16875,18 @@
     width: 100%;
   }
 
+  /* [MEJORA2-F1b] Defectos 7/8 (causa raíz): la barra de pestañas
+   * de Stock («Catálogo / Lotes / Histórico / Ajustes») desbordaba
+   * a la derecha en pantallas angostas: las pestañas 3 y 4 quedaban
+   * FUERA de la pantalla y sus botones parecían «muertos». Ahora
+   * las pestañas se apilan en dos filas en vez de salirse. */
+  .p04-tabs {
+    flex-wrap: wrap;
+  }
+  .p04-tabs .p04-tab {
+    flex: 0 1 auto;
+  }
+
   /* ─────────────────────────────────────────────────────────── */
   /* [MEJORA2-F2] Placeholders de carga legibles (defecto 6).    */
   /*   Carteles «Cargando proveedores…» flotando sobre el        */
@@ -17682,7 +17682,11 @@
   /* ═══════════════════════════════════════════════════════════ */
   #vista-stock .p04-tabs {
     gap: 2px;
-    flex-wrap: nowrap;
+    /* [MEJORA2-F1b] Defectos 7/8 (causa raíz): era nowrap y las
+     * pestañas 3 y 4 («Histórico de Compras / OCR» y «Ajustes de
+     * Inventario») quedaban FUERA de la pantalla en celulares — sus
+     * botones parecían muertos. Ahora se apilan en dos filas. */
+    flex-wrap: wrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
@@ -26214,6 +26218,76 @@
   var LOCK_CORRELATIVO       = 'b13_ticket_correlativo';
   var LOCK_TURNO             = 'b13_turno_activo';
 
+  /* [MEJORA2-F10] Defecto 9: el borrador del ticket
+   * (ticket_actual_v1) y el correlativo (ticket_correlativo_v1)
+   * eran claves GLOBALES del dispositivo. Consecuencias: dos
+   * cajeros que compartían celular heredaban el ticket a medio
+   * hacer (el «producto master» que aparecía en el POS ya
+   * estando dado de alta en Stock), y al cambiar de comercio el
+   * número de ticket seguía la serie del otro. Ahora:
+   *   · borrador  → ticket_actual_v1::c:<comercio>|u:<uid>
+   *   · correlativo → ticket_correlativo_v1::c:<comercio>
+   * con migración automática de la clave vieja (una sola vez,
+   * al primer POS.init del usuario). */
+  function _nsUid() {
+    try {
+      if (window.App && typeof App.getAuth === 'function') {
+        var u = App.getAuth().currentUser;
+        if (u && u.uid) return u.uid;
+      }
+    } catch (e) {}
+    try {
+      var info = JSON.parse(localStorage.getItem('usuario_actual_v1') || '{}');
+      if (info && (info.uid || info.email)) return info.uid || info.email;
+    } catch (e2) {}
+    return null;
+  }
+
+  function _nsComercio() {
+    try {
+      if (window.Data && typeof Data.getComercioId === 'function') {
+        return Data.getComercioId() || null;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function _ticketKey() {
+    var cid = _nsComercio();
+    var uid = _nsUid();
+    if (!cid && !uid) return TICKET_KEY;
+    return TICKET_KEY + '::' + (cid ? 'c:' + cid : '') + (uid ? '|u:' + uid : '');
+  }
+
+  function _correlativoKey() {
+    var cid = _nsComercio();
+    return cid ? TICKET_CORRELATIVO_KEY + '::c:' + cid : TICKET_CORRELATIVO_KEY;
+  }
+
+  /* Migración one-shot: si la clave namespaced está vacía pero la
+   * legacy tiene datos del MISMO comercio/usuario, se copian y se
+   * borra la legacy. Nunca sobrescribe datos nuevos. */
+  function _migrarClavesTicketLegacy() {
+    try {
+      var tk = _ticketKey();
+      if (localStorage.getItem(tk) === null) {
+        var viejoTicket = localStorage.getItem(TICKET_KEY);
+        if (viejoTicket !== null) {
+          localStorage.setItem(tk, viejoTicket);
+          localStorage.removeItem(TICKET_KEY);
+        }
+      }
+      var ck = _correlativoKey();
+      if (localStorage.getItem(ck) === null) {
+        var viejoCorr = localStorage.getItem(TICKET_CORRELATIVO_KEY);
+        if (viejoCorr !== null) {
+          localStorage.setItem(ck, viejoCorr);
+          localStorage.removeItem(TICKET_CORRELATIVO_KEY);
+        }
+      }
+    } catch (e) { /* modo privado: no crítico */ }
+  }
+
   var DENOMS_BILLETES = [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20];
   var DENOMS_MONEDAS  = [100, 50, 10, 5, 2, 1];
 
@@ -26632,7 +26706,10 @@
 
       /* [13-VV] inyectarCSS() eliminado (T-LIM-01): el CSS vive en B03. */
 
-      var rawTicket = lsGet(TICKET_KEY, []);
+      /* [MEJORA2-F10] Migración one-shot de las claves legacy. */
+      _migrarClavesTicketLegacy();
+
+      var rawTicket = lsGet(_ticketKey(), []);
       this.ticket = Array.isArray(rawTicket)
         ? rawTicket.map(_normalizarItemTicket).filter(Boolean)
         : [];
@@ -26669,7 +26746,7 @@
     },
 
     _sincronizarTicketConStorage: function () {
-      var rawTicket = lsGet(TICKET_KEY, []);
+      var rawTicket = lsGet(_ticketKey(), []);
       if (!Array.isArray(rawTicket)) rawTicket = [];
 
       var normalizado = rawTicket.map(_normalizarItemTicket).filter(Boolean);
@@ -26717,7 +26794,7 @@
 
       var elTicket = $('p03-ticket-numero');
       if (elTicket) {
-        var prox = (parseInt(lsGet(TICKET_CORRELATIVO_KEY, 0), 10) || 0) + 1;
+        var prox = (parseInt(lsGet(_correlativoKey(), 0), 10) || 0) + 1;
         elTicket.textContent = 'Ticket #' + String(prox).padStart(5, '0');
       }
     },
@@ -26727,7 +26804,7 @@
       var self = this;
       this._storageHandler = function (e) {
         if (!e || !e.key) return;
-        if (e.key === TICKET_KEY || e.key === TICKET_CORRELATIVO_KEY) {
+        if (e.key === _ticketKey() || e.key === _correlativoKey()) {
           self._sincronizarTicketConStorage();
           self.renderTicket();
           self.actualizarBotonCobrar();
@@ -27213,7 +27290,7 @@
     },
 
     guardarYRenderizarTicket: function () {
-      lsSet(TICKET_KEY, this.ticket);
+      lsSet(_ticketKey(), this.ticket);
       this.renderTicket();
       this.actualizarBotonCobrar();
     },
@@ -27321,7 +27398,7 @@
       item.es_pesable = true;
       item.unidad = 'kg';
       item.subtotal = _redondear2(item.cantidad * item.precioUnitario);
-      lsSet(TICKET_KEY, this.ticket);
+      lsSet(_ticketKey(), this.ticket);
 
       var subEl = rowEl && rowEl.querySelector('.p03-ticket-item-subtotal');
       if (subEl) subEl.textContent = fmt(item.subtotal);
@@ -27473,9 +27550,9 @@
     /* ═══════════════════════════════════════════════════════════ */
     _siguienteTicketCorrelativo: async function () {
       return await _conLock(LOCK_CORRELATIVO, function () {
-        var actual = parseInt(lsGet(TICKET_CORRELATIVO_KEY, 0), 10) || 0;
+        var actual = parseInt(lsGet(_correlativoKey(), 0), 10) || 0;
         var nuevo = actual + 1;
-        lsSet(TICKET_CORRELATIVO_KEY, nuevo);
+        lsSet(_correlativoKey(), nuevo);
         return nuevo;
       });
     },
@@ -27485,9 +27562,9 @@
      * asignamos. Evita pisar incrementos de otra pestaña. */
     _rollbackCorrelativo: async function (numAsignado) {
       await _conLock(LOCK_CORRELATIVO, function () {
-        var check = parseInt(lsGet(TICKET_CORRELATIVO_KEY, 0), 10) || 0;
+        var check = parseInt(lsGet(_correlativoKey(), 0), 10) || 0;
         if (check === numAsignado) {
-          lsSet(TICKET_CORRELATIVO_KEY, numAsignado - 1);
+          lsSet(_correlativoKey(), numAsignado - 1);
         } else {
           /* Otra pestaña ya avanzó el correlativo. No revertimos
            * para no generar un duplicado. Dejamos rastro. */
@@ -27648,7 +27725,7 @@
         }
 
         this.ticket = [];
-        lsSet(TICKET_KEY, []);
+        lsSet(_ticketKey(), []);
         this.renderTicket();
         this.actualizarBotonCobrar();
         cerrarModal('modal-p03-cobro');
@@ -34975,6 +35052,25 @@ async function _safeLocalStorageRemove(key) {
     Proveedores.init = async function () {
       _inyectarCSSAuxiliar();
 
+      /* [MEJORA2-F9] Defecto 5: los listeners se bindean PRIMERO.
+       * Antes se bindeaban DESPUÉS del await Promise.all: si la carga
+       * colgaba (offline, Firestore lento, bloqueador) el panel quedaba
+       * en «Cargando proveedores...» para siempre y TODOS los botones
+       * (incluido «+ Nuevo Proveedor») quedaban sin efecto. Bindear
+       * primero es seguro: ambos configuradores son idempotentes
+       * (guard por dataset). */
+      if (!_proveedoresListenersBound) {
+        _configurarListenersProveedores();
+        _proveedoresListenersBound = true;
+      }
+
+      if (!_uxModalesBound) {
+        _configurarUxModalesP07();
+        _uxModalesBound = true;
+      }
+
+      _bindStorageListenerCrossTab();
+
       /* [Fix-15-1] Resetear el cache del snapshot al entrar al panel.
        * Razón: tras un logout/login (mismo comercio), Data.reset canceló
        * los listeners vivos pero _proveedoresComercioId todavía apunta al
@@ -34990,14 +35086,24 @@ async function _safeLocalStorageRemove(key) {
       _proveedoresComercioId = null;
       _proveedoresSnapshotRetries = 0;
 
-      await Promise.all([
-        _cargarProveedores(),
-        _cargarPedidos(),
-        _cargarHistorico(),
-        _cargarProductos(),
-        _cargarVentas(),
-        _cargarDevoluciones()
-      ]);
+      /* [MEJORA2-F9] Carga tolerante: cada _cargar* ya tiene su propio
+       * try/catch, pero el await puede seguir colgado si Data/B11 no
+       * responde. Carrera con un timeout de 8 s: lo que haya cargado a
+       * los 8 s se renderiza, y el snapshot vivo sigue refrescando. */
+      try {
+        var cargaCompleta = Promise.all([
+          _cargarProveedores(),
+          _cargarPedidos(),
+          _cargarHistorico(),
+          _cargarProductos(),
+          _cargarVentas(),
+          _cargarDevoluciones()
+        ]);
+        var techo = new Promise(function (res) { setTimeout(res, 8000); });
+        await Promise.race([cargaCompleta, techo]);
+      } catch (eCarga) {
+        console.warn('[Proveedores] Carga con error tolerado:', eCarga);
+      }
 
       Proveedores.renderLista();
       _actualizarStats();
@@ -35006,18 +35112,6 @@ async function _safeLocalStorageRemove(key) {
       Devoluciones.renderLista();
       Devoluciones.actualizarTotalPendiente();
       Devoluciones.llenarSelectProveedores();
-
-      if (!_proveedoresListenersBound) {
-        _configurarListenersProveedores();
-        _proveedoresListenersBound = true;
-      }
-
-      if (!_uxModalesBound) {
-        _configurarUxModalesP07();
-        _uxModalesBound = true;
-      }
-
-      _bindStorageListenerCrossTab();
 
       if (!_registrarSnapshotSiPosible()) {
         _reintentarRegistrarSnapshot();
@@ -38340,6 +38434,14 @@ function _genId(prefix) {
      * un re-render del panel que reemplace nodos se auto-reengancha en
      * el próximo init en vez de quedar sordo. */
     _configurarListenersImpresora();
+
+    /* [MEJORA2-F4] Defecto 4: la vista previa debe tener contenido
+     * desde el momento en que se abre el panel, no solo después de
+     * tocar una configuración. */
+    try { Impresora.actualizarPreview(); } catch (ePrev) {
+      console.warn('[Impresora] No se pudo renderizar la vista previa:', ePrev);
+    }
+
     _impresoraInitialized = true;
   }
 
@@ -38945,9 +39047,9 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
 
   function _itemsEjemploPreview() {
     return [
-      { nombre: 'Coca-Cola 500 ml',  cant: '2 un',    precio: '$ 250,00',     importe: 500 },
-      { nombre: 'Pan lactal',        cant: '0,500 kg', precio: '$ 1.200,00/kg', importe: 600, esPesable: true },
-      { nombre: 'Alfajor simple',    cant: '3 un',    precio: '$ 150,00',     importe: 450 }
+      { nombre: 'Coca-Cola 500 ml',  cant: '2 un',    precio: '$ 250,00',      importe: 500 },
+      { nombre: 'Pan lactal',        cant: '0,500 kg', precio: '$ 1.200,00/kg', importe: 600 },
+      { nombre: 'Alfajor simple',    cant: '3 un',    precio: '$ 150,00',      importe: 450 }
     ];
   }
 
@@ -39331,14 +39433,14 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
 
   /* ─── Impresión de tickets ───────────────────────────────── */
   /* [MEJORA2-F6] Defecto 3: el botón «Imprimir ticket de prueba»
-   * daba la impresión de no hacer nada: sin aviso previo y, si el
-   * navegador bloqueaba la ventana emergente, solo quedaba el error
-   * en el log. Ahora: datos de ejemplo realistas (con pesable en
-   * kg), toast al generar y mensaje claro cuando la ventana no
-   * abre (el ticket queda en la cola de impresión). */
+   * daba la impresión de no hacer nada. Ahora: datos de ejemplo
+   * realistas (con pesable en kg), flag _esPrueba que salta la
+   * validación de comprobantes (es un test, no un comprobante),
+   * toast al generar y aviso claro si la ventana no abre. */
   Impresora.imprimirTicketPrueba = function () {
     var ventaPrueba = {
       ticket_numero: 1,
+      _esPrueba: true,
       items: [
         { nombre: 'Coca-Cola 500 ml', cantidad: 2,   precioUnitario: 250,  subtotal: 500 },
         { nombre: 'Pan lactal',       cantidad: 0.5, precioUnitario: 1200, subtotal: 600,
@@ -39361,16 +39463,71 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       ok = false;
     }
     if (ok) {
-      _toast('Ticket de prueba enviado a la ventana de impresión', 'success', 3500);
+      _toast('Ticket de prueba enviado a la impresión', 'success', 3500);
     } else {
-      _toast('No se pudo abrir la ventana de impresión (¿bloqueador de pop-ups?). El ticket quedó en la cola.', 'warning', 6000);
+      _toast('No se pudo abrir la impresión. El ticket quedó en la cola.', 'warning', 6000);
     }
     return ok;
   };
 
+  /* [MEJORA2-F6b] Impresión por iframe oculto. window.open() puede
+   * estar bloqueado (pop-ups) o abrir una pestaña vacía en móvil y
+   * PWA standalone — era la causa real del «botón sin efecto». El
+   * iframe dispara el diálogo del sistema sin pop-ups y funciona
+   * igual en escritorio y Android. Si la ruta iframe falla, se usa
+   * el flujo clásico de ventana emergente. */
+  function _imprimirPorIframe(html) {
+    try {
+      var iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.setAttribute('title', 'Ticket');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden';
+      document.body.appendChild(iframe);
+
+      var doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(html);
+      doc.close();
+
+      var hecho = false;
+      var hacer = function () {
+        if (hecho) return;
+        hecho = true;
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (e) {}
+        /* El nodo se limpia tarde: el diálogo de impresión en
+         * Android puede leer el documento unos segundos más. */
+        _safeSetTimeout(function () {
+          if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 60000);
+      };
+
+      if (doc.readyState === 'complete') _safeSetTimeout(hacer, 200);
+      else iframe.onload = function () { _safeSetTimeout(hacer, 200); };
+      _safeSetTimeout(hacer, 2500); /* red de seguridad */
+      return true;
+    } catch (e) {
+      console.warn('[Impresora] Ruta de impresión por iframe no disponible:', e);
+      return false;
+    }
+  }
+
   Impresora.imprimirTicket = function (venta) {
     try {
       var html = _generarHTMLTicket(venta, Impresora.config);
+
+      /* [MEJORA2-F6b] Ruta preferente: iframe oculto. */
+      if (_imprimirPorIframe(html)) return true;
+
+      /* Fallback clásico: ventana emergente (escritorio). */
       var ventana = window.open('', '_blank',
         'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
       if (!ventana) {
@@ -44551,7 +44708,36 @@ body.dark-mode .escaner-manual-input {
         if (fmt === F.UPC_A  && !/^\d{12}$/.test(texto)) return false;
         if (fmt === F.UPC_E  && !/^\d{6,8}$/.test(texto)) return false;
         if (fmt === F.CODE_39 && !/^[0-9A-Z\-. $\/+%]+$/.test(texto)) return false;
+        /* [MEJORA2-F7b] Checksum GS1 (definitivo contra el ruido). */
+        if (fmt === F.EAN_13 || fmt === F.EAN_8 || fmt === F.UPC_A) {
+            if (!_checksumEAN(texto)) return false;
+        }
         return true;
+    }
+
+    /* [MEJORA2-F7b] Checksum GS1 para EAN-13 / EAN-8 / UPC-A.
+     * Un código de barras REAL siempre pasa el dígito verificador;
+     * el ruido de una cámara desenfocada (la «lectura fija»
+     * 77941558) casi nunca lo pasa. Es el filtro definitivo contra
+     * falsas lecturas de una sola frame. */
+    function _checksumEAN(texto) {
+        var t = String(texto || '');
+        if (/^\d{13}$/.test(t)) {            /* EAN-13 */
+            var s13 = 0;
+            for (var i = 0; i < 12; i++) s13 += (+t[i]) * (i % 2 === 0 ? 1 : 3);
+            return ((10 - (s13 % 10)) % 10) === (+t[12]);
+        }
+        if (/^\d{8}$/.test(t)) {             /* EAN-8 */
+            var s8 = 0;
+            for (var j = 0; j < 7; j++) s8 += (+t[j]) * (j % 2 === 0 ? 3 : 1);
+            return ((10 - (s8 % 10)) % 10) === (+t[7]);
+        }
+        if (/^\d{12}$/.test(t)) {            /* UPC-A */
+            var s12 = 0;
+            for (var k = 0; k < 11; k++) s12 += (+t[k]) * (k % 2 === 0 ? 3 : 1);
+            return ((10 - (s12 % 10)) % 10) === (+t[11]);
+        }
+        return true; /* otros formatos: sin validación */
     }
 
     /* Exige 2 lecturas coincidentes del mismo código dentro de 1,5 s
@@ -44833,6 +45019,21 @@ body.dark-mode .escaner-manual-input {
             });
         }
         
+        // [MEJORA2-F7b] Toque sobre la imagen → re-aplicar el foco
+        // continuo. En cámaras donde el autofoco tarda, un tap ayuda a
+        // re-enfocar sin cerrar el modal.
+        var vidArea = _el('escaner-qr-reader');
+        if (vidArea && !vidArea.dataset.escanerFocusBound) {
+            vidArea.dataset.escanerFocusBound = '1';
+            vidArea.addEventListener('click', function () {
+                if (_videoTrack) {
+                    try {
+                        _videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                    } catch (e) { /* cámara sin focusMode: ignorado */ }
+                }
+            });
+        }
+
         // Botón detener
         var btnDetener = _el('escaner-btn-detener');
         if (btnDetener && !btnDetener.dataset.escanerBound) {
@@ -46619,6 +46820,11 @@ body.dark-mode .escaner-manual-input {
       tipoComp = String(tipoComp || 'ticket');
       /* [C8] El ticket no fiscal se mantiene como está. */
       if (tipoComp === 'ticket') return true;
+      /* [MEJORA2-F6] El ticket de PRUEBA no exige datos fiscales:
+       * es un test de impresión, no un comprobante emitido. Sin
+       * este bypass, en modo fiscal el botón de prueba parecía
+       * «muerto» con el toast de comprobante incompleto. */
+      if (venta && venta._esPrueba === true) return true;
 
       venta = venta || {};
       var c = (window.Impresora && Impresora.config) || {};
