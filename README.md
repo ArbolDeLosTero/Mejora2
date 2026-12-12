@@ -8,7 +8,7 @@
 
 ## 🚀 App en producción
 
-**https://arboldelosterro.github.io/Mejora2/**
+**https://arboldelostero.github.io/Mejora2/**
 
 Se instala como PWA en móviles y desktop (Chrome, Edge, Safari). Los datos se sincronizan con Firebase y funcionan parcialmente offline mediante una cola local.
 
@@ -61,8 +61,11 @@ Mejora2/
 ├── firebase.json                   → Config de Firebase
 ├── firestore.indexes.json          → Índices compuestos
 ├── firestore.rules                 → Reglas de seguridad
+├── icons/                          → Íconos PWA (5 PNG + icon.svg)
 ├── index.html                      → LA APP COMPLETA (~15.000 líneas)
+├── manifest.json                   → Manifest de la PWA (apunta a icons/)
 ├── reset-password.html             → Página de reset de contraseña
+├── sw.js                           → Service Worker (precache shell + íconos)
 ├── version.json                    → Fuente de verdad de la versión
 ├── README.md                       → Este archivo
 └── SECURITY.md                     → Política de reporte de vulnerabilidades
@@ -165,6 +168,27 @@ El catálogo de productos EAN-13 vive en [`catalogo/`](catalogo/) y se sirve com
 ### Reportar una vulnerabilidad
 
 **No abras un issue público.** Ver [`SECURITY.md`](SECURITY.md) para el canal y el proceso.
+
+---
+
+## 🛡️ Bloqueadores de contenido (adblockers)
+
+Si la consola del navegador muestra `net::ERR_BLOCKED_BY_CLIENT` en llamadas a `firestore.googleapis.com` (canales `Write/channel` y `Listen/channel`), `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` o `firebaseinstallations.googleapis.com`, la causa es la **extensión bloqueadora de contenido del navegador** (uBlock Origin, AdBlock, Brave Shields, etc.), no un bug de la app. El service worker no intercepta dominios de terceros: esas llamadas solo puede romperlas el bloqueador.
+
+**Solución (en el navegador donde se factura):** agregar el sitio o los dominios a la lista blanca:
+
+| Extensión | Cómo |
+|---|---|
+| **uBlock Origin** | Clic en el ícono → botón de encendido grande (desactiva en `arboldelostero.github.io`); o pestaña "My filters": `@@||googleapis.com^` y `@@||gstatic.com^` |
+| **AdBlock / AdBlock Plus** | Configuración → exclusiones → "Filtrar un sitio o página" → `arboldelostero.github.io` |
+| **Brave** | Ícono del escudo → Desactivar Shields para este sitio |
+
+Dominios que siempre deben quedar en lista blanca: `*.googleapis.com` y `*.gstatic.com`.
+
+**Notas:**
+
+- El `400` de `identitytoolkit.googleapis.com/v1/accounts:signInWithPassword` es un intento de login con contraseña incorrecta: comportamiento correcto de Firebase Auth, no un error del sistema.
+- Sin lista blanca, la app degrada de forma controlada (cola offline local + banner guía una vez por sesión), pero las escrituras en tiempo real a Firestore fallan mientras dure el bloqueo.
 
 ---
 
