@@ -12,18 +12,23 @@
 
 'use strict';
 
-const SW_VERSION = '2026-12-02-1';
+const SW_VERSION = '2026-12-13-1';
 const CACHE_NAME = `mejora2-shell-${SW_VERSION}`;
 
 const ROOT_URL = new URL('./', self.location.href).href;
 const INDEX_URL = new URL('./index.html', self.location.href).href;
 
-/* Solo precacheamos lo que existe seguro. No incluimos íconos PNG
- * ni apple-touch-icon.png porque todavía no están en el repo. */
+/* Precache del shell + íconos PWA de la carpeta icons/. El manifest
+ * y el link de apple-touch-icon del HTML apuntan todos a icons/. */
 const PRECACHE_URLS = [
   ROOT_URL,
   INDEX_URL,
-  new URL('./manifest.json', self.location.href).href
+  new URL('./manifest.json', self.location.href).href,
+  new URL('./icons/icon-192.png', self.location.href).href,
+  new URL('./icons/icon-512.png', self.location.href).href,
+  new URL('./icons/icon-192-maskable.png', self.location.href).href,
+  new URL('./icons/icon-512-maskable.png', self.location.href).href,
+  new URL('./icons/apple-touch-icon.png', self.location.href).href
 ];
 
 const OFFLINE_HTML = `<!doctype html>
@@ -58,9 +63,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    /* allSettled: si un recurso falla, no rompe la instalación del SW.
-     * Esto es importante porque el repo todavía puede no tener todos
-     * los assets PWA definitivos. */
+    /* allSettled: si un recurso falla (red, deploy a medias), no rompe
+     * la instalación del SW ni el precache de los demás archivos. */
     await Promise.allSettled(
       PRECACHE_URLS.map((url) =>
         cache.add(new Request(url, { cache: 'reload' }))
