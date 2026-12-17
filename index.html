@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.93">
+  <meta name="app-version" content="1.0.83">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -619,6 +619,24 @@
     /*      Obs. fuera de B01: el HTML vigente arranca            */
     /*      con una línea vacía antes del DOCTYPE                 */
     /*      (inocua; tarea de B00).                               */
+    /* v9 — T-B01-04 (Plan de Acción v2 2026-12-15, BLOQUE 1      */
+    /*      CSS-MODO-CLARO C1/C2/P1/P2): agrega al pie, antes de  */
+    /*      CONTRATOS, la zona [FIX-MODO-CLARO-V2]: legibilidad   */
+    /*      de arqueo/arrastre en claro. SOLO reglas claras con   */
+    /*      body:not(.dark-mode): en dark no cambia nada (B9.1).  */
+    /*      Gana por especificidad, no por orden: la def. única   */
+    /*      de arrastre (B03 ~L3007-3058) y sus overrides dark    */
+    /*      (~L3095-3103) quedan intactos. [FIX-A] el resumen usa */
+    /*      selector compuesto #p05-resumen-arrastre.text-red     */
+    /*      ("#id .clase" con espacio nunca matchea: id y clase   */
+    /*      viven en el mismo span, HTML ~L14223). P1/P2 con      */
+    /*      doble camino: por clase (p07-chip-pendiente /         */
+    /*      p07-caja-prevision; edición HTML de p07 OPCIONAL) y   */
+    /*      por selector estructural (único, no requiere tocar    */
+    /*      HTML). Base: B01 vigente del build 48.892 líneas,     */
+    /*      conservada byte a byte incl. nota [v8/F4.2] del       */
+    /*      contrato 6. Salta v8 como número para no colisionar   */
+    /*      con esa nota.                                         */
     /* ═══════════════════════════════════════════════════════════ */
 
     /* ─────────────────────────────────────────────────────────── */
@@ -1817,6 +1835,86 @@
         display: none !important;
       }
     }
+
+    /* ─────────────────────────────────────────────────────────── */
+    /* [FIX-MODO-CLARO-V2] — MODO CLARO: ARQUEO / ARRASTRE / P07  */
+    /* v9 / T-B01-04 · Plan de Acción v2 (15/12/2026) BLOQUE 1    */
+    /* C1, C2, P1, P2. Todas las reglas con body:not(.dark-mode): */
+    /* en dark no cambia nada (criterio B9.1: oscuro intacto).    */
+    /* Gana por especificidad, no por orden: B01 es el primer     */
+    /* <style> del documento (la def. única de arrastre en B03    */
+    /* ~L3007-3058 y sus overrides dark ~L3095-3103: intactos).   */
+    /* ─────────────────────────────────────────────────────────── */
+
+    /* C1 — Botón "Hacer Arqueo Físico": gradiente ámbar→naranja  */
+    /* con texto blanco. En dark sigue el violeta de              */
+    /* .btn-primary (ningún otro bloque estiliza                  */
+    /* #p05-btn-arqueo: verificado sobre el build).               */
+    body:not(.dark-mode) #p05-btn-arqueo {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+    }
+
+    body:not(.dark-mode) #p05-btn-arqueo:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(245, 158, 11, 0.4);
+    }
+
+    body:not(.dark-mode) #p05-btn-arqueo:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    /* C2 — Filas de arrastre: etiquetas ámbar, valores naranja.  */
+    /* El rojo queda reservado para dark (la fila solo se muestra */
+    /* con arrastre negativo: display flex/none en B13).          */
+    body:not(.dark-mode) .p05-arrastre-row .p05-arrastre-label,
+    body:not(.dark-mode) #p05-arqueo-arrastre-row .p05-arrastre-label,
+    body:not(.dark-mode) #p05-cierre-arrastre-row .p05-arrastre-label {
+      color: #b45309;
+    }
+
+    body:not(.dark-mode) .p05-arrastre-row .p05-arrastre-valor,
+    body:not(.dark-mode) #p05-arqueo-arrastre-row .p05-arrastre-valor,
+    body:not(.dark-mode) #p05-cierre-arrastre-row .p05-arrastre-valor {
+      color: #ea580c;
+    }
+
+    /* C2 — Valor del resumen con arrastre negativo. [FIX-A]:     */
+    /* selector compuesto #id.clase. El plan traía "#id .clase"   */
+    /* con espacio, que nunca matchea porque el id y la clase     */
+    /* viven en el MISMO span (HTML ~L14223).                     */
+    body:not(.dark-mode) #p05-resumen-arrastre.text-red {
+      color: #ea580c;
+    }
+
+    /* P1 — Chip "Pendiente:" de Devoluciones (p07). Dos caminos  */
+    /* equivalentes: la clase p07-chip-pendiente (plan: edición   */
+    /* HTML opcional) y el selector estructural del toolbar       */
+    /* (único: .p07-toolbar > div > span.text-small; verificado   */
+    /* que es el único span hijo directo de ese div). Si se       */
+    /* aplica la clase, ambos matchean con las MISMAS             */
+    /* declaraciones: sin conflicto.                              */
+    body:not(.dark-mode) .p07-chip-pendiente,
+    body:not(.dark-mode) #p07-tab-devoluciones .p07-toolbar > div > span.text-small {
+      background: #ffffff;
+      border: 1px solid rgba(102, 126, 234, 0.18);
+      border-radius: 10px;
+      padding: 4px 10px;
+      color: #1f2430;
+      display: inline-block;
+    }
+
+    /* P2 — Nota de Previsión (p07): caja blanca. Mismo criterio  */
+    /* doble: clase p07-caja-prevision o selector estructural     */
+    /* (#p07-tab-prevision .p07-toolbar > div > p, único). El     */
+    /* style="margin:0" inline del p se conserva (inline gana).   */
+    body:not(.dark-mode) .p07-caja-prevision,
+    body:not(.dark-mode) #p07-tab-prevision .p07-toolbar > div > p {
+      background: #ffffff;
+      border: 1px solid rgba(102, 126, 234, 0.18);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
     /* ─────────────────────────────────────────────────────────── */
     /* CONTRATOS PENDIENTES — documentación v6 (no genera CSS)    */
     /* 1. Renderer del log P10: .p10-log-item-* quedan pre-wired  */
@@ -1875,11 +1973,45 @@
   </style>
 
 <!-- ================================================================= -->
-<!-- BLOQUE 02 v4: ESTILOS CSS - AUTENTICACIÓN, REGISTRO Y LICENCIAS   -->
+<!-- BLOQUE 02 v5: ESTILOS CSS - AUTENTICACIÓN, REGISTRO Y LICENCIAS   -->
 <!-- Soporte Modo Claro/Oscuro, Licencias, Visibilidad de Contraseñas, -->
 <!-- y Modales. FIX-02-A/B/B2/F (previos) + G/H/I + J/K/L (v3) + M (v4) -->
-<!-- (cierre T-B02-01 — Plan de Correcciones 2026-11-22)               -->
+<!-- + N/O (v5) — (cierre T-B02-01, Plan de Correcciones 2026-11-22)   -->
 <!--                                                                   -->
+<!-- CAMBIOS v5 (2026-12-15 — reemplaza el bloque-02-css v4 vigente   -->
+<!-- en el build v1.0.83 de 48.989 líneas, donde B02 ocupa 1975-2437; -->
+<!-- ver DOC-02-A al final de esta sección):                          -->
+<!--  · FIX-02-N (higiene, CERO cambio visual): purga de .modal-title. -->
+<!--    Regla muerta: grep sobre el archivo completo → la única       -->
+<!--    ocurrencia es su propia definición; los modales titulan con   -->
+<!--    .modal-header h3 (estilo B01; 33 nodos .modal-header en       -->
+<!--    markup; los ids *-modal-titulo de p07/p10 son atributos       -->
+<!--    aria-labelledby, no esta clase). Misma operación que         -->
+<!--    FIX-02-M con los badges.                                     -->
+<!--  · FIX-02-O (AA modo claro — T-B02-02): los 4 estados semánticos -->
+<!--    que FIX-02-J dejó intactos a propósito reprobaban AA en claro -->
+<!--    (ratios verificados por script sobre los fondos efectivos,   -->
+<!--    rgba mezclada sobre --m2-card-bg #ffffff):                   -->
+<!--      .auth-error 3.29:1 · .auth-success 2.31:1 ·                -->
+<!--      .requirement.valid 2.41:1 · .device-id-box 3.43:1          -->
+<!--    Se oscurece SOLO el texto vía body:not(.dark-mode) (regla de -->
+<!--    oro del Plan v2 / B9.1): bg, borde y padding intactos, dark  -->
+<!--    NO cambia. Zona agrupada [FIX-02-O] al pie del bloque, antes -->
+<!--    de la sección 6. Sin clases nuevas; contratos DOM intactos.  -->
+<!--  · DOC-02-A (documental, cero código): las refs de v3/v4 a      -->
+<!--    "líneas 1710-2128 / 1869-2335 del archivo v1.0.64" quedan    -->
+<!--    como registro histórico de su época, NO se reescriben. Hoy:  -->
+<!--    build v1.0.83 = 48.989 líneas (48.892 del Plan v2 + 97 de la -->
+<!--    zona [FIX-MODO-CLARO-V2] de B01 v9, en L1840). Contratos     -->
+<!--    re-verificados por grep: App.abrirModal (22113) togglea      -->
+<!--    'active' (el alias .modal.activa sigue siendo defensivo),    -->
+<!--    base .detalle-* de B03 (3163-3180), ids de B12 vivos         -->
+<!--    (26306/26326/26635), dark card-bg-soft #26262e confirmado    -->
+<!--    (BFINAL 47705). Deuda residual documentada (fuera de         -->
+<!--    alcance, NO tocada): en oscuro .auth-error 3.99:1 y          -->
+<!--    .device-id-box 4.21:1 siguen bajo 4.5:1 — mismo criterio de  -->
+<!--    deuda coordinada con BFINAL que DOC-01-A (success/warning).  -->
+<!--                                                                 -->
 <!-- CAMBIOS v4 (2026-12-02 — reemplaza líneas 1869-2335 del archivo  -->
 <!-- v1.0.64 actual, que contiene la v3):                             -->
 <!--  · FIX-02-M (higiene, CERO cambio visual): purga de .licencia-   -->
@@ -2144,6 +2276,7 @@
     gap: 6px;
   }
 
+  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
   .requirement.valid {
     color: #10b981;
     font-weight: 600;
@@ -2153,6 +2286,7 @@
     color: var(--m2-text-light, #6b7280); /* FIX-02-G + FIX-02-J: antes #94a3b8 */
   }
 
+  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
   .auth-error {
     background-color: rgba(239, 68, 68, 0.1);
     border: 1px solid rgba(239, 68, 68, 0.3);
@@ -2165,6 +2299,7 @@
     gap: 8px;
   }
 
+  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
   .auth-success {
     background-color: rgba(16, 185, 129, 0.1);
     border: 1px solid rgba(16, 185, 129, 0.3);
@@ -2230,6 +2365,7 @@
   /* .activa / .vencida / .demo) fueron purgados: CSS muerto, sin uso */
   /* en el DOM ni el JS (ver changelog v4 para re-hidratarlos).        */
 
+  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
   .device-id-box {
     background-color: rgba(102, 126, 234, 0.06);
     border: 1px solid rgba(102, 126, 234, 0.2);
@@ -2249,8 +2385,10 @@
   /* también de B03 (purga 03-v2-D de B03 v2). Hoy NO existe ninguna   */
   /* regla .modal-overlay en el archivo y nunca hubo ningún nodo con   */
   /* class="modal-overlay" en el DOM. Este bloque conserva la fuente   */
-  /* única de .modal y de .modal-content/header/title/close, que B01   */
-  /* solo base-a (500px/90vh sin padding: B02 gana por orden).         */
+  /* única de .modal y de .modal-content/header/close, que B01 solo    */
+  /* base-a (500px/90vh sin padding: B02 gana por orden).              */
+  /* [FIX-02-N / v5] .modal-title purgada: regla muerta, los modales   */
+  /* titulan con .modal-header h3 (estilo B01).                        */
   /* ----------------------------------------------------------------- */
   .modal {
     display: none;
@@ -2293,11 +2431,7 @@
     border-bottom: 1px solid var(--m2-border, #e0e0e0); /* FIX-02-G + FIX-02-J */
   }
 
-  .modal-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--m2-text-dark, #1f2430); /* FIX-02-G + FIX-02-J: antes #0f172a */
-  }
+  /* [FIX-02-N / v5] .modal-title purgada: CSS muerto (0 consumidores) */
 
   .modal-close {
     background: transparent;
@@ -2312,6 +2446,36 @@
   .modal-close:hover {
     background-color: var(--m2-card-bg-soft, #f8f9fa); /* FIX-02-G: feedback visible en oscuro · FIX-02-J: fallback sincronizado */
     color: var(--m2-text-dark, #1f2430); /* FIX-02-G + FIX-02-J: antes #0f172a */
+  }
+
+  /* ----------------------------------------------------------------- */
+  /* 5-bis. [FIX-02-O / v5] ESTADOS SEMÁNTICOS — AA MODO CLARO         */
+  /* Solo texto, solo claro (body:not(.dark-mode), regla de oro del   */
+  /* Plan v2 / B9.1): bg, borde y padding intactos; en dark el        */
+  /* selector no matchea y rigen los valores base de arriba. Ratios   */
+  /* verificados por script sobre fondos efectivos (rgba mezclada     */
+  /* sobre --m2-card-bg #ffffff):                                     */
+  /*   .auth-error        #ef4444 3.29:1 → #b91c1c 5.66:1             */
+  /*   .auth-success      #10b981 2.31:1 → #047857 4.99:1             */
+  /*   .requirement.valid #10b981 2.41:1 → #047857 5.20:1 (bg #f8f9fa)*/
+  /*   .device-id-box     #667eea 3.43:1 → #4f46e5 5.88:1             */
+  /* Deuda residual en dark, fuera de alcance (DOC-02-A):             */
+  /*   .auth-error 3.99:1 · .device-id-box 4.21:1.                    */
+  /* ----------------------------------------------------------------- */
+  body:not(.dark-mode) .auth-error {
+    color: #b91c1c;
+  }
+
+  body:not(.dark-mode) .auth-success {
+    color: #047857;
+  }
+
+  body:not(.dark-mode) .requirement.valid {
+    color: #047857;
+  }
+
+  body:not(.dark-mode) .device-id-box {
+    color: #4f46e5;
   }
 
   /* ----------------------------------------------------------------- */
@@ -2338,6 +2502,73 @@
   }
 </style>
 
+<!-- =============================================================================== -->
+<!-- BLOQUE 03 — COMPLETO · v2.0                                                     -->
+<!-- BASE CSS v3.2 + CORRECCIONES Y MEJORAS IMPRESORA-PRINT (I2 + T1 + T2)           -->
+<!-- (Plan de Acción v2 · 15/12/2026 · Metodología BBB · 1 chat = 1 bloque)          -->
+<!--                                                                                 -->
+<!-- ESTE ARCHIVO REEMPLAZA AL ANTERIOR (BLOQUE-03-IMPRESORA-PRINT-                  -->
+<!-- completo.txt, v1.0), QUE TENÍA LOS COMENTARIOS SIN SUS MARCADORES.              -->
+<!-- Ahora TODO el texto de guía lleva sus marcadores de comentario,                 -->
+<!-- igual que el resto de los bloques del proyecto. El código no cambió             -->
+<!-- ni un byte: fue re-verificado contra tu build (los 6 bloques VIEJO              -->
+<!-- matchean byte a byte y los 13 conteos de la verificación dan exactos).          -->
+<!--                                                                                 -->
+<!-- CONTIENE DOS PARTES:                                                            -->
+<!--                                                                                 -->
+<!--   PARTE A — BLOQUE 03 v3.2: ESTILOS CSS - MENÚ PRINCIPAL, POS Y CAJA.           -->
+<!--       La BASE que pasaste al principio del chat, incluida byte a byte           -->
+<!--       tal cual me la pasaste. Se aplica pegando la PARTE A ENTERA:              -->
+<!--       reemplaza íntegro el elemento style con id "bloque-03-css".               -->
+<!--       Si ya la aplicaste, NO hace falta re-aplicarla: es exactamente            -->
+<!--       lo mismo.                                                                 -->
+<!--                                                                                 -->
+<!--   PARTE B — IMPRESORA-PRINT: las correcciones y mejoras (I2-a logo              -->
+<!--       que no salía impreso, I2-b arqueo con espacio en blanco,                  -->
+<!--       I2-c/T1/T2 pedido con espacio en blanco y un solo camino de               -->
+<!--       impresión), en 6 SECCIONES de reemplazo exacto sobre el                   -->
+<!--       JavaScript. ATENCIÓN: ESTA PARTE NO SE PEGA ENTERA EN EL HTML.            -->
+<!--       Se aplican las 6 secciones en orden, cada una con su BUSCAR               -->
+<!--       (Ctrl+F) -> BORRAR -> PEGAR. Las únicas líneas que se copian              -->
+<!--       al HTML son el código entre las líneas marcador; todo lo                  -->
+<!--       comentado es guía.                                                        -->
+<!--                                                                                 -->
+<!-- ¿POR QUÉ DOS PARTES? El «bloque 03» tiene dos caras: el CSS del HTML            -->
+<!-- (BLOQUE 03 v3.2 = la PARTE A) y el BLOQUE 3 del Plan de Acción v2,              -->
+<!-- que es JavaScript (la PARTE B). Las correcciones son 100% JavaScript:           -->
+<!-- el CSS de la PARTE A queda intacto, porque el contrato del bloque               -->
+<!-- declara el CSS bloque-03-css INTOCABLE.                                         -->
+<!--                                                                                 -->
+<!-- ANTES DE EMPEZAR: hacé una copia del HTML actual (backup) y guardala            -->
+<!-- fuera del proyecto. Después de pegar, el archivo debe seguir siendo             -->
+<!-- UTF-8 y LF (no guardar como UTF-8 con BOM ni convertir fin de línea).           -->
+<!--                                                                                 -->
+<!-- ÍNDICE                                                                          -->
+<!--   PARTE A · BLOQUE 03 v3.2 — CSS (se pega entera)                               -->
+<!--   PARTE B · IMPRESORA-PRINT — 6 secciones (buscar y reemplazar):                -->
+<!--     Sección 1 · Motor: _esperarImgs + _imprimirVentana +                        -->
+<!--                _redimensionarLogo (I2-a / I2-b)                                 -->
+<!--     Sección 2 · Logo: subirLogo persiste redimensionado (I2-b)                  -->
+<!--     Sección 3 · Motor: _generarHTMLTicket acepta opts (T1 + T2)                 -->
+<!--     Sección 4 · Un solo camino: imprimirArqueo + imprimirPedido                 -->
+<!--                (T1 + T2)                                                        -->
+<!--     Sección 5 · Caja (B07): imprimirUltimoArqueo al motor (T1)                  -->
+<!--     Sección 6 · Pedidos (B15): Pedidos.imprimir wrapper (T2)                    -->
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   PARTE A — BLOQUE 03 v3.2: ESTILOS CSS                                         -->
+<!--   MENÚ PRINCIPAL, POS Y CAJA (CONSOLIDADO — FUENTE ÚNICA)                       -->
+<!--                                                                                 -->
+<!--   La BASE, incluida byte a byte tal como me la pasaste. Todo lo que             -->
+<!--   sigue a continuación, hasta el cierre del elemento style, se pega             -->
+<!--   ENTERO en el HTML: reemplaza íntegro el elemento style con id                 -->
+<!--   "bloque-03-css". Si ya aplicaste la v3.2, no hace falta pegarla               -->
+<!--   de nuevo: es exactamente lo mismo.                                            -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
 <!-- ================================================================= -->
 <!-- BLOQUE 03 v3.2: ESTILOS CSS - MENÚ PRINCIPAL, POS Y CAJA          -->
 <!-- (CONSOLIDADO — FUENTE ÚNICA)                                      -->
@@ -3190,9 +3421,984 @@
     }
   }
 </style>
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   PARTE B — IMPRESORA-PRINT (Plan de Acción v2 · BLOQUE 3 · I2+T1+T2)           -->
+<!--   Las correcciones y mejoras, en 6 secciones de reemplazo exacto.               -->
+<!--                                                                                 -->
+<!--   ATENCIÓN: esta parte NO se pega entera en el HTML. Son 6 secciones,           -->
+<!--   cada una con BUSCAR (Ctrl+F) -> BORRAR -> PEGAR. Aplicarlas TODAS             -->
+<!--   JUNTAS, en el orden 1..6, antes de probar. A medias el archivo                -->
+<!--   queda inconsistente (las secciones 5 y 6 llaman a las APIs que                -->
+<!--   crea la sección 4).                                                           -->
+<!--                                                                                 -->
+<!--   Vive en 3 módulos del HTML: B16 (motor de impresión), B07 (Caja)              -->
+<!--   y B15 (Pedidos). El código entre las líneas marcador es lo ÚNICO              -->
+<!--   que se copia al HTML; todo lo comentado es guía.                              -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
+<!-- =============================================================================== -->
+<!-- BLOQUE 03 — IMPRESORA-PRINT (I2 + T1 + T2) · v2.0 COMPLETO Y CONSOLIDADO        -->
+<!-- Plan de Acción v2 (15/12/2026) · BLOQUE 3 · Metodología BBB (1 chat = 1 bloque) -->
+<!-- Archivo destino: "3 Mejora2-v1.0.83 actual.html" (49.055 líneas, LF, UTF-8)     -->
+<!-- Fecha de emisión: 16/12/2026 · Chat B03                                         -->
+<!-- Reemisión v2.0 (SOLO formato): todos los comentarios ahora llevan sus           -->
+<!-- marcadores de comentario, igual que el resto de los bloques del                 -->
+<!-- proyecto. El CÓDIGO no cambió ni un byte: re-verificado byte a byte             -->
+<!-- contra el build de 49.055 líneas (6/6 VIEJO matchean; 13/13 conteos).           -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- QUÉ CORRIGE (los 3 errores verificados sobre el build vigente):                 -->
+<!--                                                                                 -->
+<!--   I2-a) LOGO EN PREVIEW PERO NO IMPRESO.                                        -->
+<!--         _imprimirVentana disparaba print() a los 1500 ms fijos, antes de que    -->
+<!--         el dataURL del logo terminara de decodificarse dentro del popup.        -->
+<!--         FIX: esperar la propiedad .complete de todas las <img> del popup        -->
+<!--         (Promise con cap de 4 s) y recién entonces print(). Además el logo      -->
+<!--         ahora se persiste redimensionado (máx 240 px, JPEG 0.85), así que       -->
+<!--         decodifica siempre a tiempo.                                            -->
+<!--                                                                                 -->
+<!--   I2-b) ARQUEO DE CAJA CON ESPACIO EN BLANCO.                                   -->
+<!--         imprimirUltimoArqueo (B07) escribía un popup "<pre padding:15px>"       -->
+<!--         SIN @page: el margen default del navegador (≈10 mm) se comía el         -->
+<!--         papel térmico de 58 mm y salía la alimentación en blanco.               -->
+<!--         FIX: un único camino por el motor _generarHTMLTicket (@page según       -->
+<!--         papel: 58 -> 1mm 2mm), con título "ARQUEO DE CAJA", el desglose de      -->
+<!--         billetes/monedas como ítems y la nota Contado/Esperado/Diferencia.      -->
+<!--                                                                                 -->
+<!--   I2-c) PEDIDO ×2 CON ESPACIO EN BLANCO (T1 + T2).                              -->
+<!--         Dos caminos duplicados con el mismo defecto (padding:20px,              -->
+<!--         max-width:400px, SIN @page): Pedidos.imprimir (B15, alta) y             -->
+<!--         _generarHTMLPedidoLocal (B16, reimpresión de cola).                     -->
+<!--         FIX: se BORRAN ambos HTML duplicados; Pedidos.imprimir queda como       -->
+<!--         wrapper delgado y la cola llama al mismo motor vía                      -->
+<!--         Impresora.imprimirPedido(payload).                                      -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- CÓMO USAR ESTE ARCHIVO                                                          -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- El bloque vive en 3 módulos distintos del archivo (B16 motor de impresión,      -->
+<!-- B07 Caja y B15 Pedidos): NO se puede pegar de una sola vez. Son 6 secciones     -->
+<!-- de reemplazo exacto. Cada sección dice:                                         -->
+<!--                                                                                 -->
+<!--   - BUSCAR (Ctrl+F): el símbolo exacto. No uses números de línea: se corren     -->
+<!--     si aplicaste otro bloque antes.                                             -->
+<!--   - CODIGO VIEJO: lo que hay que verificar y BORRAR (está copiado byte a        -->
+<!--     byte desde tu build; si no coincide exacto, avisanos antes de pegar).       -->
+<!--   - CODIGO NUEVO: lo que se PEGA en el mismo lugar (copiar solo lo que está     -->
+<!--     entre las dos líneas marcador; las líneas marcador no se copian).           -->
+<!--                                                                                 -->
+<!-- REGLA DE ORO: aplicar las 6 secciones TODAS JUNTAS, en el orden 1..6, antes     -->
+<!-- de probar. A medias el archivo queda inconsistente (las secciones 5 y 6         -->
+<!-- llaman a las APIs que crea la sección 4).                                       -->
+<!--                                                                                 -->
+<!-- ANTES DE EMPEZAR: hacé una copia del HTML actual (backup) y guardala fuera      -->
+<!-- del proyecto. Después de pegar, el archivo debe seguir siendo UTF-8 y LF        -->
+<!-- (no guardar como UTF-8 con BOM ni convertir fin de línea).                      -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- CONTRATOS (lo que NO cambia y lo que queda expuesto)                            -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   1. _generarHTMLTicket(venta, c) SIN tercer parámetro produce EXACTAMENTE el   -->
+<!--      mismo HTML de antes: ventas, ticket de prueba de P08 y cola de             -->
+<!--      reimpresión de ventas sin ninguna regresión. El 3er parámetro (opts) es    -->
+<!--      opcional y solo lo usan arqueo y pedido.                                   -->
+<!--                                                                                 -->
+<!--   2. _renderProductosTicket NO se toca. _generarHTMLMultiplesTickets NO se      -->
+<!--      toca. La cola (agregarACola / registrarImpresion / reimprimirItem) NO      -->
+<!--      se toca. Los pesables (_generarHTMLPesables, ya imprime con @page 8mm)     -->
+<!--      NO se tocan.                                                               -->
+<!--                                                                                 -->
+<!--   3. APIs públicas nuevas de B16:                                               -->
+<!--         Impresora.imprimirArqueo(arqueo)   -> la consume B07 (Caja)             -->
+<!--         Impresora.imprimirPedido(payload)  -> la consumen B15 y la cola         -->
+<!--      Ambas devuelven true/false. _imprimirPedido sigue existiendo con su        -->
+<!--      firma actual (la llama reimprimirItem) y ahora delega en imprimirPedido.   -->
+<!--                                                                                 -->
+<!--   4. Gancho de B2 ya montado: imprimirArqueo e imprimirPedido empiezan con      -->
+<!--      el guard usar_impresora === false (no abren popup si la impresión está     -->
+<!--      desactivada). Mientras B2 no exista, el flag es undefined y el guard       -->
+<!--      nunca corta. Cuando apliques el Bloque 2, SOLO falta agregar el mismo      -->
+<!--      guard al inicio de Impresora.imprimirTicket (camino de venta).             -->
+<!--                                                                                 -->
+<!--   5. Zonas intocables respetadas: B04 v9, fixes Fase 1/2/3, Tabla 2, el         -->
+<!--      bloque CSS bloque-03-css (v3.2 ya aplicado) y la zona                      -->
+<!--      [FIX-MODO-CLARO-V2] de B01 v9. Las ventas NUNCA quedan sin guardar por     -->
+<!--      un fallo de impresión: imprimirArqueo/imprimirPedido capturan TODO y       -->
+<!--      devuelven false en vez de lanzar.                                          -->
+<!--                                                                                 -->
+<!--   6. window.__B16_HELPERS__ no cambia. _conDeteccionPopup sigue existiendo y    -->
+<!--      sigue usándose (pesables e imprimirTodos).                                 -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- VERIFICACIÓN RÁPIDA DESPUÉS DE PEGAR (Ctrl+F sobre el HTML guardado)            -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- Conteos verificados por script sobre la simulación de la aplicación             -->
+<!-- (incluyen menciones dentro de comentarios):                                     -->
+<!--                                                                                 -->
+<!--   function _esperarImgs            -> 1                                         -->
+<!--   _esperarImgs(ventana, 4000)      -> 1                                         -->
+<!--   function _redimensionarLogo      -> 1                                         -->
+<!--   _redimensionarLogo(dataUrl, 240  -> 1                                         -->
+<!--   function _generarHTMLPedidoLocal -> 0 (quedó eliminada)                       -->
+<!--   Impresora.imprimirArqueo         -> 5 (2 de código + 3 en comentarios)        -->
+<!--   Impresora.imprimirPedido         -> 6 (3 de código + 3 en comentarios)        -->
+<!--   Impresora._imprimirPedido        -> 3 (def nueva + su llamada interna         -->
+<!--                                        + la llamada preexistente de la cola)    -->
+<!--   ocultarLeyendaFiscal             -> 4 (1 en motor + 3 opts/comentarios)       -->
+<!--   ARQUEO DE CAJA                   -> 3 (1 de código + 2 en comentarios)        -->
+<!--   usar_impresora                   -> 3 (guard de B2 + 2 en comentarios)        -->
+<!--   function _imprimirVentana        -> 1 (sigue existiendo)                      -->
+<!--   _generarHTMLTicket(venta, c, opts) -> 1                                       -->
+<!--                                                                                 -->
+<!--   Re-verificación del 16/12/2026 por script sobre el build de 49.055            -->
+<!--   líneas: los 6 bloques VIEJO matchean byte a byte (uno a uno, sin              -->
+<!--   ambigüedad) y los 13 conteos dan exactos.                                     -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- CHECKLIST DE ACEPTACIÓN (Plan v2, criterio del Bloque 3)                        -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   [ ] Logo del negocio configurado en P08 sale impreso en el ticket real.       -->
+<!--   [ ] Arqueo de caja sin alimentación en blanco con papel 58 mm y con 80 mm.    -->
+<!--   [ ] Pedido (alta desde P07) sin espacio en blanco con 58 mm; trae             -->
+<!--       proveedor, CUIT, fecha, ítems con cantidad × precio y TOTAL.              -->
+<!--   [ ] Reimprimir un pedido desde la cola de P08 sale igual que el alta.         -->
+<!--   [ ] Venta normal en el POS: imprime igual que antes (spot check de la         -->
+<!--       Tabla 2) y nunca queda sin guardar por un fallo de impresión.             -->
+<!--   [ ] Ticket de prueba de P08 imprime igual que antes.                          -->
+<!--   [ ] Reimprimir una VENTA desde la cola sigue funcionando.                     -->
+<!--   [ ] Consola sin errores rojos nuevos al arquear y al imprimir pedido.         -->
+<!--   [ ] El logo queda guardado pesando poco (10-30 KB) y la preview de P08        -->
+<!--       lo sigue mostrando.                                                       -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- REFERENCIA DE UBICACIÓN (informativa, NO buscar por línea)                      -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   Sección 1 · L38688-38714 · zona "2.4 Impresión de ventana" de B16             -->
+<!--   Sección 2 · L39188-39209 · zona "─── Logo ───" de B16 (Impresora.subirLogo)   -->
+<!--   Sección 3 · L40076-40121 · _generarHTMLTicket (B16)                           -->
+<!--   Sección 4 · L40491-40542 · zona "─── Reimpresión de pedidos ───" (B16)        -->
+<!--   Sección 5 · L29617-29647 · imprimirUltimoArqueo (B07, objeto de Caja)         -->
+<!--   Sección 6 · L37117-37147 · Pedidos.imprimir (B15)                             -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 1 de 6 — MOTOR: _esperarImgs + _imprimirVentana + _redimensionarLogo    -->
+<!-- Zona B16 · reemplaza la función _imprimirVentana completa (I2-a)                -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   function _imprimirVentana(ventana)                           -->
+<!--                                                                                 -->
+<!-- BORRAR: desde la línea del banner "2.4 Impresión de ventana" (justo encima de   -->
+<!-- esa función) hasta la llave de cierre de la función, que queda justo antes del  -->
+<!-- banner "3. HELPERS COMPARTIDOS (contrato __B16_HELPERS__)". PEGAR el código     -->
+<!-- nuevo en el mismo lugar (misma indentación: 2 espacios).                        -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+  /* ─────────────────────────────────────────────────────────── */
+  /* 2.4 Impresión de ventana                                    */
+  /* ─────────────────────────────────────────────────────────── */
+  function _imprimirVentana(ventana) {
+    if (!ventana) return;
+    var _impreso = false;
+    function _hacerPrint() {
+      if (_impreso) return;
+      _impreso = true;
+      try { ventana.focus(); ventana.print(); } catch (e) {}
+    }
+    try {
+      var doc = ventana.document;
+      if (doc && doc.readyState === 'complete') {
+        _safeSetTimeout(_hacerPrint, 100);
+      } else {
+        try {
+          ventana.addEventListener('load', function () {
+            _safeSetTimeout(_hacerPrint, 100);
+          });
+        } catch (e) {}
+        _safeSetTimeout(_hacerPrint, 1500);
+      }
+    } catch (e) {
+      _safeSetTimeout(_hacerPrint, 500);
+    }
+  }
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+  /* ─────────────────────────────────────────────────────────── */
+  /* 2.4 Impresión de ventana                                    */
+  /* [B3-I2-a] Espera la decodificación de las imágenes del      */
+  /* popup (logo dataURL) antes de print(): el print a los       */
+  /* 1500 ms fijos disparaba antes de que el logo terminara de   */
+  /* decodificarse y salía SIN logo. Cap de 4 s y fallback.      */
+  /* ─────────────────────────────────────────────────────────── */
+  function _esperarImgs(ventana, capMs) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now();
+      (function chequear() {
+        var faltan = 0;
+        try {
+          var imgs = ventana.document.images || [];
+          for (var i = 0; i < imgs.length; i++) {
+            if (!imgs[i].complete) faltan++;
+          }
+        } catch (e) { return resolve(); }
+        if (faltan === 0 || Date.now() - t0 > (capMs || 4000)) return resolve();
+        _safeSetTimeout(chequear, 150);
+      })();
+    });
+  }
+
+  function _imprimirVentana(ventana) {
+    if (!ventana) return;
+    var _impreso = false;
+    function _hacerPrint() {
+      if (_impreso) return;
+      _impreso = true;
+      try { ventana.focus(); ventana.print(); } catch (e) {}
+    }
+    function _trasCarga() {
+      /* [B3-I2-a] Sin imágenes: resuelve al instante (misma velocidad de
+       * siempre). Con logo: espera .complete de todas las <img>, con cap. */
+      _esperarImgs(ventana, 4000).then(_hacerPrint);
+    }
+    try {
+      var doc = ventana.document;
+      if (doc && doc.readyState === 'complete') {
+        _safeSetTimeout(_trasCarga, 100);
+      } else {
+        try {
+          ventana.addEventListener('load', function () {
+            _safeSetTimeout(_trasCarga, 100);
+          });
+        } catch (e) {}
+        /* [B3-I2-a] Fallback de seguridad (antes 1500 ms, que era el bug):
+         * solo corre si ni el load ni la promesa de imágenes resolvieron.
+         * 100 ms + cap 4000 ms + holgura. El guard _impreso evita doble
+         * print si el load llega tarde. */
+        _safeSetTimeout(_hacerPrint, 4500);
+      }
+    } catch (e) {
+      _safeSetTimeout(_hacerPrint, 500);
+    }
+  }
+
+  /* [B3-I2-b] Redimensiona el logo en canvas (máx 240 px de ancho, JPEG
+   * 0.85) antes de persistirlo: un dataURL chico (~10-30 KB) decodifica
+   * siempre a tiempo y sale impreso. Fondo blanco debajo del dibujo para
+   * que PNG/GIF con transparencia no salgan con fondo negro en el JPEG.
+   * Si el canvas falla (imagen corrupta o formato raro), se guarda el
+   * original para no bloquear la configuración. */
+  function _redimensionarLogo(dataUrl, maxAncho, cb) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var esc = Math.min(1, maxAncho / (img.width || maxAncho));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * esc));
+        cv.height = Math.max(1, Math.round(img.height * esc));
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        cb(cv.toDataURL('image/jpeg', 0.85));
+      } catch (e) { cb(dataUrl); }
+    };
+    img.onerror = function () { cb(dataUrl); };
+    img.src = dataUrl;
+  }
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 2 de 6 — LOGO: Impresora.subirLogo persiste redimensionado (I2-b)       -->
+<!-- Zona B16 · reemplaza la función subirLogo completa                              -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   Impresora.subirLogo = function (file)                        -->
+<!--                                                                                 -->
+<!-- BORRAR: desde esa línea hasta el cierre "  };" de la función (la línea previa   -->
+<!-- al "  Impresora.eliminarLogo = function () {"). PEGAR el código nuevo.          -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+  Impresora.subirLogo = function (file) {
+    if (!file) return;
+    var tipos = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (tipos.indexOf(file.type) === -1) { _reportarError('E-IMP-003'); return; }
+    if (file.size > LOGO_MAX_BYTES) {
+      _toast('El logo no puede superar los 300 KB. Reducilo antes de subirlo.', 'error', 6000);
+      _reportarError('E-IMP-002', { detalles: { tamano_bytes: file.size, limite: LOGO_MAX_BYTES } });
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var dataUrl = e.target.result;
+      if (dataUrl && dataUrl.length > LOGO_MAX_BASE64) {
+        _toast('El logo es muy grande aún después de codificar. Probá con uno más chico.', 'error', 6000);
+        return;
+      }
+      Impresora.config.logo = dataUrl;
+      _renderLogoPreview();
+      Impresora.actualizarPreview();
+    };
+    reader.readAsDataURL(file);
+  };
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+  Impresora.subirLogo = function (file) {
+    if (!file) return;
+    var tipos = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (tipos.indexOf(file.type) === -1) { _reportarError('E-IMP-003'); return; }
+    if (file.size > LOGO_MAX_BYTES) {
+      _toast('El logo no puede superar los 300 KB. Reducilo antes de subirlo.', 'error', 6000);
+      _reportarError('E-IMP-002', { detalles: { tamano_bytes: file.size, limite: LOGO_MAX_BYTES } });
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var dataUrl = e.target.result;
+      if (dataUrl && dataUrl.length > LOGO_MAX_BASE64) {
+        _toast('El logo es muy grande aún después de codificar. Probá con uno más chico.', 'error', 6000);
+        return;
+      }
+      /* [B3-I2-b] Se persiste redimensionado (máx 240 px, JPEG 0.85):
+       * ~10-30 KB en vez de cientos. La preview de P08 sigue mostrando
+       * el logo y en el impreso ya no hay carrera contra print(). */
+      _redimensionarLogo(dataUrl, 240, function (chico) {
+        Impresora.config.logo = chico;
+        _renderLogoPreview();
+        Impresora.actualizarPreview();
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- NOTA: los logos ya guardados (grandes) siguen funcionando: la sección 1 los     -->
+<!-- espera hasta 4 s. El redimensionado aplica a partir del próximo logo que se     -->
+<!-- suba desde P08.                                                                 -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 3 de 6 — MOTOR: _generarHTMLTicket acepta opts (T1 + T2)                -->
+<!-- Zona B16 · reemplaza la función _generarHTMLTicket completa                     -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   function _generarHTMLTicket(venta, c)                        -->
+<!--                                                                                 -->
+<!-- BORRAR: desde esa línea hasta el cierre "  }" de la función (justo antes de     -->
+<!-- "  function _generarHTMLMultiplesTickets(ventas) {"). PEGAR el código nuevo.    -->
+<!--                                                                                 -->
+<!-- Sin tercer argumento el HTML generado es IDÉNTICO al actual (contrato 1).       -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+  function _generarHTMLTicket(venta, c) {
+    venta = venta || {};
+    c = c || {};
+    var tipoComp = String(c.tipo_comprobante || 'ticket');
+    var esFiscal = tipoComp.indexOf('factura') === 0 || tipoComp === 'remito';
+    var modoComercio = String(c.modo_fiscal || 'particular');
+    var modoParticular = modoComercio === 'particular' || modoComercio === 'no_fiscal';
+
+    var encabezado = '';
+    (c.orden_encabezado || _defaultsImpresora.orden_encabezado).forEach(function (elem) {
+      var cont = _contenidoElemento(elem, c, 'print', venta);
+      if (cont) encabezado += '<div style="text-align:center;">' + cont + '</div>';
+    });
+    var pie = '';
+    (c.orden_pie || _defaultsImpresora.orden_pie).forEach(function (elem) {
+      var cont = _contenidoElemento(elem, c, 'print', venta);
+      if (cont) pie += '<div style="text-align:center;">' + cont + '</div>';
+    });
+    var leyendaFiscal = modoParticular
+      ? '<div style="text-align:center;font-weight:bold;margin-bottom:10px;">DOCUMENTO NO VÁLIDO COMO FACTURA</div>'
+      : '';
+    var leyendaComprobante = esFiscal
+      ? '<div style="text-align:center;font-size:1.1em;font-weight:bold;margin-bottom:8px;">' + _nombreComprobante(tipoComp) + '</div>'
+      : '';
+
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ticket</title>' +
+      '<style>@page { margin: ' + _margenPage(c.tamano_papel) + '; }' +
+      'body { font-family: "' + _fuenteSegura(c.fuente) + '", monospace; font-size: ' +
+      (parseInt(c.tamano_letra, 10) || 12) + 'px;' +
+      (c.negritas ? ' font-weight: bold;' : '') +
+      ' width: ' + _anchoPorTamano(c.tamano_papel) + 'px; padding: ' + _paddingBody(c.tamano_papel) + '; margin: 0 auto; overflow: hidden; }' +
+      /* [B05-C5] Encabezado/pie: centrados (inline en cada elemento).
+       * Ítems: nombre a la izquierda con elipsis, importe a la derecha.
+       * Todo dentro del ancho del ticket, sin desbordes. */
+      '.tk-sep { border-top: 1px dashed #000; margin: 8px 0; }' +
+      '.tk-item { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }' +
+      '.tk-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }' +
+      '.tk-amt { flex: 0 0 auto; white-space: nowrap; text-align: right; }' +
+      '.tk-qty { text-align: right; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+      '.tk-total { font-size: 1.2em; margin-top: 4px; }' +
+      '.tk-bloque { text-align: left; font-size: 0.95em; margin: 6px 0; }' +
+      'pre { margin: 0; font-family: inherit; font-size: inherit; white-space: pre-wrap; }</style></head><body>' +
+      leyendaFiscal + leyendaComprobante + _bloqueFiscalHTML(tipoComp) + encabezado +
+      _renderProductosTicket(venta, tipoComp) + pie +
+      '</body></html>';
+  }
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+  function _generarHTMLTicket(venta, c, opts) {
+    venta = venta || {};
+    c = c || {};
+    opts = opts || {};
+    var tipoComp = String(c.tipo_comprobante || 'ticket');
+    var esFiscal = tipoComp.indexOf('factura') === 0 || tipoComp === 'remito';
+    var modoComercio = String(c.modo_fiscal || 'particular');
+    var modoParticular = modoComercio === 'particular' || modoComercio === 'no_fiscal';
+
+    var encabezado = '';
+    (c.orden_encabezado || _defaultsImpresora.orden_encabezado).forEach(function (elem) {
+      var cont = _contenidoElemento(elem, c, 'print', venta);
+      if (cont) encabezado += '<div style="text-align:center;">' + cont + '</div>';
+    });
+    var pie = '';
+    (c.orden_pie || _defaultsImpresora.orden_pie).forEach(function (elem) {
+      var cont = _contenidoElemento(elem, c, 'print', venta);
+      if (cont) pie += '<div style="text-align:center;">' + cont + '</div>';
+    });
+    /* [B3-T1/T2] opts OPCIONAL. Sin opts el output es EXACTAMENTE el de
+     * antes (ventas, ticket de prueba y cola: cero regresión):
+     *   - titulo: título centrado en negrita ("ARQUEO DE CAJA"/"PEDIDO").
+     *   - ocultarLeyendaFiscal: true en documentos que no son una venta.
+     *   - lineasCabecera: líneas de datos antes de los ítems (tk-bloque).
+     *   - lineasNota: filas texto+importe después del TOTAL (tk-item). */
+    var leyendaFiscal = (!opts.ocultarLeyendaFiscal && modoParticular)
+      ? '<div style="text-align:center;font-weight:bold;margin-bottom:10px;">DOCUMENTO NO VÁLIDO COMO FACTURA</div>'
+      : '';
+    var leyendaComprobante = esFiscal
+      ? '<div style="text-align:center;font-size:1.1em;font-weight:bold;margin-bottom:8px;">' + _nombreComprobante(tipoComp) + '</div>'
+      : '';
+    var titulo = opts.titulo
+      ? '<div style="text-align:center;font-size:1.2em;font-weight:bold;margin-bottom:8px;">' + _escapeHtml(opts.titulo) + '</div>'
+      : '';
+    var bloqueCabecera = '';
+    (opts.lineasCabecera || []).forEach(function (ln) {
+      bloqueCabecera += '<div class="tk-bloque">' + _escapeHtml(String(ln || '')) + '</div>';
+    });
+    var bloqueNota = '';
+    (opts.lineasNota || []).forEach(function (ln) {
+      ln = ln || {};
+      var imp = (ln.importe !== undefined && ln.importe !== null)
+        ? _escapeHtml(App.formatearMoneda(ln.importe))
+        : '';
+      bloqueNota += '<div class="tk-item"><span>' + _escapeHtml(String(ln.texto || '')) +
+        '</span><span>' + imp + '</span></div>';
+    });
+
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ticket</title>' +
+      '<style>@page { margin: ' + _margenPage(c.tamano_papel) + '; }' +
+      'body { font-family: "' + _fuenteSegura(c.fuente) + '", monospace; font-size: ' +
+      (parseInt(c.tamano_letra, 10) || 12) + 'px;' +
+      (c.negritas ? ' font-weight: bold;' : '') +
+      ' width: ' + _anchoPorTamano(c.tamano_papel) + 'px; padding: ' + _paddingBody(c.tamano_papel) + '; margin: 0 auto; overflow: hidden; }' +
+      /* [B05-C5] Encabezado/pie: centrados (inline en cada elemento).
+       * Ítems: nombre a la izquierda con elipsis, importe a la derecha.
+       * Todo dentro del ancho del ticket, sin desbordes. */
+      '.tk-sep { border-top: 1px dashed #000; margin: 8px 0; }' +
+      '.tk-item { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }' +
+      '.tk-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }' +
+      '.tk-amt { flex: 0 0 auto; white-space: nowrap; text-align: right; }' +
+      '.tk-qty { text-align: right; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+      '.tk-total { font-size: 1.2em; margin-top: 4px; }' +
+      '.tk-bloque { text-align: left; font-size: 0.95em; margin: 6px 0; }' +
+      'pre { margin: 0; font-family: inherit; font-size: inherit; white-space: pre-wrap; }</style></head><body>' +
+      leyendaFiscal + leyendaComprobante + titulo + _bloqueFiscalHTML(tipoComp) + bloqueCabecera + encabezado +
+      _renderProductosTicket(venta, tipoComp) + bloqueNota + pie +
+      '</body></html>';
+  }
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 4 de 6 — UN SOLO CAMINO: imprimirArqueo + imprimirPedido (T1 + T2)      -->
+<!-- Zona B16 · reemplaza Impresora._imprimirPedido y ELIMINA                        -->
+<!--            _generarHTMLPedidoLocal (el HTML duplicado del pedido)               -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   Impresora._imprimirPedido = async function (payload)         -->
+<!--                                                                                 -->
+<!-- BORRAR: desde el banner "/* ─── Reimpresión de pedidos ───" (la línea justo     -->
+<!-- encima) hasta el cierre "  }" de _generarHTMLPedidoLocal (justo antes del       -->
+<!-- comentario "/* ─── Sync en vivo de la preview ───"). PEGAR el bloque nuevo.     -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+  /* ─── Reimpresión de pedidos ─────────────────────────────── */
+  Impresora._imprimirPedido = async function (payload) {
+    if (!payload) { _toast('Nada para reimprimir', 'warning'); return; }
+
+    var html = _generarHTMLPedidoLocal(payload);
+    var ok = await _conDeteccionPopup(function () {
+      var ventana = window.open('', '_blank', 'width=850,height=700');
+      if (!ventana) throw new Error('popup bloqueado');
+      ventana.document.write(html);
+      ventana.document.close();
+      ventana.focus();
+      _imprimirVentana(ventana);
+    });
+
+    if (!ok) {
+      Impresora.agregarACola({ tipo: 'pedido', payload: payload });
+      _reportarError('E-IMP-001');
+      throw new Error('Popup bloqueado');
+    }
+  };
+
+  function _generarHTMLPedidoLocal(payload) {
+    var prov = null;
+    try {
+      if (window.Proveedores && typeof Proveedores.obtener === 'function' && payload.proveedor_id) {
+        prov = Proveedores.obtener(payload.proveedor_id);
+      }
+    } catch (e) {}
+
+    var items = (payload.items || []).map(function (it) {
+      it = it || {};
+      return '<tr><td>' + _escapeHtml(it.productoNombre || it.nombre || 'Producto') + '</td>' +
+        '<td>' + (parseInt(it.cantidad, 10) || 0) + '</td>' +
+        '<td>' + _escapeHtml(App.formatearMoneda(it.precioUnitario || 0)) + '</td>' +
+        '<td>' + _escapeHtml(App.formatearMoneda(it.subtotal || 0)) + '</td></tr>';
+    }).join('');
+
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pedido</title>' +
+      '<style>body{font-family:monospace;padding:20px;max-width:400px;margin:0 auto;}' +
+      'h2{border-bottom:2px solid #000;padding-bottom:8px;}' +
+      'table{width:100%;border-collapse:collapse;margin:15px 0;}' +
+      'th,td{padding:6px;text-align:left;border-bottom:1px solid #ddd;}' +
+      '.total{font-size:18px;font-weight:bold;text-align:right;margin-top:15px;}</style></head><body>' +
+      '<h2>PEDIDO</h2>' +
+      (prov ? '<p><strong>Proveedor:</strong> ' + _escapeHtml(prov.nombre || '') + '</p>' : '') +
+      (prov && prov.cuit ? '<p><strong>CUIT:</strong> ' + _escapeHtml(prov.cuit) + '</p>' : '') +
+      '<p><strong>Fecha:</strong> ' + _escapeHtml(App.formatearFechaHora(payload.fecha || Date.now())) + '</p>' +
+      '<table><tr><th>Producto</th><th>Cant</th><th>P.Unit</th><th>Subtotal</th></tr>' + items + '</table>' +
+      '<div class="total">TOTAL: ' + _escapeHtml(App.formatearMoneda(payload.total || 0)) + '</div>' +
+      (payload.notas ? '<p><strong>Notas:</strong> ' + _escapeHtml(payload.notas) + '</p>' : '') +
+      '</body></html>';
+  }
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+  /* ─────────────────────────────────────────────────────────── */
+  /* [B3-T1/T2] UN SOLO CAMINO DE IMPRESIÓN                      */
+  /*                                                             */
+  /* El arqueo y el pedido dejan de tener HTML propio (duplicado */
+  /* sin @page: el margen default ≈10 mm se comía el papel de    */
+  /* 58 mm y salía la alimentación en blanco). Todos arman un    */
+  /* payload y pasan por _generarHTMLTicket: @page según papel,  */
+  /* ancho de papel, tipografía del comercio, logo, encabezado   */
+  /* y pie. _generarHTMLPedidoLocal queda ELIMINADA.             */
+  /*                                                             */
+  /* APIs públicas: Impresora.imprimirArqueo(arqueo) y           */
+  /* Impresora.imprimirPedido(payload), ambas devuelven          */
+  /* true/false y NUNCA lanzan (la venta nunca queda sin poder   */
+  /* seguir por un fallo de impresión de estos documentos).      */
+  /* ─────────────────────────────────────────────────────────── */
+
+  /* [B3] Guard anticipado de B2 (usar_impresora): mientras B2 no
+   * exista el flag es undefined y nunca corta. Cuando B2 persista
+   * usar_impresora=false, arqueo y pedido no abren popup (criterio
+   * de aceptación del B3). El camino de venta lo agrega B2 en
+   * Impresora.imprimirTicket. */
+  function _impresionDesactivada() {
+    try {
+      return Impresora.config && Impresora.config.usar_impresora === false;
+    } catch (e) { return false; }
+  }
+
+  /* [B3] Apertura del popup con el ANCHO DEL PAPEL (no 850 fijo):
+   * lo que se ve es lo que va a salir. _imprimirVentana espera las
+   * imágenes (logo) antes de print(). */
+  function _abrirPopupImpresion(html, tamanoPapel) {
+    var ventana = window.open('', '_blank',
+      'width=' + _popupAncho(tamanoPapel) + ',height=700');
+    if (!ventana) return null;
+    ventana.document.write(html);
+    ventana.document.close();
+    ventana.focus();
+    _imprimirVentana(ventana);
+    return ventana;
+  }
+
+  /* [B3-T1] Clave del desglose ("b$10000" = 3 billetes de $10.000)
+   * -> denominación numérica, para ordenar mayor a menor. */
+  function _denominacionDeClave(k) {
+    return parseFloat(String(k).replace(/^[bm]\$?/, '')) || 0;
+  }
+
+  /* [B3-T1] Desglose del arqueo -> ítems del ticket: nombre legible,
+   * cantidad de billetes/monedas y subtotal por denominación. Mayor
+   * denominación primero; a igual denominación, clave alfabética.
+   * Una clave no estándar no se pierde: sale con su texto original. */
+  function _desgloseArqueoItems(desglose) {
+    var items = [];
+    Object.keys(desglose || {}).sort(function (a, b) {
+      var d = _denominacionDeClave(b) - _denominacionDeClave(a);
+      if (d !== 0) return d;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    }).forEach(function (k) {
+      var cant = parseInt(desglose[k], 10) || 0;
+      if (cant <= 0) return;
+      var tipo = String(k).charAt(0);
+      var denom = _denominacionDeClave(k);
+      var nombre;
+      if (denom > 0 && (tipo === 'b' || tipo === 'm')) {
+        nombre = (tipo === 'b' ? 'Billete ' : 'Moneda ') + denom.toLocaleString('es-AR');
+      } else {
+        nombre = String(k);
+      }
+      items.push({
+        nombre: nombre,
+        cantidad: cant,
+        precioUnitario: denom,
+        subtotal: denom * cant
+      });
+    });
+    return items;
+  }
+
+  /* [B3-T1] API nueva: el arqueo se imprime por el MISMO motor que la
+   * venta. Título ARQUEO DE CAJA, fecha/turno, desglose como ítems,
+   * TOTAL = contado y nota Contado/Esperado/Diferencia. La config se
+   * clona (obtenerConfig) y se fuerza tipo "ticket": un arqueo nunca
+   * lleva leyendas ni datos fiscales aunque el comercio emita
+   * facturas. La consume B07 (Caja.imprimirUltimoArqueo). */
+  Impresora.imprimirArqueo = function (arqueo) {
+    try {
+      if (!arqueo) { _toast('Sin arqueo para imprimir', 'warning'); return false; }
+      if (_impresionDesactivada()) return false; /* [B2] */
+      var cfg = Impresora.obtenerConfig();
+      cfg.tipo_comprobante = 'ticket';
+      var opts = {
+        titulo: 'ARQUEO DE CAJA',
+        ocultarLeyendaFiscal: true,
+        lineasCabecera: [
+          'Fecha: ' + App.formatearFechaHora(arqueo.fecha || Date.now()),
+          'Turno: ' + (arqueo.turnoId || '-')
+        ],
+        lineasNota: [
+          { texto: 'Contado',    importe: parseFloat(arqueo.total_contado) || 0 },
+          { texto: 'Esperado',   importe: parseFloat(arqueo.esperado) || 0 },
+          { texto: 'Diferencia', importe: parseFloat(arqueo.diferencia) || 0 }
+        ]
+      };
+      var venta = {
+        items: _desgloseArqueoItems(arqueo.desglose),
+        total: parseFloat(arqueo.total_contado) || 0,
+        fecha: arqueo.fecha || Date.now()
+      };
+      var html = _generarHTMLTicket(venta, cfg, opts);
+      var ventana = _abrirPopupImpresion(html, cfg.tamano_papel);
+      if (!ventana) {
+        _reportarError('E-IMP-001', { detalles: { tipo: 'arqueo' } });
+        _toast('Permitir ventanas emergentes', 'warning');
+        return false;
+      }
+      return true;
+    } catch (e) {
+      _reportarError('E-IMP-001', { detalles: { tipo: 'arqueo', mensaje: (e && e.message) ? e.message : 'desconocido' } });
+      return false;
+    }
+  };
+
+  /* [B3-T2] API nueva: pedido por el MISMO motor. Un solo camino para
+   * el alta (B15 Pedidos.imprimir) y la reimpresión de la cola
+   * (Impresora._imprimirPedido). Proveedor, CUIT y fecha van en la
+   * cabecera; cada ítem imprime subtotal y debajo "cant un. × precio",
+   * que reemplaza las columnas Cant/P.Unit del HTML viejo. */
+  Impresora.imprimirPedido = function (payload) {
+    payload = payload || {};
+    try {
+      if (_impresionDesactivada()) return false; /* [B2] */
+      var cfg = Impresora.obtenerConfig();
+      cfg.tipo_comprobante = 'ticket';
+      var prov = null;
+      try {
+        if (window.Proveedores && typeof Proveedores.obtener === 'function' && payload.proveedor_id) {
+          prov = Proveedores.obtener(payload.proveedor_id);
+        }
+      } catch (e) {}
+      var items = (payload.items || []).map(function (it) {
+        it = it || {};
+        var unit = parseFloat(it.precioUnitario) || 0;
+        var cant = parseFloat(it.cantidad) || 0;
+        return {
+          nombre: it.productoNombre || it.nombre || 'Producto',
+          cantidad: it.cantidad,
+          precioUnitario: unit,
+          subtotal: parseFloat(it.subtotal) || (cant * unit)
+        };
+      });
+      var cab = [];
+      if (prov && prov.nombre) cab.push('Proveedor: ' + prov.nombre);
+      if (prov && prov.cuit) cab.push('CUIT: ' + prov.cuit);
+      cab.push('Fecha: ' + App.formatearFechaHora(payload.fecha || Date.now()));
+      var notas = [];
+      if (payload.notas) notas.push({ texto: 'Notas: ' + payload.notas });
+      var opts = {
+        titulo: 'PEDIDO',
+        ocultarLeyendaFiscal: true,
+        lineasCabecera: cab,
+        lineasNota: notas
+      };
+      var venta = {
+        items: items,
+        total: parseFloat(payload.total) || 0,
+        fecha: payload.fecha || Date.now()
+      };
+      var html = _generarHTMLTicket(venta, cfg, opts);
+      var ventana = _abrirPopupImpresion(html, cfg.tamano_papel);
+      if (!ventana) {
+        _reportarError('E-IMP-001', { detalles: { tipo: 'pedido' } });
+        return false;
+      }
+      return true;
+    } catch (e) {
+      _reportarError('E-IMP-001', { detalles: { tipo: 'pedido', mensaje: (e && e.message) ? e.message : 'desconocido' } });
+      return false;
+    }
+  };
+
+  /* [B3] Reimpresión desde la cola (reimprimirItem la sigue llamando
+   * con la misma firma): ahora delega en el motor único. Si el popup
+   * se bloquea, el ítem vuelve a la cola y el caller marca el error,
+   * igual que antes. */
+  Impresora._imprimirPedido = async function (payload) {
+    if (!payload) { _toast('Nada para reimprimir', 'warning'); return; }
+    var ok = await Impresora.imprimirPedido(payload);
+    if (!ok) {
+      Impresora.agregarACola({ tipo: 'pedido', payload: payload });
+      throw new Error('Popup bloqueado');
+    }
+  };
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 5 de 6 — CAJA (B07): imprimirUltimoArqueo llama al motor (T1)           -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   imprimirUltimoArqueo: function ()                            -->
+<!--                                                                                 -->
+<!-- BORRAR: desde esa línea hasta la línea "    }," de cierre (justo antes del      -->
+<!-- banner "/* CIERRE" con "abrirModalCierre"). PEGAR el código nuevo. El binding   -->
+<!-- del botón (btnImpArq) no cambia: la firma es la misma.                          -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+    imprimirUltimoArqueo: function () {
+      if (!this.ultimoArqueo) {
+        toast('Sin arqueo guardado', 'warning');
+        return;
+      }
+      var a = this.ultimoArqueo;
+      var lineas = '===== ARQUEO DE CAJA =====\n';
+      lineas += 'Fecha: ' + formatFechaHora(a.fecha) + '\n';
+      lineas += 'Turno: ' + (a.turnoId || '-') + '\n';
+      lineas += '---------------------------\n';
+      Object.keys(a.desglose || {}).forEach(function (k) {
+        lineas += k + ': ' + a.desglose[k] + '\n';
+      });
+      lineas += '---------------------------\n';
+      lineas += 'Contado: '    + fmt(a.total_contado) + '\n';
+      lineas += 'Esperado: '   + fmt(a.esperado)      + '\n';
+      lineas += 'Diferencia: ' + fmt(a.diferencia)    + '\n';
+
+      try {
+        var w = window.open('', '_blank');
+        if (w) {
+          w.document.write(
+            '<pre style="font-family:monospace;font-size:12px;padding:15px;">' +
+            escPre(lineas) +
+            '</pre>'
+          );
+          w.document.close();
+          setTimeout(function () { try { w.print(); } catch (e) {} }, 300);
+        }
+      } catch (e) { console.warn('[Caja] Error al imprimir arqueo:', e); }
+    },
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+    imprimirUltimoArqueo: function () {
+      if (!this.ultimoArqueo) {
+        toast('Sin arqueo guardado', 'warning');
+        return;
+      }
+      /* [B3-T1] Ahora imprime por el motor único de B16
+       * (Impresora.imprimirArqueo): @page según papel (58 -> 1mm 2mm),
+       * ancho del papel, logo y encabezado/pie del comercio. El popup
+       * "<pre>" sin @page de antes era la causa del espacio en blanco
+       * sobre papel 58mm (margen default ≈10 mm). */
+      if (!(window.Impresora && typeof Impresora.imprimirArqueo === 'function')) {
+        toast('El motor de impresión no está disponible', 'error');
+        return;
+      }
+      Impresora.imprimirArqueo(this.ultimoArqueo);
+    },
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- NOTA: las funciones B07 escPre y formatFechaHora siguen usándose en otros       -->
+<!-- lugares de Caja; no borrarlas. Solo se elimina ESTE cuerpo.                     -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- SECCIÓN 6 de 6 — PEDIDOS (B15): Pedidos.imprimir wrapper del motor (T2)         -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!-- BUSCAR (Ctrl+F):   Pedidos.imprimir = async function (id)                       -->
+<!--                                                                                 -->
+<!-- BORRAR: desde esa línea hasta el cierre "    };" (justo antes de                -->
+<!-- "    Pedidos.enviarWhatsApp = async function (id) {"). PEGAR el código nuevo.   -->
+<!-- El binding del botón (data-imprimir) no cambia.                                 -->
+<!--                                                                                 -->
+<!-- === CODIGO VIEJO — VERIFICAR Y BORRAR (desde la línea siguiente) ===            -->
+    Pedidos.imprimir = async function (id) {
+      await _refrescarPedidos();
+      var p = _pedidos.find(function (x) { return x.id === id; });
+      if (!p) { _toast('El pedido ya no existe', 'warning'); return; }
+      var prov = Proveedores.obtener(p.proveedor_id);
+      var ventana = window.open('', '_blank');
+      if (!ventana) { _toast('Permitir ventanas emergentes', 'warning'); return; }
+      ventana.document.write(
+        '<html><head><title>Pedido ' + _escapeHtml(p.id) + '</title>' +
+        '<style>body{font-family:monospace;padding:20px;max-width:400px;margin:0 auto;}' +
+        'h2{border-bottom:2px solid #000;padding-bottom:8px;}' +
+        'table{width:100%;border-collapse:collapse;margin:15px 0;}' +
+        'th,td{padding:6px;text-align:left;border-bottom:1px solid #ddd;}' +
+        '.total{font-size:18px;font-weight:bold;text-align:right;margin-top:15px;}' +
+        '</style></head><body>' +
+        '<h2>PEDIDO</h2>' +
+        '<p><strong>Proveedor:</strong> ' + _escapeHtml(prov ? prov.nombre : 'N/A') + '</p>' +
+        '<p><strong>CUIT:</strong> ' + _escapeHtml(prov ? prov.cuit : 'N/A') + '</p>' +
+        '<p><strong>Fecha:</strong> ' + _escapeHtml(App.formatearFechaHora(p.fecha)) + '</p>' +
+        '<table><tr><th>Producto</th><th>Cant</th><th>P.Unit</th><th>Subtotal</th></tr>' +
+        (p.items || []).map(function (it) {
+          return '<tr><td>' + _escapeHtml(it.productoNombre) + '</td><td>' + it.cantidad + '</td><td>' + _escapeHtml(App.formatearMoneda(it.precioUnitario)) + '</td><td>' + _escapeHtml(App.formatearMoneda(it.subtotal)) + '</td></tr>';
+        }).join('') +
+        '</table>' +
+        '<div class="total">TOTAL: ' + _escapeHtml(App.formatearMoneda(p.total)) + '</div>' +
+        (p.notas ? '<p><strong>Notas:</strong> ' + _escapeHtml(p.notas) + '</p>' : '') +
+        '<script>window.onload=function(){window.print();}<\/script>' +
+        '</body></html>'
+      );
+      ventana.document.close();
+    };
+<!-- === FIN CODIGO VIEJO (hasta la línea anterior) ===                              -->
+<!--                                                                                 -->
+<!-- === CODIGO NUEVO — COPIAR TODO ENTRE ESTAS DOS LÍNEAS ===                       -->
+    Pedidos.imprimir = async function (id) {
+      await _refrescarPedidos();
+      var p = _pedidos.find(function (x) { return x.id === id; });
+      if (!p) { _toast('El pedido ya no existe', 'warning'); return; }
+      /* [B3-T2] Wrapper delgado del motor único de B16: el HTML propio
+       * de este método (padding:20px / max-width:400px, SIN @page ->
+       * espacio en blanco en 58mm) quedó reemplazado por
+       * Impresora.imprimirPedido, que imprime igual al alta que la
+       * reimpresión desde la cola. */
+      if (!(window.Impresora && typeof Impresora.imprimirPedido === 'function')) {
+        _toast('El motor de impresión no está disponible', 'error');
+        return;
+      }
+      var ok = await Impresora.imprimirPedido(p);
+      if (!ok) _toast('Permitir ventanas emergentes', 'warning');
+    };
+<!-- === FIN CODIGO NUEVO ===                                                        -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- DESPUÉS DE APLICAR — PRUEBAS SUGERIDAS (en orden)                               -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   1. Guardá el HTML y abrí la app. F12 -> Consola: no debe haber errores de     -->
+<!--      sintaxis (si algo quedó mal pegado, aparece acá de inmediato).             -->
+<!--   2. P08 -> Ticket de prueba: imprime igual que siempre (regresión cero).       -->
+<!--   3. P08 -> Subir logo (uno con transparencia si podés): la preview lo          -->
+<!--      muestra y pesa poco; Ticket de prueba con el logo: sale impreso.           -->
+<!--   4. Venta en el POS con y sin logo: guarda, descuenta e imprime igual.         -->
+<!--   5. Caja -> Hacer arqueo -> Imprimir arqueo: sin alimentación en blanco        -->
+<!--      con papel 58; muestra ARQUEO DE CAJA, fecha, turno, billetes/monedas,      -->
+<!--      TOTAL (contado) y la nota Contado/Esperado/Diferencia.                     -->
+<!--   6. Stock -> Pedidos -> crear pedido -> imprimir: sin espacio en blanco,       -->
+<!--      con proveedor/CUIT/fecha e ítems.                                          -->
+<!--   7. P08 -> Cola: reimprimir un pedido y una venta guardada: ambos salen.       -->
+<!--   8. Chequeá el checklist de aceptación de arriba y marcá cada ítem.            -->
+<!--                                                                                 -->
+<!-- =============================================================================== -->
+<!-- MENSAJE DE TRASPASO (para el próximo chat)                                      -->
+<!-- =============================================================================== -->
+<!--                                                                                 -->
+<!--   BLOQUE 3 (IMPRESORA-PRINT, Plan v2) APLICADO COMPLETO en el build local:      -->
+<!--   I2-a _esperarImgs (cap 4 s, fallback 4500 ms), I2-b logo redimensionado a     -->
+<!--   240 px JPEG al subirse, T1/T2 arqueo y pedido (×2) unificados por             -->
+<!--   _generarHTMLTicket vía Impresora.imprimirArqueo/imprimirPedido; eliminados    -->
+<!--   el <pre> del arqueo, el HTML de Pedidos.imprimir y _generarHTMLPedidoLocal.   -->
+<!--   Guard de B2 (usar_impresora===false) ya montado en arqueo/pedido: cuando se   -->
+<!--   haga el Bloque 2 solo falta el guard en Impresora.imprimirTicket (~L40053).   -->
+<!--   Sin regresión esperada en ventas/prueba/cola: _generarHTMLTicket sin opts     -->
+<!--   produce el mismo HTML de antes. Pendiente: QA del Bloque 9 + versionado.      -->
+<!-- =============================================================================== -->
+<!-- FIN DEL ARCHIVO — BLOQUE 03 COMPLETO v2.0                                       -->
+<!-- =============================================================================== -->
 
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 04 v9 — CSS FRAMEWORK DE VISTAS + HTML DE AUTH Y LEGALES         -->
+<!-- BLOQUE 04 v10 — CSS FRAMEWORK DE VISTAS + HTML DE AUTH Y LEGALES        -->
+<!--                                                                         -->
+<!-- CHANGELOG v9 → v10 (auditoría de consolidación — SOLO B04):             -->
+<!--                                                                         -->
+<!-- 📝 10-v10-A — Documental: v10 parte de la copia embebida del             -->
+<!--    build vigente (L4346-6053 al extraer). El aislado v9 y el            -->
+<!--    build son idénticos byte a byte en CSS/JS/HTML de ejecución;         -->
+<!--    solo diferían 3 líneas de comentario (v1.0.82 → v1.0.83),            -->
+<!--    ya sincronizadas en esta base. Nada más que sincronizar.             -->
+<!--                                                                         -->
+<!-- 📝 10-v10-B — Documental: H-02 (.modal-content blanco sin                -->
+<!--    oscurecer en dark) queda RESUELTO en el build vigente:               -->
+<!--    body.dark-mode .modal-content está incluido en el grupo dark         -->
+<!--    del bloque final (~L48780, con tokens del tema). Las 2 notas         -->
+<!--    pendientes que lo citan quedan anotadas in situ. B17/BFINAL          -->
+<!--    no requiere acción adicional.                                        -->
+<!--                                                                         -->
+<!-- 📝 10-v10-C — Documental: TODAS las citas de líneas del banner           -->
+<!--    (toolbar ~18170, pestañas ~17735, #p04-tabs claro ~5226,             -->
+<!--    FIX-12-J ~23680, residual L3145) son históricas de builds            -->
+<!--    anteriores (v1.0.64 / v1.0.82). Re-verificado por símbolo:           -->
+<!--    nav .p04-tabs de Stock ~L19620; onclick p04CambiarTab en             -->
+<!--    L19627/19637/19647/19657; secciones tab-p04-* L19666/19819/          -->
+<!--    19890/19952; #header-global ~L8040; .password-requirements           -->
+<!--    ~L2261; .licencia-card ~L2324. Regla: buscar por símbolo,            -->
+<!--    nunca por línea.                                                     -->
+<!--                                                                         -->
+<!-- 📝 10-v10-D — Documental: la zona intocable «B04 v9                      -->
+<!--    (~L3061-4713)» del Plan de Acción v2 (15/12/2026) pasa a             -->
+<!--    «B04 v10 ~L4346-6053» (coords del build de 50.044 líneas).           -->
+<!--                                                                         -->
+<!-- 🟠 10-v10-E — Corrección del comentario FIN: decía «El siguiente         -->
+<!--    bloque es BLOQUE 05 v9 (09-v9-D)» y quedó viejo al subir B05         -->
+<!--    a v10 (Plan de Acción v4, 11/12/2026, Fase 3). Ahora dice            -->
+<!--    BLOQUE 05 v10. Solo comentario, sin efecto runtime.                  -->
+<!--                                                                         -->
+<!-- 🟠 10-v10-F — UX textual: el subtítulo de #vista-forgot decía            -->
+<!--    «Te enviamos un enlace para restablecer tu contraseña» ANTES         -->
+<!--    de enviar el formulario (describía un envío inexistente; el          -->
+<!--    real post-envío lo escribe B12 en #auth-forgot-success).             -->
+<!--    Ahora: «Ingresá tu email y te enviaremos un enlace para              -->
+<!--    restablecer la contraseña». Solo cambia el texto del nodo            -->
+<!--    <p class="auth-subtitle">: B12 no consume ese nodo (bindea           -->
+<!--    #form-forgot, #forgot-email, #btn-forgot, #auth-forgot-error,        -->
+<!--    #auth-forgot-success y #link-back-to-login-forgot).                  -->
+<!--                                                                         -->
+<!-- ✅ v10 NO toca CSS ni JS ejecutable: el framework completo,              -->
+<!--    .auth-banner-warning + variante dark, p04CambiarTab (firma y         -->
+<!--    comportamiento 04-v4-G/H y 05-v5-A/B intactos), el                   -->
+<!--    MutationObserver y body.en-auth-view quedan idénticos a v9.          -->
+<!--    Contratos re-verificados en el build vigente: B08 consume            -->
+<!--    window.p04CambiarTab vía 4 onclick inline; B12 binea                 -->
+<!--    #link-verify-to-login por id (preferente + fallback); B10            -->
+<!--    busca '#vista-' + v (las 5 vistas existen); H-02 resuelto            -->
+<!--    por BFINAL. Único cambio de HTML: el texto de 10-v10-F.              -->
 <!--                                                                         -->
 <!-- CHANGELOG v8 → v9 (Plan de Acción v4 · Fase 4, paso 4.6 — SOLO B04):    -->
 <!--                                                                         -->
@@ -3246,6 +4452,9 @@
 <!--    · Paso 4.6 (huérfano): CERRADO acá (09-v9-A).                        -->
 <!--    · H-02 (.modal-content blanco sin oscurecer): sigue pendiente,       -->
 <!--      corresponde a B17/BFINAL, no a B04.                                -->
+<!--       [10-v10-B] ✔ RESUELTO en el build vigente: body.dark-mode         -->
+<!--         .modal-content está en el grupo dark de BFINAL                  -->
+<!--         (~L48780). Nota conservada como histórico.                      -->
 <!--                                                                         -->
 <!-- CHANGELOG v6 → v7 (handoff B12 + auditoría contra el monolítico         -->
 <!-- vigente — SOLO tareas de este bloque):                                  -->
@@ -3325,6 +4534,9 @@
 <!--        blanco si B17/BFINAL no sobreescribe esa regla. Verificar       -->
 <!--        en el monolítico completo antes de tocar nada: si falta,        -->
 <!--        corresponde a B17/BFINAL, no a B04.                              -->
+<!--        [10-v10-B] ✔ RESUELTO después de v8: body.dark-mode              -->
+<!--          .modal-content vive en el grupo dark de BFINAL                 -->
+<!--          (~L48780). Sin acción pendiente de B17/BFINAL.                 -->
 <!--      · Snapshot canónico: 43.909 (header de B00) vs 44.110 (07-v7-B    -->
 <!--        cita como vigente). Confirmar cuál es el archivo base antes     -->
 <!--        de aplicar v8.                                                   -->
@@ -4596,7 +5808,7 @@
     <div class="auth-header">
       <div class="auth-logo" aria-hidden="true">🔑</div>
       <h1 class="auth-title">Recuperar Contraseña</h1>
-      <p class="auth-subtitle">Te enviamos un enlace para restablecer tu contraseña</p>
+      <p class="auth-subtitle">Ingresá tu email y te enviaremos un enlace para restablecer la contraseña</p>
     </div>
 
     <form id="form-forgot" class="auth-form" novalidate>
@@ -4892,19 +6104,78 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- FIN BLOQUE 04 v9                                                   -->
+<!-- FIN BLOQUE 04 v10                                                  -->
 <!--                                                                    -->
-<!-- El siguiente bloque es BLOQUE 05 v9 (09-v9-D). Comienza            -->
+<!-- El siguiente bloque es BLOQUE 05 v10 (10-v10-E). Comienza          -->
 <!-- su <style id="bloque-05-css">, sin abrir un segundo <body>.       -->
 <!-- El único <body> del documento es el que está arriba, con la       -->
 <!-- clase inicial "en-auth-view" (04-v4-D).                            -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
-<!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 05 v10 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
+<!-- BLOQUE 05 v11 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
 <!-- CANÓNICAS (PROVEEDORES / IMPRESORA / IMPUESTOS / CUENTA)    -->
 <!-- + MODALES + SCRIPT DE CABECERA                              -->
 <!--                                                            -->
+<!-- CHANGELOG v11 (16/12/2026 — correcciones del análisis del   -->
+<!-- bloque, sin cambios de diseño ni de contratos de IDs):      -->
+<!--                                                             -->
+<!-- 🔴 FIX-05-G (CRÍTICO — H1, CREAR CAJERO) — _escribirDoc       -->
+<!--    escribía licencia_activa: false ([FIX-CAJERO-PENDIENTE])  -->
+<!--    pero el Caso B-1 de firestore.rules v1.12 EXIGE           -->
+<!--    licencia_activa == true (con pagador_uid == uid(),        -->
+<!--    dispositivos == [] y timestamps == request.time): el      -->
+<!--    set() daba permission-denied SIEMPRE → toast «La cuenta   -->
+<!--    de acceso se creó, pero Firestore denegó el perfil» y     -->
+<!--    cuenta Auth huérfana. Vuelve a true (el Caso B del plan,  -->
+<!--    como documenta el comentario de creación del bloque), vía -->
+<!--    la constante _CAJEROS_NACEN_ACTIVOS: si algún día se      -->
+<!--    publica una v1.13 que acepte false (flujo E-LIC-001       -->
+<!--    «pendiente de activación por token»), se cambia SOLO ese  -->
+<!--    valor a false — el panel ya sabe pintar ese estado        -->
+<!--    («Sin licencia», renderCajeros).                          -->
+<!--                                                             -->
+<!-- 🔴 FIX-05-H (ALTO — H2, QUERY POR EMAIL) — la rama            -->
+<!--    email-already-in-use consultaba                           -->
+<!--    usuarios.where('email') SIN filtro de comercio: las       -->
+<!--    reglas v1.12 la deniegan para admins por comercio         -->
+<!--    (riesgo residual documentado, caso 10) → «No se pudo      -->
+<!--    verificar el email existente». Ahora                      -->
+<!--    .where('comercioId','==',cid) + .where('email','==',...): -->
+<!--    dos igualdades, sin índice compuesto; el some() conserva  -->
+<!--    su doble chequeo comercioId + rol.                        -->
+<!--                                                             -->
+<!-- 🟠 FIX-05-I (MEDIA — H3, PERFIL SINCRONIZADO) — guardarPerfil -->
+<!--    gana el binding de #p10-btn-guardar-perfil (B16 cede por  -->
+<!--    b05Bound, FIX-16-05) pero solo escribía cajero_info_v1    -->
+<!--    local: la sync del perfil a Firestore quedó MUERTA en     -->
+<!--    v10 (el handler cedido de B16 era el que la hacía, con    -->
+<!--    los 3 campos del Camino A de FIX-R33). Ahora B05 la       -->
+<!--    ejecuta: update({nombre_display, caja,                    -->
+<!--    fecha_actualizacion_perfil}) solo si hay uid, con         -->
+<!--    try/catch y degradación elegante si está offline o        -->
+<!--    denegado.                                                 -->
+<!--                                                             -->
+<!-- 🟠 FIX-05-J (MEDIA — H4, BACKUP NAMESPACED) — BACKUP_KEYS no   -->
+<!--    cubría las claves por usuario de B07                      -->
+<!--    (turno_activo_v1_<uid>, p05_ultimo_arqueo_v1_<uid>).      -->
+<!--    Nuevo BACKUP_PREFIXES: el export escanea localStorage por -->
+<!--    prefijo (incluye ticket_config_v1::<cid> que ya cubría    -->
+<!--    FIX-05-B); el import sigue restaurando por Object.keys    -->
+<!--    del payload, así que los backups anteriores siguen        -->
+<!--    siendo válidos (tipo y shape del JSON sin cambios).       -->
+<!--                                                             -->
+<!-- 🟡 FIX-05-K (BAJA — H8, POLLERS VISIBLES) — los pollers 3s/15s -->
+<!--    corrían igual con la pestaña en background. Ahora el tick -->
+<!--    se salta si document.hidden y visibilitychange dispara    -->
+<!--    refrescarHeader() al volver (frecuencias y destroy()      -->
+<!--    intactos; referencia nueva _visHandlerRef limpiada en     -->
+<!--    destroy).                                                 -->
+<!--                                                             -->
+<!-- 🟡 FIX-05-L (BAJA — H8b, LOGS) — renderLogs cortaba en 100     -->
+<!--    en silencio. Ahora avisa «…y N más» cuando hay logs       -->
+<!--    fuera del tope (solo UI; sin cambios en B10 ni en los     -->
+<!--    reportes de 25/200).                                      -->
+<!--                                                             -->
 <!-- CHANGELOG v10 (Plan de Acción v4, 11/12/2026 — Fase 3,      -->
 <!-- pasos 3.1/3.2 «Mi Cuenta: contadores reales»):              -->
 <!--                                                            -->
@@ -8611,6 +9882,14 @@
    * cuentas de cajero (plan Bloque 3, punto 2). */
   var APP_SECUNDARIA = 'creador-cajeros';
 
+  /* [FIX-05-G] Estado de licencia del doc de cajero al crearlo.
+   * true = compatible con firestore.rules v1.12 (el Caso B-1 exige
+   * licencia_activa == true): el cajero nace activo, como en el
+   * Caso B del plan. Si algún día se publica una v1.13 que acepte
+   * false (cajero «pendiente» activable por token, flujo
+   * E-LIC-001), cambiar SOLO este valor a false. */
+  var _CAJEROS_NACEN_ACTIVOS = true;
+
   function _getRolLocal () {
     try { return localStorage.getItem('rol_actual_v1') || ''; }
     catch (e) { return ''; }
@@ -8780,6 +10059,7 @@
     _storageBound: false,
     _pollersBound: false,          /* [FIX-15-I] */
     _pollersIds: [],               /* [FIX-15-I] referencias para destroy() */
+    _visHandlerRef: null,          /* [FIX-05-K] visibilitychange para destroy() */
     _storageHandlerRef: null,      /* [FIX-15-L] referencia para destroy() */
     _navPanelHandlerRef: null,     /* [FIX-15-N] delegación [data-panel] */
     _navNavegarHandlerRef: null,   /* [FIX-15-T] delegación [data-navegar] */
@@ -9336,6 +10616,10 @@
     /* listener [FIX-15-K] eran código muerto. Al guardar, el  */
     /* header se actualiza al instante (misma pestaña: llamada */
     /* directa; otras pestañas: listener storage ya cubierto). */
+    /* [FIX-05-I] Además sincroniza el perfil a Firestore        */
+    /* (Camino A — allowlist FIX-R33). La sync que B16 cedió     */
+    /* con el binding (Cuenta.guardarPerfil) quedó muerta en    */
+    /* v10: el handler ganador solo escribía local.             */
     /* ─────────────────────────────────────────────────────── */
     cargarPerfil: function () {
       var user = _getUserLocal();
@@ -9366,7 +10650,7 @@
       }
     },
 
-    guardarPerfil: function () {
+    guardarPerfil: async function () {
       var user = _getUserLocal();
       var nombre = ($('p10-nombre-cajero') || {}).value || '';
       var caja = ($('p10-caja-asignada') || {}).value || '';
@@ -9385,7 +10669,26 @@
         return;
       }
       this.sincronizarUsuario();
-      _toast('Perfil guardado', 'success');
+
+      /* [FIX-05-I] Sync del perfil a Firestore: los 3 campos del
+       * Camino A (allowlist FIX-R33 de las reglas), con los mismos
+       * guards que B16: solo si hay uid; un fallo (offline o
+       * denegado) degrada a guardado local sin romper el flujo. */
+      if (user.uid && window.App && typeof App.getDb === 'function') {
+        try {
+          await App.getDb().collection('usuarios').doc(user.uid).update({
+            nombre_display: info.nombre,
+            caja: info.caja || '',
+            fecha_actualizacion_perfil: Date.now()
+          });
+          _toast('Perfil guardado y sincronizado', 'success');
+        } catch (eSync) {
+          console.warn('[B05] guardarPerfil — sync Firestore:', eSync);
+          _toast('Perfil guardado localmente. Se sincronizará cuando haya conexión.', 'info', 4500);
+        }
+      } else {
+        _toast('Perfil guardado', 'success');
+      }
     },
 
     /* ─────────────────────────────────────────────────────── */
@@ -9597,11 +10900,13 @@
           negocio: user.negocio || '',
           comercioId: cid,
           rol: 'cajero',
-          /* [FIX-CAJERO-PENDIENTE] El cajero nace PENDIENTE de activación:
-           * el panel lo muestra sin activar y el acceso se habilita
-           * cuando activa su device con el token que el admin genera
-           * con su Device ID (flujo E-LIC-001 → Activar Licencia). */
-          licencia_activa: false,
+          /* [FIX-05-G] Caso B-1 de firestore.rules v1.12 EXIGE
+           * licencia_activa == true (además de pagador_uid == uid(),
+           * dispositivos == [] y timestamps == request.time). La v10
+           * escribía false con [FIX-CAJERO-PENDIENTE] y el set() daba
+           * permission-denied SIEMPRE. La constante vive arriba,
+           * junto a APP_SECUNDARIA, para el futuro flujo E-LIC-001. */
+          licencia_activa: _CAJEROS_NACEN_ACTIVOS,
           licencia_tipo: 'cajero',
           pagador_uid: user.uid,
           dispositivos: [],
@@ -9627,7 +10932,12 @@
            * contraseña no se modifica. Verificamos si tiene perfil de
            * este comercio; si lo tiene, lo tratamos como éxito. */
           try {
+            /* [FIX-05-H] La query solo por email es denegada para
+             * admins por comercio (reglas v1.12, riesgo residual
+             * caso 10). Con comercioId + email (dos igualdades) no
+             * exige índice compuesto y pasa el read del Caso 10. */
             var q = await App.getDb().collection('usuarios')
+              .where('comercioId', '==', cid)
               .where('email', '==', email).limit(2).get();
             var docMismoComercio = q.docs.some(function (d) {
               var v = d.data() || {};
@@ -9935,7 +11245,10 @@
         resuelto: 'background:rgba(34,197,94,.15);color:#2a9d4a;'
       };
 
-      var html = logs.slice(0, 100).map(function (l) {
+      /* [FIX-05-L] Tope 100 conservado; aviso explícito si hay más. */
+      var visibles = logs.slice(0, 100);
+      var ocultos = logs.length - visibles.length;
+      var html = visibles.map(function (l) {
         var estado = l.estado || 'nuevo';
         var chip = CHIPS[estado] || CHIPS.nuevo;
         return '<div style="border:1px solid var(--m2-border,#e0e0e0);border-radius:8px;' +
@@ -9954,6 +11267,13 @@
           'border-radius:6px;padding:4px 8px;cursor:pointer;font-size:14px;">📤</button>' +
           '</div>';
       }).join('');
+
+      /* [FIX-05-L] Aviso de recorte (antes cortaba en silencio). */
+      if (ocultos > 0) {
+        html += '<p style="text-align:center;font-size:12px;' +
+          'color:var(--m2-text-mid,#4a5160);margin:8px 0 0;">…y ' +
+          ocultos + ' más. Usá los filtros o el reporte completo.</p>';
+      }
 
       cont.innerHTML = html;
 
@@ -10155,6 +11475,15 @@
       'catalogo_url_v1', 'cajero_info_v1', 'p05_ultimo_arqueo_v1',
       'ticket_config_v1'],
 
+    /* [FIX-05-J] Claves con sufijo dinámico que BACKUP_KEYS no puede
+     * listar: por usuario de B07 (turno_activo_v1_<uid>,
+     * p05_ultimo_arqueo_v1_<uid>) y por comercio
+     * (ticket_config_v1::<cid>). El export escanea localStorage por
+     * estos prefijos; el import restaura por Object.keys del payload,
+     * así que los backups previos siguen siendo válidos. */
+    BACKUP_PREFIXES: ['turno_activo_v1_', 'p05_ultimo_arqueo_v1_',
+      'ticket_config_v1::'],
+
     exportarBackup: function () {
       var datos = {};
       var n = 0;
@@ -10164,13 +11493,20 @@
           if (v != null) { datos[k] = v; n++; }
         } catch (e) {}
       });
-      /* [FIX-05-B] Variantes namespaced ticket_config_v1::<cid>. */
+      /* [FIX-05-B + FIX-05-J] Variantes namespaced por prefijo:
+       * ticket_config_v1::<cid> y las por usuario de B07
+       * turno_activo_v1_<uid> / p05_ultimo_arqueo_v1_<uid>. */
+      var _prefijos = this.BACKUP_PREFIXES || ['ticket_config_v1::'];
       try {
         for (var i = 0; i < localStorage.length; i++) {
           var k2 = localStorage.key(i);
-          if (k2 && k2.indexOf('ticket_config_v1::') === 0 && datos[k2] == null) {
-            datos[k2] = localStorage.getItem(k2);
-            n++;
+          if (!k2 || datos[k2] != null) continue;
+          for (var p = 0; p < _prefijos.length; p++) {
+            if (k2.indexOf(_prefijos[p]) === 0) {
+              datos[k2] = localStorage.getItem(k2);
+              n++;
+              break;
+            }
           }
         }
       } catch (e) {}
@@ -10766,19 +12102,30 @@
 
       var self = this;
 
-      /* Cada 3 s: estado de caja + badge de cola. */
+      /* [FIX-05-K] Con la pestaña en background los ticks solo
+       * gastan CPU/batería: se saltan (document.hidden) y al volver
+       * visibilitychange hace un refresh inmediato. Frecuencias,
+       * contenido de cada tick y destroy() intactos. */
       var idCaja = setInterval(function () {
+        if (document.hidden) return;
         self.sincronizarEstadoCaja();
         self.sincronizarBadgeCola();
       }, 3000);
       this._pollersIds.push(idCaja);
 
-      /* Cada 15 s: usuario y comercio. */
       var idUsuario = setInterval(function () {
+        if (document.hidden) return;
         self.sincronizarUsuario();
         self.cargarNombreComercio();
       }, 15000);
       this._pollersIds.push(idUsuario);
+
+      if (!this._visHandlerRef) {
+        this._visHandlerRef = function () {
+          if (!document.hidden) self.refrescarHeader();
+        };
+        try { document.addEventListener('visibilitychange', this._visHandlerRef); } catch (e) {}
+      }
     },
 
     /* ─────────────────────────────────────────────────────── */
@@ -10795,6 +12142,12 @@
       }
       this._pollersIds = [];
       this._pollersBound = false;
+
+      /* [FIX-05-K] visibilitychange. */
+      if (this._visHandlerRef) {
+        try { document.removeEventListener('visibilitychange', this._visHandlerRef); } catch (e) {}
+        this._visHandlerRef = null;
+      }
 
       /* Storage listener */
       if (this._storageHandlerRef) {
@@ -10871,7 +12224,7 @@
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 06 v7.3 — HTML + CSS + JS DEL POS (P03)                      -->
+<!-- BLOQUE 06 v7.4 — HTML + CSS + JS DEL POS (P03)                      -->
 <!--                                                                    -->
 <!-- CHANGELOG RESPECTO A v6:                                            -->
 <!--                                                                    -->
@@ -10920,6 +12273,54 @@
 <!--    B13 aún no cargó.                                                -->
 <!--                                                                    -->
 <!--                                                                    -->
+<!-- CHANGELOG v7.4 (16/12/2026 · Consolidación del bloque aislado):     -->
+<!--                                                                     -->
+<!-- 🟢 v7.4-A — CONSOLIDACIÓN: re-extracción BYTE A BYTE del build       -->
+<!--    vigente (1.0.83 local) para reemplazar a bloque06_v7.3.txt,      -->
+<!--    que quedó DESACTUALIZADO. Incorpora lo que ya vivía en el        -->
+<!--    monolito y faltaba en el txt viejo:                              -->
+<!--    · [FIX-POS-SOLO-BUSQUEDA] en el HTML: la grilla «Productos       -->
+<!--      Disponibles» se eliminó; las sugerencias salen del buscador    -->
+<!--      en el desplegable #p03-busqueda-sugerencias (hidden) y el      -->
+<!--      ticket ocupa todo el ancho.                                    -->
+<!--    · Handoff F4.1 del Plan v3 (precio_por_kilo) actualizado a       -->
+<!--      «HECHO en p04GuardarProducto».                                 -->
+<!--    Sin cambios funcionales nuevos: pegar este archivo sobre el      -->
+<!--    build vigente es un no-op salvo banner y marcador de script.     -->
+<!--                                                                     -->
+<!-- 🟠 v7.4-B — DEPENDENCIAS EXTERNAS al bloque (viven en otras          -->
+<!--    zonas del monolito, NO vienen pegadas en este archivo y NO       -->
+<!--    hay que borrarlas al reemplazar:                                 -->
+<!--    · bloque-03-css (B03 v2.0): CSS de la lista y del desplegable    -->
+<!--      (.p03-busqueda-sugerencias, #p03-lista-productos,              -->
+<!--      .p03-producto-item). Este bloque no las duplica.               -->
+<!--    · B13: JS que muestra/oculta el desplegable y TODA la lógica     -->
+<!--      del POS (contrato: 41 IDs + 4 modales + data-* de binding).    -->
+<!--    · B05: body:not(.dark-mode) .p03-header (modo claro).            -->
+<!--    · B16: B06_PAPEL_KEY 'p03_papel_impresion_v1' — la               -->
+<!--      preferencia de papel se comparte entre B06 y B16.              -->
+<!--    · FIX-FINAL: dark-mode de .p03-ticket, .p03-ticket-preview,      -->
+<!--      .p03-lista-productos-vacia y .p03-ticket-vacio.                -->
+<!--                                                                     -->
+<!-- ⚠️ v7.4-C — REQUISITO DE PEGADO: el build destino debe tener        -->
+<!--    [FIX-POS-SOLO-BUSQUEDA] integrado (JS en B13 + CSS en            -->
+<!--    bloque-03-css). Sobre un build anterior, pegar SOLO este         -->
+<!--    bloque deja el POS sin lista de productos (la grilla vieja       -->
+<!--    ya no existe y el desplegable no se abre): sincronizar           -->
+<!--    también B03/B13 antes de pegar.                                  -->
+<!--                                                                     -->
+<!-- 🟠 v7.4-D — Marcador interno actualizado: «SCRIPT DE BLOQUE 06       -->
+<!--    v7.1» → v7.4 (quedó viejo desde v7.2/v7.3). Es solo              -->
+<!--    comentario: el código no cambia.                                 -->
+<!--                                                                     -->
+<!-- 📋 TRASPASO: al reemplazar en Mejora2, seleccionar desde la          -->
+<!--    línea separadora «═══» que está justo ENCIMA del encabezado      -->
+<!--    «BLOQUE 06 v7.x — HTML + CSS + JS DEL POS» hasta la línea        -->
+<!--    separadora «═══» que está justo ENCIMA de «BLOQUE 07 v13»,       -->
+<!--    ambas inclusive, y pegar este archivo completo. Guardar          -->
+<!--    UTF-8 y LF (sin BOM, sin convertir fin de línea).                -->
+<!--                                                                     -->
+<!--                                                                     -->
 <!-- CHANGELOG v7.3 (Plan de Acción 2026-11-30 · Bloque 6 — SOLO B06):   -->
 <!--                                                                    -->
 <!-- 🟠 v7.3-A — [Cambio 5 · parte B06] FOCUS_PREFERIDO del modal        -->
@@ -12531,7 +13932,7 @@
   </div>
 </div>
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- SCRIPT DE BLOQUE 06 v7.1 — UX del POS                          -->
+<!-- SCRIPT DE BLOQUE 06 v7.4 — UX del POS                          -->
 <!--                                                               -->
 <!-- Responsabilidades:                                             -->
 <!--   · Backdrop (mouse + touch) para los 4 modales.               -->
@@ -13315,7 +14716,77 @@
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 07 v13 — CONTROL DE CAJA, ARQUEO Y TURNOS (P05)·FIRESTORE  -->
+<!-- BLOQUE 07 v14 — CONTROL DE CAJA, ARQUEO Y TURNOS (P05)·FIRESTORE  -->
+<!--                                                                    -->
+<!-- ⚠️ BASE DE ESTA v14: la zona B07 embebida en                       -->
+<!--    "Mejora2-v1.0.83 actual.html" (que ya traía v13 + dos parches   -->
+<!--    posteriores al txt v13: [F4.5 / Plan v3 paso 11] — Historial    -->
+<!--    solo-admin con data-solo-admin + guard _rolConfirmadoAdmin en   -->
+<!--    el bind del tab — y [FIX-ARQUEO-CENTRADO] — grilla 2 columnas   -->
+<!--    <640px en .p05-acciones-grid). Ambos parches están INCLUIDOS    -->
+<!--    acá. NO usar el txt bloque07_v13.txt como base: es anterior.    -->
+<!--                                                                    -->
+<!-- CHANGELOG v14 — WATCHDOG REAL + TUMBAS DESLIZANTES + HIGIENE       -->
+<!--   Diagnóstico del chat de análisis sobre v1.0.83. Solo B07:       -->
+<!--   B03, B04, B05, B06, B11, B12, B13, B16 y firestore.rules        -->
+<!--   quedan intactos.                                                 -->
+<!--                                                                    -->
+<!-- 🔴 1 · El watchdog de re-suscripción era un NO-OP (v13-1).       -->
+<!--   · _verificarUidSuscripcion() anunciaba «re-suscribiendo (N/3)»  -->
+<!--     pero _iniciarSuscripcionTurnos() hacía return true en su      -->
+<!--     guard idempotente (unsub vivo + uid igual + modo igual) y     -->
+<!--     NUNCA cancelaba ni re-suscribía: solo 3 warnings y afuera.    -->
+<!--   · Ahora _iniciarSuscripcionTurnos(forzar) y el watchdog llama   -->
+<!--     con forzar=true: cancela de verdad, re-suscribe y resetea     -->
+<!--     _tsSuscripcion/_tsUltimaSnapshot en cada intento.             -->
+<!--   · Si se agotan los 3 reintentos sin datos, se reporta UNA vez   -->
+<!--     al panel de errores (App.error → E-DATA-001, contexto         -->
+<!--     b07_snapshot_turnos_sin_datos) en vez de morir en silencio.   -->
+<!--     El flag se resetea al recibir cualquier snapshot.             -->
+<!--                                                                    -->
+<!-- 🔴 2 · Tumbas de cierre con TTL DESLIZANTE (cierra el hueco de    -->
+<!--   24 h del v13-4).                                                 -->
+<!--   · Antes: si el write del cierre quedaba denegado por reglas o   -->
+<!--     descartado por la cola (MAX_INTENTOS_COLA=5), la tumba        -->
+<!--     vencía a las 24 h y el snapshot «reabría» la caja un día      -->
+<!--     después.                                                       -->
+<!--   · Ahora: mientras el snapshot siga mostrando el turno ABIERTO,  -->
+<!--     la tumba se refresca y el turno JAMÁS se re-adopta como       -->
+<!--     activo (toast de aviso una vez por id por sesión). Solo se    -->
+<!--     purgan ids resueltos (cerrados en snapshot) o ausentes >24 h. -->
+<!--                                                                    -->
+<!-- 🟠 3 · renderTurnosAbiertosB07 con fingerprint anti-churn.       -->
+<!--   · Cada venta del POS dispara un snapshot de turnos; en v13 el   -->
+<!--     card reconstruía innerHTML en TODAS. Ahora compara el estado -->
+<!--     efectivo (dataset.b07Fp) y solo repinta si cambió.            -->
+<!--                                                                    -->
+<!-- 🟠 4 · Higiene de unsubs en Data (B11).                           -->
+<!--   · Data.onSnapshot acumula cada unsub en su registro interno;    -->
+<!--     cada re-suscripción de v13 dejaba uno viejo.                  -->
+<!--     _cancelarSuscripcionTurnos ahora llama                        -->
+<!--     Data.cancelarSnapshot('turnos') (defensivo, idempotente).     -->
+<!--                                                                    -->
+<!-- 🟠 5 · Adopción de turno por fecha (multi-device mismo uid).      -->
+<!--   · El snapshot no garantiza orden: se adopta el turno abierto    -->
+<!--     con fecha_apertura MÁS NUEVA (propio y legado), no el         -->
+<!--     primero del array.                                             -->
+<!--                                                                    -->
+<!-- 🟡 6 · Reporte de errores (v13 no reportaba nada al panel).      -->
+<!--   · Wrapper local _reportarError (mismo patrón que B13, vía       -->
+<!--     App.error pública). Solo fallos DUROS: cierre con excepción,  -->
+<!--     apertura con excepción, watchdog agotado. El encolado         -->
+<!--     offline NO se reporta (es el camino normal de la cola).       -->
+<!--                                                                    -->
+<!-- 🟡 7 · API: window.Caja07.esAdminConfirmado (rol estricto).      -->
+<!--   · Para el traspaso a B16: decisiones de permisos con el MISMO   -->
+<!--     criterio que la suscripción (esAdmin sigue siendo el          -->
+<!--     leniente de UI).                                               -->
+<!--                                                                    -->
+<!-- ⚠️ Documentado sin cambio (auto-sanado por v13-2): claves        -->
+<!--    por-uid no se limpian al cambiar de comercio (B12 solo borra   -->
+<!--    la legacy, OBS-ADD-1); el snapshot borra los espejos huérfanos -->
+<!--    por «id inexistente sin pendientes». Pendiente de repo:        -->
+<!--    índices cajero_uid de firestore.indexes.json (huérfanos).      -->
 <!--                                                                    -->
 <!-- CHANGELOG v13 — ROBUSTEZ DE SINCRONIZACIÓN (solo B07)              -->
 <!--   Diagnóstico del chat del Bloque 07 (puntos 1-10). B06, B13,     -->
@@ -14632,7 +16103,7 @@
 </div>
 
 <!-- ================================================================= -->
-<!-- SCRIPT DEL BLOQUE 07 v12 (Bloque 4 del plan: Firestore)           -->
+<!-- SCRIPT DEL BLOQUE 07 v14 (Bloque 4 del plan: Firestore)           -->
 <!--                                                                    -->
 <!-- · [FIX-07-A..F] Preservados de v8/v9 (bindOnce WeakMap, bind      -->
 <!--   único, backoff de overrides, cross-tab, bindDocListener,        -->
@@ -14784,6 +16255,22 @@
     var _intentosResuscripcion    = 0;    /* watchdog C1 (máx 3)          */
     var _uidUltimoVisto           = null; /* cambio de usuario (C7)       */
     var _b07EscrituraEnVueloHasta = 0;    /* ventana de gracia C5 (ms)    */
+    /* [B07-v14-1/7] Reporte único del watchdog sin datos + avisos de
+     * tumbas vivas (una vez por id por sesión). */
+    var _b07SuscripcionReportada  = false;
+    var _tumbasAvisadas           = {};   /* turnoId → true (sesión)      */
+
+    /* [B07-v14-7] Reporte al panel de errores (B8/B10). Mismo patrón
+     * que B13._reportarError pero con prefijo de contexto b07_* para
+     * no invadir códigos ajenos. Si App.error no cargó, solo consola. */
+    function _reportarError (codigo, info) {
+      if (window.App && typeof App.error === 'function') {
+        try { App.error(codigo, info || {}); }
+        catch (e) { console.warn('[Caja-B07] No se pudo reportar ' + codigo + ':', e); }
+      } else {
+        console.error('[Caja-B07] ' + codigo, info || {});
+      }
+    }
 
     function _dataDisponible () {
       return !!(window.Data &&
@@ -14797,10 +16284,24 @@
         try { _turnosUnsub(); } catch (e) { /* noop */ }
         _turnosUnsub = null;
       }
+      /* [B07-v14-4] Higiene: Data.onSnapshot también acumula cada unsub
+       * en su registro interno _unsubscribers['turnos']. Con el v13,
+       * cada re-suscripción dejaba un unsub viejo acumulado ahí. Se
+       * limpia defensivamente (el unsub ya cancelado es idempotente). */
+      try {
+        if (window.Data && typeof Data.cancelarSnapshot === 'function') {
+          Data.cancelarSnapshot('turnos');
+        }
+      } catch (e) { /* noop */ }
       _snapshotTurnosActivo = false;
     }
 
-    function _iniciarSuscripcionTurnos () {
+    /* [B07-v14-1] `forzar` saltea el guard idempotente: lo usa el
+     * watchdog, que SÍ debe cancelar y re-suscribir aunque el unsub,
+     * el uid y el modo sigan iguales. En v13 el watchdog llamaba sin
+     * forzar, el guard hacía return true y la «re-suscripción» era
+     * un no-op (solo warnings, nunca se reintentaba la query). */
+    function _iniciarSuscripcionTurnos (forzar) {
       if (!_dataDisponible()) return false;
       var uid = _uidActual();
       /* [B07-v13-1] El modo de suscripción depende del rol CONFIRMADO:
@@ -14809,7 +16310,7 @@
        * re-suscripción sin recargar la página. */
       var esAdmin = _rolConfirmadoAdmin();
       var modoSuscripcion = esAdmin ? 'admin' : 'filtrado';
-      if (_turnosUnsub && _uidSubscrito === uid &&
+      if (!forzar && _turnosUnsub && _uidSubscrito === uid &&
           _rolSuscripcionValor === modoSuscripcion) return true;
       _cancelarSuscripcionTurnos();
 
@@ -14847,14 +16348,34 @@
       if (_turnosUnsub && _uidSubscrito === uid) {
         /* [B07-v13-1] Watchdog: suscripción viva pero sin NINGUNA
          * snapshot recibida (p.ej. permission-denied, que Firestore
-         * NO reintenta). Reintentar hasta 3 veces y cortar. */
+         * NO reintenta). Reintentar hasta 3 veces y cortar.
+         * [B07-v14-1] Ahora la re-suscripción es REAL: se llama con
+         * forzar=true para que el guard idempotente no la short-cir-
+         * cuee (en v13 quedaba en no-op). _iniciarSuscripcionTurnos
+         * ya resetea _tsSuscripcion y _tsUltimaSnapshot. */
         if (!_tsUltimaSnapshot &&
             _intentosResuscripcion < 3 &&
             (Date.now() - _tsSuscripcion) > 10000) {
           _intentosResuscripcion++;
           console.warn('[Caja-B07] onSnapshot(turnos) sin datos tras 10 s; ' +
                        're-suscribiendo (' + _intentosResuscripcion + '/3).');
-          _iniciarSuscripcionTurnos();
+          _iniciarSuscripcionTurnos(true);
+        } else if (!_tsUltimaSnapshot &&
+                   _intentosResuscripcion >= 3 &&
+                   !_b07SuscripcionReportada) {
+          /* [B07-v14-7] 3 reintentos sin datos: algo estructural falla
+           * (reglas, licencia revocada, red). Reportar UNA vez al
+           * panel de errores en lugar de morir en silencio. */
+          _b07SuscripcionReportada = true;
+          _reportarError('E-DATA-001', {
+            detalles: {
+              contexto: 'b07_snapshot_turnos_sin_datos',
+              intentos: _intentosResuscripcion,
+              modo: _rolSuscripcionValor
+            }
+          });
+          console.warn('[Caja-B07] Sin snapshot de turnos tras ' +
+                       _intentosResuscripcion + ' reintentos; sigo con espejos locales.');
         }
         return;
       }
@@ -14864,34 +16385,45 @@
     function _onTurnosSnapshot (items) {
       if (!Array.isArray(items)) items = [];
       _turnosCache = items;
-      /* [B07-v13-1] Snapshot recibida: resetea el watchdog. */
+      /* [B07-v13-1] Snapshot recibida: resetea el watchdog.
+       * [B07-v14-1] Y el reporte único (si vuelve a morir, se vuelve a
+       * reportar tras agotar los 3 reintentos nuevos). */
       _tsUltimaSnapshot      = Date.now();
       _intentosResuscripcion = 0;
+      _b07SuscripcionReportada = false;
 
       /* Turno abierto del usuario actual (fuente: Firestore).
        * [B07-v13-4] Los ids con tumba de cierre (write encolado) no
-       * se restauran como activos. */
+       * se restauran como activos.
+       * [B07-v14-5] Multi-device del mismo uid: se adopta el de
+       * fecha_apertura MÁS NUEVA, no el primero que traiga el
+       * snapshot (el orden del cache no está garantizado). */
       var uid = _uidActual();
       _turnoActivoMem = null;
       for (var i = 0; i < items.length; i++) {
         var t = items[i];
         if (t && t.estado === 'abierto' && uid && t.usuario_uid === uid &&
             !_esCierrePendiente(t.id)) {
-          _turnoActivoMem = t;
-          break;
+          if (!_turnoActivoMem ||
+              ((t.fecha_apertura || 0) > (_turnoActivoMem.fecha_apertura || 0))) {
+            _turnoActivoMem = t;
+          }
         }
       }
       /* Turno legado (sin usuario_uid): solo el admin CONFIRMADO lo
        * adopta para poder operarlo/cerrarlo (migración).
        * [B07-v13-1] Antes usaba _esAdminLocal(), que asume admin sin
-       * rol y dejaba que un cajero 'pendiente' adoptara el turno. */
+       * rol y dejaba que un cajero 'pendiente' adoptara el turno.
+       * [B07-v14-5] Misma regla de desempate por fecha_apertura. */
       if (!_turnoActivoMem && _rolConfirmadoAdmin()) {
         for (var j = 0; j < items.length; j++) {
           var t2 = items[j];
           if (t2 && t2.estado === 'abierto' && !t2.usuario_uid &&
               !_esCierrePendiente(t2.id)) {
-            _turnoActivoMem = t2;
-            break;
+            if (!_turnoActivoMem ||
+                ((t2.fecha_apertura || 0) > (_turnoActivoMem.fecha_apertura || 0))) {
+              _turnoActivoMem = t2;
+            }
           }
         }
       }
@@ -15095,9 +16627,36 @@
           cambio = true;
         }
       }
-      /* Vencidas: 24 h (write perdido en la cola). */
+      /* [B07-v14-2] TTL DESLIZANTE en lugar de vencimiento fijo:
+       * mientras el snapshot siga mostrando el turno ABIERTO, la
+       * tumba se refresca (m[id] = ahora) y el turno NUNCA se
+       * re-adopta como activo. En v13 la tumba vencía a las 24 h y,
+       * si el write del cierre quedó denegado o descartado por la
+       * cola, el snapshot «reabría» la caja un día después.
+       * Solo se purgan ids que ya NO aparecen abiertos en el
+       * snapshot (cerrados/deleted → resueltas arriba) y llevan
+       * más de 24 h sin verse. */
       for (var id in m) {
-        if (m.hasOwnProperty(id) && (ahora - m[id]) > 86400000) {
+        if (!m.hasOwnProperty(id)) continue;
+        var vivo = false;
+        for (var k = 0; k < _turnosCache.length; k++) {
+          var d2 = _turnosCache[k];
+          if (d2 && d2.id === id && d2.estado === 'abierto') { vivo = true; break; }
+        }
+        if (vivo) {
+          if ((ahora - m[id]) > 60000) {
+            m[id] = ahora;                 /* refresco sliding */
+            cambio = true;
+          }
+          if (!_tumbasAvisadas[id]) {
+            _tumbasAvisadas[id] = true;
+            console.warn('[Caja-B07] Turno ' + id + ' sigue abierto en Firestore ' +
+                         'pero este dispositivo ya lo cerró (cierre pendiente de ' +
+                         'sincronizar). No se restaura como activo.');
+            toast('Hay una caja con cierre pendiente de sincronizar (' + id + '). ' +
+                  'Verificá tu conexión antes de abrirla de nuevo.', 'warning', 6000);
+          }
+        } else if ((ahora - m[id]) > 86400000) {
           delete m[id];
           cambio = true;
         }
@@ -15998,6 +17557,15 @@
       } catch (e) {
         console.warn('[Caja-B07] No se pudo persistir el turno a Firestore:', e);
         toast('Turno guardado local: se sincronizará al reconectar', 'warning', 6000);
+        /* [B07-v14-7] Fallo duro de apertura (excepción síncrona) al
+         * panel de errores; el encolado offline no se reporta. */
+        _reportarError('E-DATA-001', {
+          detalles: {
+            contexto: 'b07_apertura_turno_excepcion',
+            turno_id: turno.id,
+            mensaje: e && e.message
+          }
+        });
       }
 
       cerrarModal('modal-p05-apertura');
@@ -16068,6 +17636,20 @@
         var tLocal = leerTurno();
         if (tLocal && tLocal.estado === 'abierto') abiertos = [tLocal];
       }
+
+      /* [B07-v14-3] Fingerprint anti-churn: cada venta del POS dispara
+       * un snapshot de turnos y, con el v13, ESTA función reconstruía
+       * el innerHTML (y re-bindeaba la lupa) en TODAS ellas. Si el
+       * contenido efectivo no cambió, no se repinta. */
+      var fp = '';
+      try {
+        fp = JSON.stringify(abiertos.map(function (t) {
+          return [t.id, t.estado, t.total_vendido, t.cantidad_ventas,
+                  t.cajero, t.fecha_apertura, t.usuario_uid];
+        }));
+      } catch (e) { fp = String(abiertos.length); }
+      if (cont.dataset.b07Fp === fp) return;
+      cont.dataset.b07Fp = fp;
 
       if (abiertos.length === 0) {
         cont.innerHTML = header +
@@ -16229,9 +17811,20 @@
         }
 
         /* [B07-v13-4] Cierre encolado o fallido → tumba: el snapshot
-         * no debe restaurar el turno como activo al reconectar. */
+         * no debe restaurar el turno como activo al reconectar.
+         * [B07-v14-7] Solo el fallo DURO (excepción o Data ausente) se
+         * reporta al panel de errores; el encolado offline es el camino
+         * normal y la cola lo resolverá al reconectar. */
         if (encolado || !savedOK) {
           _registrarTumbaCierre(cerrado.id);
+          if (!savedOK && !encolado) {
+            _reportarError('E-DATA-001', {
+              detalles: {
+                contexto: 'b07_cierre_turno_fallido',
+                turno_id: cerrado.id
+              }
+            });
+          }
         }
 
         /* Historial local: espejo de respaldo (solo lectura). */
@@ -17044,7 +18637,11 @@
        * window.Caja07.getTurnoActivo() (y quitar el espejo legacy). */
       getTurnoActivo:                function () { return leerTurno(); },
       getUid:                        _uidActual,
-      esAdmin:                       _esAdminLocal
+      esAdmin:                       _esAdminLocal,
+      /* [B07-v14-6] Rol ESTRICTO (el que decide la suscripción a
+       * Firestore). Para decisiones de permisos/traspasos (p.ej. B16)
+       * usar ESTA, no esAdmin (que asume admin sin dato para la UI). */
+      esAdminConfirmado:             _rolConfirmadoAdmin
     };
 
     /* ─────────────────────────────────────────────────────── */
@@ -17059,7 +18656,7 @@
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 08 v6 — HTML PANEL 04 (STOCK E INVENTARIO)                      -->
+<!-- BLOQUE 08 v6.1 — HTML PANEL 04 (STOCK E INVENTARIO)                    -->
 <!--                                                                         -->
 <!-- CHANGELOG v6 — PLAN DE ACCIÓN v4 · PASOS 4.2 → 4.5 (CHAT 1)              -->
 <!--                                                                         -->
@@ -17068,6 +18665,21 @@
 <!-- "[PLAN-v4 · PASOS 4.2→4.5]"). Cero cambios de HTML y de JS: los IDs,    -->
 <!-- los onclick, los contratos con B14/B09/B15/B16 y los fixes de las       -->
 <!-- Fases 1/2/3 quedan intactos. No se tocó ningún otro bloque del archivo. -->
+<!--                                                                         -->
+<!-- CHANGELOG v6.1 — CHAT BLOQUE 08 · corrección sobre la v6 integrada    -->
+<!--                                                                         -->
+<!-- 🟠 08-v6-H — FIX-COMENTARIO-ROTO [PASO 4.5]: la edición v6-G dejó       -->
+<!--    texto suelto entre dos cierres de comentario dentro de               -->
+<!--    <style id="bloque-08-css-aux">. Ese fragmento + el selector de       -->
+<!--    body:not(.dark-mode) .p10-log-vacio quedaban como UNA sola regla     -->
+<!--    con prelude inválido → el navegador la descartaba y la caja clara    -->
+<!--    de .p10-log-vacio no se aplicaba. Comentario unificado (misma        -->
+<!--    documentación, sintaxis CSS válida). Único cambio funcional.         -->
+<!--                                                                         -->
+<!-- ✅ Verificado sobre v1.0.83: la corrección oscura que v6-G anunciaba    -->
+<!--    SÍ existe en el grupo dark del BFINAL (body.dark-mode                -->
+<!--    #p07-lista-proveedores, #p07-lista-pedidos y .p10-log-vacio).        -->
+<!--    Reemplazar este bloque NO la toca: vive fuera del bloque.            -->
 <!--                                                                         -->
 <!-- 🟠 08-v6-A — [PASO 4.2-a] Botones del tab Facturas apilados en móvil    -->
 <!--    (≤640px, mismo breakpoint de las media queries de #vista-stock):     -->
@@ -18320,12 +19932,15 @@
      .p04-lista-* del diagnóstico son selectores muertos (el
      catálogo renderiza en #p04-tbody-productos) y se eliminaron;
      .p07-* la cubre B15 v8 (_inyectarCSSAuxiliar) y .p03-* su
-     base de B06. En OSCURO: .p07-* corregido a ID (ver BFINAL). */
-     vacío/cargando que solo tenían caja en oscuro (grupo global
-     del BFINAL). Espejo del tratamiento claro que ya aplican
-     B15 v8 (_inyectarCSSAuxiliar, familias .p07) y la base de
-     B06 (.p03-*): esas familias NO se duplican acá. El modo
-     oscuro no cambia: sus reglas body.dark-mode quedan intactas. */
+     base de B06. En OSCURO: .p07-* corregido a ID en el grupo
+     dark del BFINAL (#p07-lista-proveedores, #p07-lista-pedidos,
+     .p10-log-vacio). Esas familias NO se duplican acá y el modo
+     oscuro no cambia: sus reglas body.dark-mode quedan intactas.
+     [08-v6-H] FIX: la edición v6-G dejó acá texto suelto entre
+     dos cierres de comentario; ese fragmento más el selector de
+     la regla clara de .p10-log-vacio formaban UNA regla con
+     prelude inválido y el navegador descartaba la caja clara.
+     Comentario unificado y cerrado con sintaxis válida. */
 
   /* .p10-log-vacio conserva su padding base (40px 20px) para
      mantener la proporción que ya tiene su caja en oscuro. */
@@ -20058,40 +21673,100 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 09 v2 — WIRING "VINCULAR PRODUCTOS A PROVEEDOR"     -->
+<!-- BLOQUE 09 v3 — WIRING "VINCULAR PRODUCTOS A PROVEEDOR"     -->
 <!--                                                            -->
-<!-- Reescritura completa del bloque. En lugar de duplicar la   -->
-<!-- lógica de vinculación (que ya vive mejorada en B15 v5),    -->
-<!-- este bloque actúa como capa de DELEGACIÓN:                 -->
+<!-- Base: v2 (delegación a B15 + fallback propio). Misma       -->
+<!-- arquitectura, con las correcciones de la auditoría del     -->
+<!-- 17/12/2026 sobre el build Mejora2-v1.0.83.                 -->
 <!--                                                            -->
+<!-- Arquitectura (sin cambios respecto a v2):                  -->
 <!--   1. Espera a App + Data.                                  -->
 <!--   2. Si B15 (window.Proveedores) expone sus métodos de     -->
-<!--      vinculación, delega el control total y NO engancha    -->
-<!--      listeners de control (evita el conflicto "B09 gana    -->
-<!--      la carrera y ejecuta la versión sin fixes").          -->
+<!--      vinculación, delega el control y NO engancha listeners-->
+<!--      de control (evita el conflicto "B09 gana la carrera   -->
+<!--      y ejecuta la versión sin fixes").                     -->
 <!--   3. Si B15 no aparece tras N reintentos, activa un        -->
 <!--      FALLBACK PROPIO con todos los fixes.                  -->
 <!--                                                            -->
-<!-- FIXES RESPECTO A v1:                                       -->
-<!--   · Delegación prioritaria a B15 (fixes H1–H9 activos).    -->
-<!--   · Validación de Data.getComercioId() antes de update.    -->
-<!--   · Inspección del retorno de Data.update: distingue       -->
-<!--     online / en-cola-offline / null (sin comercioId).      -->
-<!--   · maxRetries en arranque: 60 para App/Data, 30 para B15. -->
-<!--   · Escape cierra el modal.                                -->
-<!--   · Click en backdrop cierra el modal.                     -->
-<!--   · String() defensivo en filtro de codigo_barras.         -->
-<!--   · Refresh de #p07-stat-productos tras guardar.           -->
-<!--   · Refresh del detalle del proveedor si está abierto.     -->
-<!--   · Idempotencia ante reapertura rápida (_abriendo).       -->
-<!--   · Anti-doble-guardado (_guardando).                      -->
-<!--   · Validación de provId como string.                      -->
-<!--   · console.warn explícito cuando un elemento falta.       -->
-<!--   · Flag separado b09UxBound para Escape/backdrop.         -->
+<!-- FIXES RESPECTO A v2:                                       -->
 <!--                                                            -->
-<!-- Contratos preservados: todos los IDs p07-vincular-*,       -->
-<!-- clases .p07-vincular-*, y el flag data-b09-bound que B15   -->
-<!-- usa para detectar si B09 tomó el control.                  -->
+<!--  F1 ARRANQUE SIN UI MENTIROSA: v2 reportaba E-SYS-005      -->
+<!--     cuando App/Data no aparecían en 6 s, pero ese código   -->
+<!--     es "Campos incompletos" en el catálogo de B10 (nivel   -->
+<!--     1, toast) → el usuario veía un toast que no describía  -->
+<!--     el fallo real. Ahora el fallo de arranque se registra  -->
+<!--     con console.error + subida DIRECTA del log al sistema  -->
+<!--     de errores vía Data.subirLogError (mismo camino que    -->
+<!--     App.error usa por debajo; en offline queda en          -->
+<!--     pendientes y llega igual al Panel Admin, FIX-11-27).   -->
+<!--     Sin UI intrusiva: la vinculación es un feature no      -->
+<!--     crítico y su muerte no merece un modal.                -->
+<!--                                                            -->
+<!--  F2 PARIDAD DE MODALES: v2 dejaba modal-p07-detalle        -->
+<!--     abierto detrás del modal de vinculación (B15 lo cierra -->
+<!--     antes de abrir, su bind hace _cerrarModal del detalle).-->
+<!--     Ahora _abrir cierra el detalle si quedó activo, así el -->
+<!--     fallback se comporta igual que el camino B15.          -->
+<!--                                                            -->
+<!--  F3 NOMBRE DEL PROVEEDOR: _abrir ahora usa primero         -->
+<!--     Proveedores.obtener(provId) cuando B15 está listo      -->
+<!--     (cache sincrónica, sin red, paridad con B15) y         -->
+<!--     Data.get('proveedores', …) como respaldo.              -->
+<!--                                                            -->
+<!--  F4 BÚSQUEDA POR CÓDIGO: el filtro y el display también    -->
+<!--     miran p.codigo cuando p.codigo_barras está vacío       -->
+<!--     (paridad con B15; productos viejos traen el código en  -->
+<!--     `codigo`). Se conserva el String() defensivo de v2.    -->
+<!--                                                            -->
+<!--  F5 REFRESCO POST-GUARDAR COMPLETO: además del stat        -->
+<!--     #p07-stat-productos, ahora refresca                    -->
+<!--     Proveedores.renderLista() y el detalle abierto. Ambos  -->
+<!--     SOLO si Proveedores.estaListo() es true: llamarlos con -->
+<!--     las cachés de B15 vacías borraría la lista visible.    -->
+<!--     (B15 hace exactamente eso al final de su guardar.)     -->
+<!--                                                            -->
+<!--  F6 RED DE SEGURIDAD DE APERTURA: el único residual real   -->
+<!--     de la delegación de v2 era "B09 delega y nunca vuelve  -->
+<!--     a mirar": si Proveedores.init crashea a mitad, los     -->
+<!--     métodos existen (B09 delegó) pero los listeners nunca  -->
+<!--     se bindean → botón de entrada muerto para siempre.     -->
+<!--     Ahora, tras delegar, B09 observa el click de entrada:  -->
+<!--     si B15 no abrió el modal en 3 s, B09 RESCATA (bindea   -->
+<!--     los controles que nadie tomó y abre con su lógica      -->
+<!--     completa). En modo fallback la red no corre (el botón  -->
+<!--     ya tiene handler propio).                              -->
+<!--                                                            -->
+<!--  F7 RESCATE SIN DOBLE-BINDEO: _bindOnce respeta también    -->
+<!--     el flag b15VincularBound que B15 deja en cada elemento -->
+<!--     que ya tomó (además del propio b09Bound). El rescate   -->
+<!--     solo toma los controles huérfanos; nunca apila un      -->
+<!--     segundo handler sobre uno de B15.                      -->
+<!--                                                            -->
+<!--  F8 _modoFallback DEJA DE SER BANDERA MUERTA: en v2 se     -->
+<!--     asignaba y nunca se leía. Ahora gatea la red de        -->
+<!--     seguridad (F6) y se activa al rescatar, para que los   -->
+<!--     clicks posteriores no sigan disparando vigilantes.     -->
+<!--                                                            -->
+<!-- EDGE CONOCIDO (aceptado y documentado):                    -->
+<!--   Si B15 está simplemente LENTO (>3 s en abrir el modal)   -->
+<!--   y además quedó medio bindeado, el rescate puede          -->
+<!--   convivir con su render tardío: el ÚLTIMO render es el    -->
+<!--   dueño de los checkboxes y el guardado lo hace quien      -->
+<!--   tenga el botón Guardar. Peor caso observable: un toast   -->
+<!--   "Sin cambios que guardar" de más y el usuario reintenta. -->
+<!--   Es preferible a un botón de entrada muerto. El umbral de -->
+<!--   3 s hace el caso poco probable (B15 sano abre <<1 s).    -->
+<!--                                                            -->
+<!-- Contratos preservados (idénticos a v2):                    -->
+<!--   · Todos los IDs p07-vincular-* y clases .p07-vincular-*. -->
+<!--   · Flag data-b09-bound por elemento: es lo que B15 lee    -->
+<!--     (elementosB09 → b09Presente) para NO duplicar listeners.-->
+<!--   · Flag b09UxBound separado para Escape/backdrop.         -->
+<!--   · Texto del botón guardar: "💾 Guardar Vinculaciones".   -->
+<!--   · NUEVO flag propio de la red: b09RedBound en <body>     -->
+<!--     (solo se activa en modo delegación).                   -->
+<!--   · B15 escribe b15VincularBound / b15UxBound /            -->
+<!--     b15UxEscBound: B09 SOLO los lee, nunca los escribe.    -->
 <!-- ═══════════════════════════════════════════════════════════ -->
 <script>
   (function () {
@@ -20104,6 +21779,8 @@
     var MAX_RETRIES_B15  = 30;        // 30 × 100 ms = 3 s
     var RETRY_DELAY_MS   = 100;
     var DEBOUNCE_BUSCAR  = 200;
+    var RED_SEGURIDAD_MS = 3000;      // F6: espera máxima a B15 tras el click
+    var RED_POLL_MS      = 200;       // F6: paso del vigilante de apertura
 
     /* ═══════════════════════════════════════════════════════ */
     /* ESTADO INTERNO                                         */
@@ -20114,7 +21791,7 @@
     var _bound          = false;
     var _abriendo       = false;       // idempotencia de _abrir
     var _guardando      = false;       // anti-doble-guardado
-    var _modoFallback   = false;       // true = B09 controla; false = B15 controla
+    var _modoFallback   = false;       // F8: true = B09 controla (gatea la red de seguridad)
 
     /* ═══════════════════════════════════════════════════════ */
     /* HELPERS                                                */
@@ -20133,6 +21810,39 @@
         App.toast(msg, tipo || 'info', dur);
       } else {
         console.log('[Vincular-B09]', msg);
+      }
+    }
+
+    /* F1 — Log de arranque SIN UI. v2 usaba _reportarError('E-SYS-005'),
+     * pero ese código es "Campos incompletos" en el catálogo de B10:
+     * el toast que veía el usuario no describía el fallo real. Ahora:
+     * console.error siempre + subida directa del log al sistema de
+     * errores (Data.subirLogError, L25501 del build v1.0.83), que sin
+     * comercioId lo deja en pendientes y offline lo encola: llega igual
+     * al Panel Admin. Sin modal ni toast: la vinculación no es crítica. */
+    function _registrarFalloArranque(motivo, intentos) {
+      var detalles = {
+        contexto: 'vincular_productos_arranque',
+        motivo: motivo,
+        intentos: intentos
+      };
+      console.error('[Vincular-B09] Fallo de arranque:', motivo, detalles);
+      try {
+        if (window.Data
+            && typeof Data.subirLogError === 'function'
+            && window.App
+            && typeof App.getDeviceId === 'function') {
+          Data.subirLogError({
+            codigo: 'E-SYS-001',
+            mensaje: 'B09 Vincular: ' + motivo,
+            contexto: detalles,
+            nivel: 1,
+            estado: 'nuevo',
+            detalles: detalles
+          });
+        }
+      } catch (e) {
+        /* El log es best-effort: nunca bloquea ni enmascara el fallo. */
       }
     }
 
@@ -20166,6 +21876,16 @@
         && Data.getComercioId());
     }
 
+    /* F5 — ¿B15 tiene sus datos cargados y puede renderizar sin
+     * vaciar la pantalla? Unifica el gate que usan renderLista y
+     * abrirDetalle tras guardar. */
+    function _b15Renderizable() {
+      return !!(window.Proveedores
+        && typeof Proveedores.estaListo === 'function'
+        && Proveedores.estaListo()
+        && typeof Proveedores.renderLista === 'function');
+    }
+
     /* ═══════════════════════════════════════════════════════ */
     /* FALLBACK — ABRIR MODAL                                 */
     /* ═══════════════════════════════════════════════════════ */
@@ -20187,10 +21907,32 @@
         _provIdActual = provId;
         _cambios.clear();
 
-        /* Título dinámico con nombre del proveedor (si hay comercioId) */
+        /* F2 — paridad con B15: cerrar el detalle si quedó activo.
+         * El bind de B15 hace _cerrarModal('modal-p07-detalle') antes
+         * de abrir este modal; v2 apilaba los dos modales. Defensivo:
+         * solo cierra si está activo y no bloquea la apertura. */
+        try {
+          var detalleAbierto = document.getElementById('modal-p07-detalle');
+          if (detalleAbierto
+              && detalleAbierto.classList.contains('active')
+              && window.App
+              && typeof App.cerrarModal === 'function') {
+            App.cerrarModal('modal-p07-detalle');
+          }
+        } catch (e) { /* no bloquea la apertura */ }
+
+        /* Título dinámico con nombre del proveedor.
+         * F3 — primero el cache de B15 (sincrónica, sin red) si está
+         * lista; Data.get como respaldo (igual que v2). */
         var nombreProv = '';
         try {
-          if (_comercioIdValido()) {
+          if (window.Proveedores
+              && typeof Proveedores.estaListo === 'function'
+              && Proveedores.estaListo()
+              && typeof Proveedores.obtener === 'function') {
+            var provCache = Proveedores.obtener(provId);
+            if (provCache && provCache.nombre) nombreProv = provCache.nombre;
+          } else if (_comercioIdValido()) {
             var prov = await Data.get('proveedores', provId);
             if (prov && prov.nombre) nombreProv = prov.nombre;
           }
@@ -20262,11 +22004,13 @@
       if (filtro && String(filtro).trim()) {
         var q = String(filtro).toLowerCase().trim();
         items = items.filter(function (p) {
-          /* FIX: String() defensivo — codigo_barras puede venir como número
-           * si fue importado desde JSON crudo. Sin String() este .includes
-           * lanzaría TypeError. */
+          /* FIX conservado de v2: String() defensivo — codigo_barras
+           * puede venir como número si fue importado desde JSON crudo.
+           * Sin String() este .indexOf lanzaría TypeError. */
           var nombre = String(p.nombre || '').toLowerCase();
-          var codigo = String(p.codigo_barras || '');
+          /* F4 — paridad con B15: algunos productos viejos traen el
+           * código en `codigo` en vez de `codigo_barras`. */
+          var codigo = String(p.codigo_barras || p.codigo || '');
           return nombre.indexOf(q) !== -1 || codigo.indexOf(q) !== -1;
         });
       }
@@ -20302,7 +22046,8 @@
                 App.escapeHtml(p.nombre || 'Sin nombre') + avisoOtro +
               '</div>' +
               '<div class="p07-vincular-item-meta">' +
-                '<span class="codigo">' + App.escapeHtml(p.codigo_barras || '—') + '</span>' +
+                /* F4 — display también con respaldo en p.codigo. */
+                '<span class="codigo">' + App.escapeHtml(p.codigo_barras || p.codigo || '—') + '</span>' +
                 '<span>' + App.formatearMoneda(p.precio_venta || 0) + '</span>' +
                 '<span>Stock: ' + stock + '</span>' +
               '</div>' +
@@ -20342,10 +22087,11 @@
         return;
       }
 
-         /* FIX CRÍTICO: validar comercioId ANTES de iterar.
-       * Sin esta validación, Data.update devuelve null (no lanza),
-       * el try/catch no captura nada, y el toast final miente
-       * diciendo que se guardó cuando en realidad no se persistió nada. */
+      /* FIX CRÍTICO conservado de v2: validar comercioId ANTES de
+       * iterar. Sin esta validación, Data.update devuelve null vía
+       * _encolar (no lanza), el try/catch no captura nada, y el toast
+       * final miente diciendo que se guardó cuando no se persistió
+       * nada. */
       if (!_comercioIdValido()) {
         _reportarError('E-DATA-011', {
           detalles: { motivo: 'comercioId_ausente', contexto: 'vincular_productos_guardar' }
@@ -20372,9 +22118,14 @@
               fecha_actualizacion: Date.now()
             });
 
-            /* Distinguir el tipo de retorno de Data.update (B11 v4):
-             *   · null            → comercioId ausente (defensivo; ya validamos arriba)
-             *   · { id: 'evt_…' } → encolado offline (tiene .operacion)
+            /* Inspección del retorno de Data.update (B11 v6) — igual
+             * que v2, semántica idéntica a _fuePersistido/_fueEncolado
+             * de B15 (L37383):
+             *   · null            → comercioId ausente (FIX-11-20:
+             *                       la operación se pierde; ya
+             *                       validamos arriba, es carrera de
+             *                       logout)
+             *   · { id: 'evt_…', operacion } → encolado offline
              *   · { id: prodId }  → guardado online */
             if (res === null) {
               errores++;
@@ -20428,15 +22179,41 @@
 
       _cambios.clear();
 
-      /* Refrescar stats del panel Proveedores */
+      /* F5 — refresh completo tras guardar: stat + lista de B15 +
+       * detalle abierto (antes solo el stat). */
+      _refrescarDespuesDeGuardar();
+
+      _cerrar();
+    }
+
+    /* ═══════════════════════════════════════════════════════ */
+    /* FALLBACK — REFRESH POST-GUARDADO (F5)                  */
+    /* ═══════════════════════════════════════════════════════ */
+    function _refrescarDespuesDeGuardar() {
+      /* 1. Stat "Productos vinculados" — cálculo propio, funciona
+       *    incluso si B15 no cargó (modo fallback puro). */
       _refrescarStatsProveedor();
 
-      /* Refrescar el detalle del proveedor SOLO si sigue abierto */
+      /* 2. Lista de proveedores — SOLO si B15 está renderizable:
+       *    renderLista con las cachés de B15 vacías borraría la
+       *    lista visible. Gate idéntico al que usa B15. */
+      try {
+        if (_b15Renderizable()) {
+          Proveedores.renderLista();
+        }
+      } catch (e) {
+        console.warn('[Vincular-B09] No se pudo refrescar la lista de proveedores:', e);
+      }
+
+      /* 3. Detalle del proveedor SOLO si sigue abierto (defensivo:
+       *    desde F2 el detalle se cierra al abrir este modal, pero
+       *    otro camino podría haberlo reabierto) y con el mismo gate
+       *    de renderizable, para no renderizar un detalle vacío. */
       try {
         var detalle = document.getElementById('modal-p07-detalle');
         var detalleAbierto = !!(detalle && detalle.classList.contains('active'));
         if (detalleAbierto
-            && window.Proveedores
+            && _b15Renderizable()
             && typeof Proveedores.abrirDetalle === 'function'
             && _provIdActual) {
           Proveedores.abrirDetalle(_provIdActual);
@@ -20444,8 +22221,6 @@
       } catch (e) {
         console.warn('[Vincular-B09] No se pudo refrescar el detalle:', e);
       }
-
-      _cerrar();
     }
 
     /* ═══════════════════════════════════════════════════════ */
@@ -20485,6 +22260,10 @@
     /* Se aplica en AMBOS modos (delegación y fallback).      */
     /* Usa un flag SEPARADO (b09UxBound) para no colisionar   */
     /* con el guard data-b09-bound que B15 inspecciona.       */
+    /*                                                        */
+    /* En delegación convive con la UX equivalente de B15     */
+    /* (b15UxBound / b15UxEscBound): ambos handlers cierran   */
+    /* el mismo modal de forma idempotente — sin conflicto.   */
     /* ═══════════════════════════════════════════════════════ */
     function _bindUxSuplementaria() {
       if (!document.body) {
@@ -20526,6 +22305,9 @@
         return false;
       }
       if (el.dataset.b09Bound === '1') return true;
+      /* F7 — respeto del flag de B15: si B15 ya tomó el elemento,
+       * B09 NO agrega su handler (evita apilar un segundo Guardar). */
+      if (el.dataset.b15VincularBound === '1') return true;
       el.dataset.b09Bound = '1';
       el.addEventListener(evento, fn);
       return true;
@@ -20575,7 +22357,9 @@
       var inputBuscar = document.getElementById('p07-vincular-buscar');
       if (!inputBuscar) {
         console.warn('[Vincular-B09] Elemento ausente en el DOM: p07-vincular-buscar');
-      } else if (inputBuscar.dataset.b09Bound !== '1') {
+      } else if (inputBuscar.dataset.b09Bound !== '1'
+                 && inputBuscar.dataset.b15VincularBound !== '1') {
+        /* F7 — mismo respeto del flag de B15 en el buscador. */
         inputBuscar.dataset.b09Bound = '1';
         var debounced = (window.App && typeof App.debounce === 'function')
           ? App.debounce(function (e) { _renderFiltrado(e.target.value); }, DEBOUNCE_BUSCAR)
@@ -20585,9 +22369,79 @@
     }
 
     /* ═══════════════════════════════════════════════════════ */
+    /* RED DE SEGURIDAD DE APERTURA (F6 — solo delegación)    */
+    /*                                                        */
+    /* Residual real de la delegación de v2: si Proveedores.  */
+    /* init crashea antes de _configurarListenersVincular     */
+    /* (L39308 del build v1.0.83), los métodos existen — B09  */
+    /* delegó y se retiró — pero los listeners nunca se       */
+    /* bindean: el botón "Vincular productos" queda muerto.   */
+    /*                                                        */
+    /* Solución: tras delegar, un vigilante observa el click  */
+    /* del botón de entrada. Si B15 no abrió el modal dentro  */
+    /* de RED_SEGURIDAD_MS, B09 rescata: toma los controles   */
+    /* huérfanos (F7: respeta b09Bound y b15VincularBound) y  */
+    /* abre el modal con su lógica completa.                  */
+    /*                                                        */
+    /* En modo fallback NO corre: el botón ya tiene el        */
+    /* handler propio de B09 (gate con _modoFallback, F8).    */
+    /*                                                        */
+    /* Nota honesta: si B15 está lento (>3 s) y medio bindeado, */
+    /* el rescate puede convivir con su render tardío. Peor   */
+    /* caso: toast "Sin cambios que guardar" de más. Ver      */
+    /* cabecera (EDGE CONOCIDO).                              */
+    /* ═══════════════════════════════════════════════════════ */
+    function _rescatarApertura(provId) {
+      console.warn('[Vincular-B09] B15 no abrió el modal de vinculación tras ' +
+                   (RED_SEGURIDAD_MS / 1000) + ' s del click. B09 rescata la apertura.');
+      /* F8 — a partir de acá B09 controla el flujo: los clicks
+       * posteriores usan los handlers propios y la red deja de
+       * disparar vigilantes. */
+      _modoFallback = true;
+      _bindListeners();
+      _abrir(provId);
+    }
+
+    function _activarRedSeguridad() {
+      if (!document.body) return;
+      if (document.body.dataset.b09RedBound === '1') return;
+      document.body.dataset.b09RedBound = '1';
+
+      document.addEventListener('click', function (e) {
+        /* Solo el botón de entrada: el resto de los controles solo
+         * son alcanzables con el modal ya abierto. */
+        var btn = (e.target && typeof e.target.closest === 'function')
+          ? e.target.closest('#p07-btn-vincular-desde-detalle')
+          : null;
+        if (!btn) return;
+
+        /* Gate F8: en fallback el botón ya tiene handler propio. */
+        if (_modoFallback) return;
+
+        var detalle = document.getElementById('modal-p07-detalle');
+        var provId = detalle ? detalle.dataset.provId : null;
+        if (!provId) return;
+
+        /* Vigilante: si el modal se abre (B15 cumplió) → abortar.
+         * Si pasa RED_SEGURIDAD_MS sin abrirse → rescatar. */
+        var t0 = Date.now();
+        (function vigilar() {
+          var modal = document.getElementById('modal-p07-vincular-productos');
+          if (modal && modal.classList.contains('active')) return;
+          if (_modoFallback) return; /* otro vigilante ya rescató */
+          if (Date.now() - t0 >= RED_SEGURIDAD_MS) {
+            _rescatarApertura(provId);
+            return;
+          }
+          setTimeout(vigilar, RED_POLL_MS);
+        })();
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════ */
     /* ARRANQUE                                               */
     /* Fase 1: esperar App + Data (max 6 s)                   */
-    /* Fase 2: si B15 está listo → delegar, no enganchar nada */
+    /* Fase 2: si B15 está listo → delegar + red de seguridad */
     /* Fase 3: darle a B15 una ventana extra (max 3 s)        */
     /* Fase 4: activar fallback propio                        */
     /* ═══════════════════════════════════════════════════════ */
@@ -20599,28 +22453,26 @@
       if (!_appListo() || !_dataListo()) {
         intentoDeps++;
         if (intentoDeps > MAX_RETRIES_DEPS) {
-          var segundos = (MAX_RETRIES_DEPS * RETRY_DELAY_MS / 1000).toFixed(0);
+          /* F1 — log sin UI (antes: E-SYS-005 "Campos incompletos"). */
+          _registrarFalloArranque('App_Data_timeout', intentoDeps);
           console.error('[Vincular-B09] App/Data no disponibles tras ' +
-                        MAX_RETRIES_DEPS + ' intentos (' + segundos + 's). B09 se desactiva.');
-          _reportarError('E-SYS-005', {
-            detalles: {
-              contexto: 'vincular_productos_arranque',
-              motivo: 'App_Data_timeout',
-              intentos: intentoDeps
-            }
-          });
+                        MAX_RETRIES_DEPS + ' intentos (' +
+                        (MAX_RETRIES_DEPS * RETRY_DELAY_MS / 1000).toFixed(0) +
+                        's). B09 se desactiva.');
           return;
         }
         setTimeout(function () { _arrancar(intentoDeps, 0); }, RETRY_DELAY_MS);
         return;
       }
 
-      /* Fase 2 — ¿B15 ya está disponible? → delegación total */
+      /* Fase 2 — ¿B15 ya está disponible? → delegación total + red */
       if (_b15Listo()) {
         console.info('[Vincular-B09] B15 (Proveedores) detectado. ' +
-                     'B09 delega el control total y NO engancha listeners propios.');
+                     'B09 delega el control total y NO engancha listeners propios; ' +
+                     'queda solo como red de seguridad de apertura.');
         _modoFallback = false;
         _bindUxSuplementaria();
+        _activarRedSeguridad(); /* F6 */
         return;
       }
 
@@ -20634,7 +22486,7 @@
       /* Fase 4 — fallback propio */
       console.warn('[Vincular-B09] B15 (Proveedores) no disponible tras ' +
                    MAX_RETRIES_B15 + ' intentos. Activando fallback propio de vinculación.');
-      _modoFallback = true;
+      _modoFallback = true; /* F8 */
       _bindListeners();
       _bindUxSuplementaria();
     }
