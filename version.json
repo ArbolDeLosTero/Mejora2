@@ -10,8 +10,10 @@
   "obligatoria": false,
   "min_version_compatible": "1.0.0",
   "notas": [
-    "Fix E-SYS-003: arranque correcto con SDK compat 9.23.0 (enablePersistence multi-pestaña no bloqueante).",
-    "Cierre de la Vía 2 de _subirLogAFirestore: los logs solo suben por el pipeline de B11 (11-A…11-I), con version_app y firma."
+    "Mejora B1 (CSS-MODO-CLARO): [FIX-MODO-CLARO-V2] — correcciones de estilos del modo claro.",
+    "Mejora B3 (IMPRESORA-PRINT): un solo camino de impresión — Impresora.imprimirArqueo / imprimirPedido vía _generarHTMLTicket, con _esperarImgs (cap 4 s) y _redimensionarLogo; _generarHTMLPedidoLocal eliminada.",
+    "Guard B2 parcial (IMPRESORA-CONFIG): corte anticipado usar_impresora === false en arqueo y pedido. El resto de B2 sigue pendiente (wizard post-registro, flag persistido en Impresora.config, bypass con toast en imprimirTicket, exclusión mutua sistema/USB).",
+    "N2 (versiones): notas reescritas para describir el build desplegado — quedaron congeladas desde 1.0.84. version.json y <meta app-version> se sincronizan solos en cada push (deploy.yml: bump de parche + sync de meta)."
   ],
   "url_release": null
 }
