@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.95">
+  <meta name="app-version" content="1.0.83">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -1973,10 +1973,49 @@
   </style>
 
 <!-- ================================================================= -->
-<!-- BLOQUE 02 v5: ESTILOS CSS - AUTENTICACIÓN, REGISTRO Y LICENCIAS   -->
+<!-- BLOQUE 02 v6: ESTILOS CSS - AUTENTICACIÓN, REGISTRO Y LICENCIAS   -->
 <!-- Soporte Modo Claro/Oscuro, Licencias, Visibilidad de Contraseñas, -->
 <!-- y Modales. FIX-02-A/B/B2/F (previos) + G/H/I + J/K/L (v3) + M (v4) -->
-<!-- + N/O (v5) — (cierre T-B02-01, Plan de Correcciones 2026-11-22)   -->
+<!-- + N/O (v5) + P (v6) — (Plan de Correcciones 2026-11-22 cerrado +  -->
+<!-- deuda AA dark DOC-02-A cerrada)                                   -->
+<!--                                                                   -->
+<!-- CAMBIOS v6 (2026-12-18 — reemplaza el bloque-02-css v5 vigente    -->
+<!-- en el archivo local de 50.743 líneas [meta app-version 1.0.83 /   -->
+<!-- version.json 1.0.94: desalineación N2 de la auditoría 17/12, sin  -->
+<!-- impacto en B02], donde B02 ocupa 1975-2503; ver DOC-02-B al pie): -->
+<!--   · FIX-02-P (AA modo oscuro — cierre de la deuda DOC-02-A): los  -->
+<!--     2 estados que la v5 dejó anotados como deuda reprobaban AA en -->
+<!--     dark (ratios por script sobre los fondos efectivos,           -->
+<!--     rgba mezclada sobre --m2-card-bg #1e1e24 de BFINAL, L49458):  -->
+<!--       .auth-error 3.99:1 · .device-id-box 4.21:1                  -->
+<!--     Se aclara SOLO el texto vía body.dark-mode — espejo exacto de -->
+<!--     FIX-02-O (regla de oro del Plan v2 / B9.1 aplicada al modo    -->
+<!--     oscuro): bg, borde y padding intactos, claro NO cambia.       -->
+<!--       .auth-error    #ef4444 3.99:1 → #f87171 5.43:1              -->
+<!--       .device-id-box #667eea 4.21:1 → #818cf8 5.16:1              -->
+<!--     Intactos a propósito: .auth-success (5.59:1) y .requirement.  -->
+<!--     .valid (5.92:1 sobre bg #26262e) ya pasan AA en dark — sin    -->
+<!--     regla nueva. Sin clases nuevas; contratos DOM intactos.       -->
+<!--     BFINAL sin tocar (grep: 0 overrides dark de estas clases en   -->
+<!--     L49454-50743 → las reglas body.dark-mode de B02 son palabra   -->
+<!--     final en cascada; B04 aporta solo :empty display:none).       -->
+<!--     Coordinación DOC-01-A: si la deuda success/warning de B01 se  -->
+<!--     cierra en el chat de BFINAL cambiando la paleta semántica     -->
+<!--     compartida, re-revisar estos 2 hex (hoy son locales de B02,   -->
+<!--     no tokens del sistema).                                       -->
+<!--   · DOC-02-B (documental, cero código): refs de DOC-02-A re-      -->
+<!--     verificadas sobre el archivo vigente (50.743 líneas, +1.754   -->
+<!--     vs el build de 48.989 de la v5). Hoy: cabecera B02 1975-2115  -->
+<!--     + <style> 2116-2503. App.abrirModal (23867) sigue toggleando  -->
+<!--     'active' (el alias .modal.activa sigue siendo defensivo).     -->
+<!--     Base .detalle-* de B03: 3296/3308/3313. Ids de B12 vivos:     -->
+<!--     #device-id-display 5908, #btn-copiar-device-id 5911 (chip     -->
+<!--     E-LIC-001, Cambio 2.1 del plan, RESUELTO en markup con        -->
+<!--     .btn-icon — sin clases nuevas de B02), #txt-clave-licencia    -->
+<!--     5924, #licencia-info-panel 5957. Dark tokens BFINAL:          -->
+<!--     card-bg #1e1e24 / card-bg-soft #26262e (49458-49459).         -->
+<!--     .licencia-badge sigue muerta (0 nodos, 0 refs JS). Ratios     -->
+<!--     claros de FIX-02-O re-verificados: 5.66 / 4.99 / 5.20 / 5.88. -->
 <!--                                                                   -->
 <!-- CAMBIOS v5 (2026-12-15 — reemplaza el bloque-02-css v4 vigente   -->
 <!-- en el build v1.0.83 de 48.989 líneas, donde B02 ocupa 1975-2437; -->
@@ -2276,7 +2315,7 @@
     gap: 6px;
   }
 
-  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
+  /* FIX-02-O/P: claro oscurece texto (O) · dark aclara texto (P) — al pie */
   .requirement.valid {
     color: #10b981;
     font-weight: 600;
@@ -2286,7 +2325,7 @@
     color: var(--m2-text-light, #6b7280); /* FIX-02-G + FIX-02-J: antes #94a3b8 */
   }
 
-  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
+  /* FIX-02-O/P: claro oscurece texto (O) · dark aclara texto (P) — al pie */
   .auth-error {
     background-color: rgba(239, 68, 68, 0.1);
     border: 1px solid rgba(239, 68, 68, 0.3);
@@ -2299,7 +2338,7 @@
     gap: 8px;
   }
 
-  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
+  /* FIX-02-O/P: claro oscurece texto (O) · dark aclara texto (P) — al pie */
   .auth-success {
     background-color: rgba(16, 185, 129, 0.1);
     border: 1px solid rgba(16, 185, 129, 0.3);
@@ -2365,7 +2404,7 @@
   /* .activa / .vencida / .demo) fueron purgados: CSS muerto, sin uso */
   /* en el DOM ni el JS (ver changelog v4 para re-hidratarlos).        */
 
-  /* FIX-02-O: en claro este texto se oscurece — zona [FIX-02-O] al pie */
+  /* FIX-02-O/P: claro oscurece texto (O) · dark aclara texto (P) — al pie */
   .device-id-box {
     background-color: rgba(102, 126, 234, 0.06);
     border: 1px solid rgba(102, 126, 234, 0.2);
@@ -2449,18 +2488,22 @@
   }
 
   /* ----------------------------------------------------------------- */
-  /* 5-bis. [FIX-02-O / v5] ESTADOS SEMÁNTICOS — AA MODO CLARO         */
-  /* Solo texto, solo claro (body:not(.dark-mode), regla de oro del   */
-  /* Plan v2 / B9.1): bg, borde y padding intactos; en dark el        */
-  /* selector no matchea y rigen los valores base de arriba. Ratios   */
-  /* verificados por script sobre fondos efectivos (rgba mezclada     */
-  /* sobre --m2-card-bg #ffffff):                                     */
+  /* 5-bis. ESTADOS SEMÁNTICOS — AA [FIX-02-O claro / v5] +            */
+  /* [FIX-02-P oscuro / v6]. Regla de oro del Plan v2 / B9.1 en ambos */
+  /* sentidos: SOLO texto; bg, borde y padding intactos. Claro usa    */
+  /* body:not(.dark-mode); dark usa body.dark-mode. En cada modo el   */
+  /* selector del otro no matchea y rigen los valores base. Ratios    */
+  /* verificados por script sobre fondos efectivos:                   */
+  /*   CLARO (rgba mezclada sobre --m2-card-bg #ffffff):              */
   /*   .auth-error        #ef4444 3.29:1 → #b91c1c 5.66:1             */
   /*   .auth-success      #10b981 2.31:1 → #047857 4.99:1             */
   /*   .requirement.valid #10b981 2.41:1 → #047857 5.20:1 (bg #f8f9fa)*/
   /*   .device-id-box     #667eea 3.43:1 → #4f46e5 5.88:1             */
-  /* Deuda residual en dark, fuera de alcance (DOC-02-A):             */
-  /*   .auth-error 3.99:1 · .device-id-box 4.21:1.                    */
+  /*   OSCURO (rgba mezclada sobre --m2-card-bg #1e1e24 de BFINAL):   */
+  /*   .auth-error        #ef4444 3.99:1 → #f87171 5.43:1  [FIX-02-P] */
+  /*   .device-id-box     #667eea 4.21:1 → #818cf8 5.16:1  [FIX-02-P] */
+  /*   .auth-success #10b981 5.59:1 · .requirement.valid #10b981      */
+  /*   5.92:1 (bg #26262e): ya pasaban AA en dark — sin regla nueva.  */
   /* ----------------------------------------------------------------- */
   body:not(.dark-mode) .auth-error {
     color: #b91c1c;
@@ -2476,6 +2519,18 @@
 
   body:not(.dark-mode) .device-id-box {
     color: #4f46e5;
+  }
+
+  /* [FIX-02-P / v6] Solo los 2 reprobados en dark. Los otros 2       */
+  /* estados ya pasan (5.59:1 / 5.92:1) y NO llevan override: rige    */
+  /* el color base de arriba. Si BFINAL cierra DOC-01-A (success/     */
+  /* warning) cambiando la paleta compartida, re-revisar acá.         */
+  body.dark-mode .auth-error {
+    color: #f87171;
+  }
+
+  body.dark-mode .device-id-box {
+    color: #818cf8;
   }
 
   /* ----------------------------------------------------------------- */
@@ -4344,7 +4399,64 @@
 <!-- =============================================================================== -->
 
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 04 v10 — CSS FRAMEWORK DE VISTAS + HTML DE AUTH Y LEGALES        -->
+<!-- BLOQUE 04 v11 — CSS FRAMEWORK DE VISTAS + HTML DE AUTH Y LEGALES        -->
+<!--                                                                         -->
+<!-- CHANGELOG v10 → v11 (auditoría de consolidación sobre el build          -->
+<!-- vigente de 50.743 líneas — SOLO B04):                                   -->
+<!--                                                                         -->
+<!-- 📝 11-v11-A — Corrección del comentario FIN: decía «El siguiente         -->
+<!--    bloque es BLOQUE 05 v10 (10-v10-E)» y quedó viejo cuando el          -->
+<!--    build subió B05 a v11 (BLOQUE 05 v11 — HEADER GLOBAL + MENÚ          -->
+<!--    CANÓNICO + VISTAS, hoy L6115 del monolítico). Ahora dice             -->
+<!--    BLOQUE 05 v11. Solo comentario, sin efecto runtime.                  -->
+<!--                                                                         -->
+<!-- 📝 11-v11-B — Documental: coordenadas de 10-v10-C re-verificadas         -->
+<!--    por símbolo sobre el build de 50.743 líneas: nav .p04-tabs de        -->
+<!--    Stock = L20083; onclick p04CambiarTab en L20090/20100/20110/         -->
+<!--    20120; secciones tab-p04-* en L20129/20282/20353/20415;              -->
+<!--    #header-global = L8159; body.dark-mode .modal-content (H-02,         -->
+<!--    BFINAL) = L49480. Invariables: .password-requirements ~L2261         -->
+<!--    y .licencia-card ~L2324. Regla vigente: buscar por símbolo.          -->
+<!--                                                                         -->
+<!-- 📝 11-v11-C — Documental: la zona del bloque en el build de              -->
+<!--    50.743 líneas es B04 v11 ~L4346-6113 (10-v10-A citaba                -->
+<!--    «L4346-6053 al extraer» y 10-v10-D «~L4346-6053» sobre el            -->
+<!--    build de 50.044; ambas quedan como histórico).                       -->
+<!--                                                                         -->
+<!-- 🔍 11-v11-D — Auditoría de contratos re-ejecutada sobre el build         -->
+<!--    vigente, sin hallazgos ejecutables:                                  -->
+<!--    · Los 55 IDs que B04 provee a B12/B08/B10 existen y son              -->
+<!--      ÚNICOS en el DOM (único multi-hit: id="link-verify-to-             -->
+<!--      login", 4 hits TODOS en comentarios; el nodo real es uno,          -->
+<!--      L5884, con bind preferente por id en B12 L28274 + fallback).       -->
+<!--    · B08 consume window.p04CambiarTab vía los 4 onclick inline          -->
+<!--      esperados (tab-p04-catalogo/vencimientos/facturas/ajustes)         -->
+<!--      dentro de nav.p04-tabs (L20083).                                   -->
+<!--    · #btn-ir-menu sigue INEXISTENTE (06-v6-B vigente): 0 hits.          -->
+<!--    · H-02 sigue resuelto por BFINAL (body.dark-mode                     -->
+<!--      .modal-content, L49480). Sin acción pendiente de B04.              -->
+<!--    · Los 14 tokens CSS que este bloque consume (--m2-card-bg,           -->
+<!--      --m2-border, --m2-text-dark/mid/light, --m2-primary,               -->
+<!--      --m2-primary-dark, --m2-card-bg-soft, --m2-radius-sm,              -->
+<!--      --m2-font-mono, --m2-success/warning/error/info) están             -->
+<!--      todos definidos en el build.                                       -->
+<!--                                                                         -->
+<!-- ⛔ FUERA DE ALCANCE de B04 (handoff a su chat):                          -->
+<!--    · El aviso «⚠️ Eliminar el bloque PANEL P07: PROVEEDORES del         -->
+<!--      BLOQUE 04» (hoy ~L8309, dentro de B05) quedó obsoleto: B04         -->
+<!--      v10/v11 NO contiene ningún panel P07 (verificado por grep).        -->
+<!--      Es un comentario de B05; su limpieza corresponde al chat           -->
+<!--      de B05, no acá.                                                    -->
+<!--    · B2 restante, B4-B9 del Plan de Acción v2 (PASOS-FALTANTES          -->
+<!--      17/12/2026) y N1-N6: viven en otros bloques/repos. B04 es          -->
+<!--      zona intocable para ese plan (B1-B9 del plan ≠ B04 código).        -->
+<!--                                                                         -->
+<!-- ✅ v11 NO toca CSS ni JS ejecutable ni el HTML de las 5 vistas           -->
+<!--    de auth ni los 2 modales legales: cambios SOLO en comentarios        -->
+<!--    del banner, la versión y el comentario FIN. El framework CSS         -->
+<!--    completo, .auth-banner-warning + variante dark, p04CambiarTab        -->
+<!--    (firma y comportamiento 04-v4-G/H y 05-v5-A/B intactos), el          -->
+<!--    MutationObserver y body.en-auth-view quedan idénticos a v10.         -->
 <!--                                                                         -->
 <!-- CHANGELOG v9 → v10 (auditoría de consolidación — SOLO B04):             -->
 <!--                                                                         -->
@@ -4370,15 +4482,21 @@
 <!--    19890/19952; #header-global ~L8040; .password-requirements           -->
 <!--    ~L2261; .licencia-card ~L2324. Regla: buscar por símbolo,            -->
 <!--    nunca por línea.                                                     -->
+<!--    [11-v11-B] ✔ Coordenadas re-verificadas sobre el build de            -->
+<!--      50.743 líneas (detalle en CHANGELOG v10 → v11).                    -->
 <!--                                                                         -->
 <!-- 📝 10-v10-D — Documental: la zona intocable «B04 v9                      -->
 <!--    (~L3061-4713)» del Plan de Acción v2 (15/12/2026) pasa a             -->
 <!--    «B04 v10 ~L4346-6053» (coords del build de 50.044 líneas).           -->
+<!--    [11-v11-C] ✔ Zona actual sobre el build de 50.743 líneas:            -->
+<!--      ~L4346-6113.                                                       -->
 <!--                                                                         -->
 <!-- 🟠 10-v10-E — Corrección del comentario FIN: decía «El siguiente         -->
 <!--    bloque es BLOQUE 05 v9 (09-v9-D)» y quedó viejo al subir B05         -->
 <!--    a v10 (Plan de Acción v4, 11/12/2026, Fase 3). Ahora dice            -->
 <!--    BLOQUE 05 v10. Solo comentario, sin efecto runtime.                  -->
+<!--    [11-v11-A] ✔ Volvió a quedar viejo: B05 es v11 hoy. El FIN           -->
+<!--      de esta v11 dice BLOQUE 05 v11.                                    -->
 <!--                                                                         -->
 <!-- 🟠 10-v10-F — UX textual: el subtítulo de #vista-forgot decía            -->
 <!--    «Te enviamos un enlace para restablecer tu contraseña» ANTES         -->
@@ -6104,166 +6222,39 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- FIN BLOQUE 04 v10                                                  -->
+<!-- FIN BLOQUE 04 v11                                                  -->
 <!--                                                                    -->
-<!-- El siguiente bloque es BLOQUE 05 v10 (10-v10-E). Comienza          -->
+<!-- El siguiente bloque es BLOQUE 05 v11 (11-v11-A). Comienza          -->
 <!-- su <style id="bloque-05-css">, sin abrir un segundo <body>.       -->
 <!-- El único <body> del documento es el que está arriba, con la       -->
 <!-- clase inicial "en-auth-view" (04-v4-D).                            -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
-<!-- BLOQUE 05 v11 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05A v11 · DIVIDIDO EN 3 PARTES (5A / 5B / 5C)        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05A v11 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
 <!-- CANÓNICAS (PROVEEDORES / IMPRESORA / IMPUESTOS / CUENTA)    -->
 <!-- + MODALES + SCRIPT DE CABECERA                              -->
 <!--                                                            -->
-<!-- CHANGELOG v11 (16/12/2026 — correcciones del análisis del   -->
-<!-- bloque, sin cambios de diseño ni de contratos de IDs):      -->
-<!--                                                             -->
-<!-- 🔴 FIX-05-G (CRÍTICO — H1, CREAR CAJERO) — _escribirDoc       -->
-<!--    escribía licencia_activa: false ([FIX-CAJERO-PENDIENTE])  -->
-<!--    pero el Caso B-1 de firestore.rules v1.12 EXIGE           -->
-<!--    licencia_activa == true (con pagador_uid == uid(),        -->
-<!--    dispositivos == [] y timestamps == request.time): el      -->
-<!--    set() daba permission-denied SIEMPRE → toast «La cuenta   -->
-<!--    de acceso se creó, pero Firestore denegó el perfil» y     -->
-<!--    cuenta Auth huérfana. Vuelve a true (el Caso B del plan,  -->
-<!--    como documenta el comentario de creación del bloque), vía -->
-<!--    la constante _CAJEROS_NACEN_ACTIVOS: si algún día se      -->
-<!--    publica una v1.13 que acepte false (flujo E-LIC-001       -->
-<!--    «pendiente de activación por token»), se cambia SOLO ese  -->
-<!--    valor a false — el panel ya sabe pintar ese estado        -->
-<!--    («Sin licencia», renderCajeros).                          -->
-<!--                                                             -->
-<!-- 🔴 FIX-05-H (ALTO — H2, QUERY POR EMAIL) — la rama            -->
-<!--    email-already-in-use consultaba                           -->
-<!--    usuarios.where('email') SIN filtro de comercio: las       -->
-<!--    reglas v1.12 la deniegan para admins por comercio         -->
-<!--    (riesgo residual documentado, caso 10) → «No se pudo      -->
-<!--    verificar el email existente». Ahora                      -->
-<!--    .where('comercioId','==',cid) + .where('email','==',...): -->
-<!--    dos igualdades, sin índice compuesto; el some() conserva  -->
-<!--    su doble chequeo comercioId + rol.                        -->
-<!--                                                             -->
-<!-- 🟠 FIX-05-I (MEDIA — H3, PERFIL SINCRONIZADO) — guardarPerfil -->
-<!--    gana el binding de #p10-btn-guardar-perfil (B16 cede por  -->
-<!--    b05Bound, FIX-16-05) pero solo escribía cajero_info_v1    -->
-<!--    local: la sync del perfil a Firestore quedó MUERTA en     -->
-<!--    v10 (el handler cedido de B16 era el que la hacía, con    -->
-<!--    los 3 campos del Camino A de FIX-R33). Ahora B05 la       -->
-<!--    ejecuta: update({nombre_display, caja,                    -->
-<!--    fecha_actualizacion_perfil}) solo si hay uid, con         -->
-<!--    try/catch y degradación elegante si está offline o        -->
-<!--    denegado.                                                 -->
-<!--                                                             -->
-<!-- 🟠 FIX-05-J (MEDIA — H4, BACKUP NAMESPACED) — BACKUP_KEYS no   -->
-<!--    cubría las claves por usuario de B07                      -->
-<!--    (turno_activo_v1_<uid>, p05_ultimo_arqueo_v1_<uid>).      -->
-<!--    Nuevo BACKUP_PREFIXES: el export escanea localStorage por -->
-<!--    prefijo (incluye ticket_config_v1::<cid> que ya cubría    -->
-<!--    FIX-05-B); el import sigue restaurando por Object.keys    -->
-<!--    del payload, así que los backups anteriores siguen        -->
-<!--    siendo válidos (tipo y shape del JSON sin cambios).       -->
-<!--                                                             -->
-<!-- 🟡 FIX-05-K (BAJA — H8, POLLERS VISIBLES) — los pollers 3s/15s -->
-<!--    corrían igual con la pestaña en background. Ahora el tick -->
-<!--    se salta si document.hidden y visibilitychange dispara    -->
-<!--    refrescarHeader() al volver (frecuencias y destroy()      -->
-<!--    intactos; referencia nueva _visHandlerRef limpiada en     -->
-<!--    destroy).                                                 -->
-<!--                                                             -->
-<!-- 🟡 FIX-05-L (BAJA — H8b, LOGS) — renderLogs cortaba en 100     -->
-<!--    en silencio. Ahora avisa «…y N más» cuando hay logs       -->
-<!--    fuera del tope (solo UI; sin cambios en B10 ni en los     -->
-<!--    reportes de 25/200).                                      -->
-<!--                                                             -->
-<!-- CHANGELOG v10 (Plan de Acción v4, 11/12/2026 — Fase 3,      -->
-<!-- pasos 3.1/3.2 «Mi Cuenta: contadores reales»):              -->
+<!-- PARTE 5A de 3. Contenido de cada parte:                    -->
+<!--   5A = CSS completo (<style> bloque-05-css)                -->
+<!--   5B = HTML: header global, menú, vistas P07/P08/          -->
+<!--        P09/P10, modales y scripts inline de vistas         -->
+<!--   5C = <script> window.Bloque05 (IIFE indivisible)         -->
 <!--                                                            -->
-<!-- 🟢 F3-3.1 (FASE 3 v4) — cargarInfoSistema() pasa a async y   -->
-<!--    deja de leer localStorage «productos_v1» (clave muerta:  -->
-<!--    los productos viven en IndexedDB/Firestore vía B11).     -->
-<!--    · PRODUCTOS: cantidad real vía Data.todos('productos'),  -->
-<!--      la misma API que usa el resto del sistema. Online lee  -->
-<!--      Firestore; sin conexión cae a la caché local de B11,   -->
-<!--      así que se muestra el último dato conocido en lugar de -->
-<!--      «—». Comercio recién creado: «0», sin «—» ni NaN.      -->
-<!--    · VENTAS: deja de estar fijado en «—» (deuda del plan    -->
-<!--      v2 pendiente desde entonces). Se consultan las ventas  -->
-<!--      del comercio vía Data.todos('ventas') y se renderizan  -->
-<!--      en tres líneas compactas dentro de la tarjeta, en la   -->
-<!--      caja nueva #p10-ventas-resumen: (1) cantidad de        -->
-<!--      ventas, (2) importe total facturado, (3) desglose por  -->
-<!--      cajero (nombre + total facturado + cantidad de cada    -->
-<!--      uno, ordenado por total, tope 5 + «y N cajeros más»).  -->
-<!--      Sin ventas: «0 ventas», «$ 0,00» y «Sin ventas».       -->
-<!--    · El valor se recalcula al entrar a la pestaña Sistema   -->
-<!--      y al tocar «Actualizar información»: los bindings ya   -->
-<!--      existentes (click de p10-tab y p10-btn-actualizar-info)-->
-<!--      no cambian; solo cambia la implementación.             -->
-<!--    · Conservados intactos los campos existentes: versión,   -->
-<!--      almacenamiento, última sincronización, cola pendiente  -->
-<!--      y conexión.                                            -->
-<!--    · Token de re-entrada (_infoSistemaToken): si la función -->
-<!--      se dispara de nuevo mientras un await está en vuelo,   -->
-<!--      la corrida vieja aborta y no pisa el resultado nuevo.  -->
-<!--    · Moneda por _fmtMoneda (usa App.formatearMoneda de B10; -->
-<!--      con fallback local si B10 no está).                    -->
+<!-- MONTAJE: pegar 5A → 5B → 5C EN ESE ORDEN, en el            -->
+<!-- mismo lugar donde estaba el bloque (y borrar el            -->
+<!-- bloque viejo). El código entre banderas es el              -->
+<!-- original BYTE A BYTE; solo se agregan banderas.            -->
 <!--                                                            -->
-<!-- 📝 COEXISTENCIA CON B16 — Cuenta.actualizarInfo() (B16)     -->
-<!--    también escribe p10-info-productos/ventas con counts    -->
-<!--    simples al entrar a Mi Cuenta, pero su bind() del botón  -->
-<!--    respeta la marca b05Bound: B05 sigue siendo el ÚNICO     -->
-<!--    dueño de «Actualizar información» y del desglose nuevo.  -->
-<!--    Al abrir la pestaña Sistema, esta función es la última   -->
-<!--    en escribir y la fuente visible. El desglose             -->
-<!--    (#p10-ventas-*) solo lo escribe B05: sin disputa de      -->
-<!--    markup (patrón [FIX-16-05]).                             -->
-<!--                                                            -->
-<!-- 🟡 NOTA OFFLINE — Data.todos('ventas') sin conexión entrega -->
-<!--    la caché local de B11, limitada a las 300 ventas más     -->
-<!--    recientes (_CACHE_MAX_ITEMS.ventas): cantidad, total y   -->
-<!--    desglose reflejan ese último dato conocido, exactamente  -->
-<!--    lo que pide el paso 3.1.                                 -->
-<!--                                                            -->
-<!-- QA PASO 3.2 (coincidencia, sobre el dispositivo real y con  -->
-<!--    la Fase 1 ya aplicada):                                  -->
-<!--    (1) PRODUCTOS iguala la lista de Stock (contando lo      -->
-<!--        vendido en negativo).                                -->
-<!--    (2) El total facturado iguala la suma del histórico de   -->
-<!--        ventas visible en Caja.                              -->
-<!--    (3) El desglose por cajero coincide con los usuarios     -->
-<!--        que de hecho registraron ventas en la cola de        -->
-<!--        impresiones.                                         -->
-<!--    (4) Comercio recién creado: «0 productos», «0 ventas»,   -->
-<!--        «$ 0,00», «Sin ventas» — sin «—» ni NaN.             -->
-<!--    (5) Modo avión: los contadores conservan el último dato  -->
-<!--        conocido (caché), no vuelven a «—».                  -->
-<!--                                                            -->
+<!-- CHANGELOG REPARTIDO: acá solo las entradas que             -->
+<!-- tocan esta parte (5); el mapa completo va al               -->
+<!-- final. Los FIX de las otras partes no van acá.             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CHANGELOG (solo entradas que afectan a esta parte)         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 <!-- CHANGELOG v9 (Plan de Acción v3, 03/12/2026):              -->
-<!--   🟠 F4.4 (paso 10) — Tab y panel «Seguridad» en Mi Cuenta   -->
-<!--      (HTML acá; wiring y render en B16): estado de          -->
-<!--      verificación del email + reenvío con límite temporal   -->
-<!--      + cambio de contraseña. Disponible para TODOS los     -->
-<!--      roles (sin data-solo-admin). El render perezoso del   -->
-<!--      tab llama a Cuenta.renderSeguridad() (B16).           -->
-<!--                                                            -->
-<!-- 🟠 FIX-05-D (MEDIA — TUTORIAL ARCA) — Los captions h4/p de   -->
-<!--    #modal-p10-arca-tutorial contradecían a los SVG          -->
-<!--    didácticos [FIX-16-11] de B16: decían "AFIP",            -->
-<!--    "Descargar el certificado", "Generar la clave privada"   -->
-<!--    y "Punto de venta", cuando el flujo real dibujado es     -->
-<!--    Clave Fiscal (ARCA) → certificado digital (WSAA) →       -->
-<!--    cargar el .crt/.key en Mejora 2. Ahora título y          -->
-<!--    descripción de los 3 pasos son coherentes con la imagen. -->
-<!--    NO se tocan los SVG (contenido B16) ni la navegación     -->
-<!--    (B05 v7 intacta).                                        -->
-<!--                                                             -->
-<!-- 🟡 FIX-05-E (BAJA — UX) — mostrarPasoArca() solo toggleaba   -->
-<!--    .activo en los puntos de progreso: .completado (verde,   -->
-<!--    definido en CSS desde v5) era estado muerto porque B05   -->
-<!--    posee los botones y los helpers de B16 no llegan a       -->
-<!--    correr. El punto de los pasos ya dados queda verde.      -->
-<!--                                                             -->
 <!-- 🟠 FIX-05-F (MEDIA — CONTRASTE AA) — .p08-zona-central       -->
 <!--    (hint de la zona arrastrable del ticket) usaba color     -->
 <!--    #888 (3.54:1 sobre blanco, reprobado AA) y borde #bbb    -->
@@ -6272,63 +6263,8 @@
 <!--    a #2a2a32 y el token a #a8a8b0. Clase compartida con el  -->
 <!--    diseñador de B16: solo color/borde, cero layout.         -->
 <!--                                                             -->
-<!-- 🟡 FIX-05-G (BAJA — ROBUSTEZ) — p10-arca-cert: guard         -->
-<!--    simétrico (además respeta b16p2Bound, espejo del bind()  -->
-<!--    de B16) y lógica del grupo de clave privada alineada a   -->
-<!--    B16 v7: SOLO se muestra para .crt (con .pem no se pide   -->
-<!--    .key aparte y el grupo se oculta). Antes B05 lo mostraba -->
-<!--    para cualquier archivo y el handler condicional de B16   -->
-<!--    quedaba muerto por el guard b05Bound.                    -->
-<!--                                                             -->
-<!-- ⚪ EVALUADO — SIN CAMBIO (placeholders offline): los         -->
-<!--    "[Imagen del paso N]" del HTML son el fallback que       -->
-<!--    _poblarTutorialArcaDefecto() de B16 reemplaza al         -->
-<!--    arranque (regex ^\[Imagen del paso). Si B05 cambiara     -->
-<!--    ese texto, el regex dejaría de matchear y bloquearía     -->
-<!--    los SVG reales. Fallback offline real = traspaso B16.    -->
-<!--                                                             -->
-<!--                                                             -->
 <!-- CHANGELOG RESPECTO A v6 → v7 (Plan de Correcciones          -->
 <!-- 2026-11-22 — SOLO las tareas del bloque B05: T-B05-01..10): -->
-<!--                                                            -->
-<!-- 🟣 T-B05-01 (CRÍTICA) — Header: marca "Mejora2" clickeable. -->
-<!--    #p05-btn-home ahora envuelve logo + nombre: logo = SVG   -->
-<!--    inline idéntico al favicon de B00 (gradiente violeta     -->
-<!--    #667eea→#764ba2, rect rx=22 y "M2" blanco); el título    -->
-<!--    #p05-comercio-nombre pasa a texto FIJO "Mejora2" (deja   -->
-<!--    de ser h1: dentro de un <button> solo hay phrasing). El  -->
-<!--    nombre del comercio se mudó al desplegable de usuario    -->
-<!--    (#p05-ud-comercio) y cargarNombreComercio() lo escribe   -->
-<!--    ahí con el MISMO orden de lectura de v6. Handler e ID    -->
-<!--    del botón sin cambios; la regla body:has() de B04 que    -->
-<!--    oculta #header-global NO se toca.                        -->
-<!--                                                            -->
-<!-- 🟣 T-B05-02 (CRÍTICA) — Desplegable de usuario (violeta+    -->
-<!--    rosa). Trigger .p05-user-trigger: punto de estado de     -->
-<!--    caja (.p05-user-dot verde abierta / roja cerrada) +      -->
-<!--    #header-usuario-nombre + chevron. Desplegable            -->
-<!--    .p05-user-dropdown con: nombre completo (#p05-ud-nombre),-->
-<!--    chip de rol, gmail (#p05-ud-email → Mi Cuenta), el badge -->
-<!--    de caja MOVIDO acá (#header-estado-caja → Control de     -->
-<!--    Caja) y Cerrar Sesión (#p05-btn-logout). Los IDs         -->
-<!--    header-estado-caja, header-caja-texto,                   -->
-<!--    header-usuario-nombre y p05-btn-logout SE CONSERVAN      -->
-<!--    (mover, no renombrar). Cierra con: clic afuera, Esc,     -->
-<!--    navegación de vista o al ejecutar un item.               -->
-<!--    aria-haspopup / aria-expanded / role="menu".             -->
-<!--    sincronizarEstadoCaja() también pinta el punto;          -->
-<!--    sincronizarUsuario() escribe nombre/email/chip.          -->
-<!--                                                            -->
-<!-- 🟣 T-B05-03 (ALTA) — Chip de rol ADMINISTRADOR/CAJERO en el -->
-<!--    desplegable (#p05-ud-rol). Fuente: rol_actual_v1 /       -->
-<!--    usuario_actual_v1.rol (mismos valores que lee _esAdmin). -->
-<!--                                                            -->
-<!-- 🟣 T-B05-04 + T-B05-07 — Borrados los 4 botones "← Menú" de -->
-<!--    las cabeceras P07/P08/P09/P10 (la vuelta al menú es el   -->
-<!--    logo). La delegación [data-navegar] [FIX-15-T] queda     -->
-<!--    INTACTA para B17 (footer + vistas legales). Los botones  -->
-<!--    equivalentes de B04 (licencia), B06 (POS) y B08 (Stock)  -->
-<!--    corresponden a los chats de esos bloques.                -->
 <!--                                                            -->
 <!-- 🟣 T-B05-05 (ALTA) — Menú: grilla fija 4 arriba / 3 abajo   -->
 <!--    en PC (override de B03 desde B05: mismo orden en el      -->
@@ -6347,19 +6283,6 @@
 <!--    sombra para que el contenido scrolleado detrás no se     -->
 <!--    mezcle); en móvil fluye igual que en v6.                 -->
 <!--                                                            -->
-<!-- 🟣 T-B05-08 (ALTA) — Modal cajero: ojito (.p05-toggle-pass, -->
-<!--    wiring LOCAL en bindP10 para NO chocar con el wiring     -->
-<!--    global de B12 sobre .toggle-password → sin doble toggle) -->
-<!--    + checklist en vivo de 5 requisitos (#p10-pass-reqs)     -->
-<!--    con las MISMAS regex que _validarPassword de B12;        -->
-<!--    #p10-btn-crear-cajero queda deshabilitado hasta cumplir  -->
-<!--    los 5 (abrirCrearCajero resetea el checklist).           -->
-<!--    _passwordValida alinea su regex de símbolo a [@$!%*?&].  -->
-<!--    El aviso "si el cajero ya existe su contraseña actual no -->
-<!--    se modifica" se CONSERVA. La creación real (secondaryApp -->
-<!--    + doc Caso B de FIX-15-P) no se toca; el bug de          -->
-<!--    permisos/licencia al crear es T-B16-03 (chat de B16).    -->
-<!--                                                            -->
 <!-- 🟣 T-B05-09 + T-B05-10 (ALTA) — Contraste modo claro en     -->
 <!--    P07/Proveedores y P09/Impuestos: los FALLBACKS de los    -->
 <!--    tokens de texto del CSS y del JS de B05 se sincronizan   -->
@@ -6374,204 +6297,40 @@
 <!--    cajero / impresión), T-B185-01..04 (USB/OTG), T-BF-01,   -->
 <!--    T-LIM-01 / T-LIM-02.                                     -->
 <!--                                                            -->
-<!-- CHANGELOG RESPECTO A v5 (contexto: BLOQUE 16 v6 ya VIVO en  -->
-<!-- el documento — Impresora/Impuestos/Cuenta existen y        -->
-<!-- arrancan por navegación vía FIX-16-NAV, y sus bindings de  -->
-<!-- botones/tabs de P09/P10 CEDEN ante B05 por los flags       -->
-<!-- dataset.b05* — deferencia FIX-16-05: estos botones y tabs  -->
-<!-- son de B05).                                               -->
-<!--                                                            -->
-<!-- 🔴 FIX-05-A (CRÍTICO — IMPUESTOS) — guardarConfigImpuestos -->
-<!--    guardaba SOLO en localStorage (config_impuestos_v1).    -->
-<!--    Con B16 v6 vivo, Impuestos.init (remote-first:          -->
-<!--    configRemota || configLocal) corre en cada navegación   -->
-<!--    al panel y REESCRIBE el localStorage con el valor de    -->
-<!--    Firestore — campo que B12 siembra al crear el comercio  -->
-<!--    (config_impuestos) — con lo cual el guardado se         -->
-<!--    revertía en silencio al reabrir el panel. Ahora:        -->
-<!--    (1) valida las 3 alícuotas 0–100 (espejo MEJORA-M1 de   -->
-<!--    B16: NaN o fuera de rango → default); (2) persiste la   -->
-<!--    shape canónica de B12/B16 en Firestore vía Data.set     -->
-<!--    config/comercio {config_impuestos} merge:true           -->
-<!--    (admin-only, reglas esDuenioDelComercio, igual que el   -->
-<!--    resto de los guardados de config de B05); (3) mantiene  -->
-<!--    el alias condicion_iva junto a condicion para           -->
-<!--    compatibilidad de lectores; (4) errores diferenciados   -->
-<!--    (permission-denied vs sincronización pendiente).        -->
-<!--                                                            -->
-<!-- 🟠 FIX-05-B (MEDIA — BACKUP) — BACKUP_KEYS no incluía      -->
-<!--    ticket_config_v1 (clave del diseño de ticket de B16     -->
-<!--    v6: logo, tamaño, encabezados, horarios) ni sus         -->
-<!--    variantes namespaced ticket_config_v1::<comercioId>.    -->
-<!--    El export no respaldaba nada del módulo Impresora.      -->
-<!--    Ahora: la clave base entra en BACKUP_KEYS, el export    -->
-<!--    enumera dinámicamente los sufijos '::cid' y el import   -->
-<!--    restaura TODO lo que trae el payload (Object.keys).      -->
-<!--                                                            -->
-<!-- 🟡 FIX-05-C (HIGIENE) — _modalesBound se declara en el     -->
-<!--    literal del objeto (antes se asignaba dinámicamente).   -->
-<!--                                                            -->
-<!-- CHANGELOG RESPECTO A v4:                                    -->
-<!--                                                            -->
-<!-- 🔴 FIX-15-N (CRÍTICO — NAVEGACIÓN) — B05 absorbe la         -->
-<!--    responsabilidad de [data-panel] que tenía asignada       -->
-<!--    B16 P2 (_configurarNavegacionPaneles). Verificado en     -->
-<!--    el documento: BLOQUE 16 NO EXISTE como script, así que   -->
-<!--    en v4 los 7 botones .menu-item del menú y el botón       -->
-<!--    "← Menú" de B08 (Stock) estaban MUERTOS (sin handler     -->
-<!--    en todo el archivo; solo B06 tenía un fallback propio    -->
-<!--    para el POS). Ahora: (1) al bindear se marca             -->
-<!--    dataset.b16NavBound='1' en todos los [data-panel], lo    -->
-<!--    que hace que el fallback de B06 se auto-desactive con    -->
-<!--    su propio mensaje "[B06] Botón ← ya enganchado";         -->
-<!--    (2) listener delegado a nivel document (cubre también    -->
-<!--    elementos inyectados a futuro). App.navegar() soporta    -->
-<!--    los 7 targets + menu. Sin cambios de HTML ni CSS.        -->
-<!--                                                            -->
-<!-- 🔴 FIX-15-O (CRÍTICO — TABS) — Binding de las tabs .p09-tab -->
-<!--    (Impuestos) y .p10-tab (Mi Cuenta), que en v4 NO tenían  -->
-<!--    ningún handler (B15 solo toca .p07-tab de proveedores).  -->
-<!--    Patrón espejo del binding de B15: guard por elemento,    -->
-<!--    scope por contenedor, sincroniza .active + display,      -->
-<!--    restaura el panel si el target no existe. Incluye los       -->
-<!--    subtabs p07 (ventas/compras) del Libro IVA anidados en   -->
-<!--    #vista-impuestos (el selector de B15 está scoped a       -->
-<!--    #vista-proveedores, así que no colisiona).               -->
-<!--                                                            -->
-<!-- 🔴 FIX-15-P (CRÍTICO — MÓDULO P10) — La vista Mi Cuenta     -->
-<!--    pasa de 100% decorativa a modo mínimo operativo:         -->
-<!--    · Mi Perfil: muestra email/rol/device y GUARDA          -->
-<!--      cajero_info_v1 (ver FIX-15-S).                        -->
-<!--    · Cajeros: lista real desde Firestore (colección        -->
-<!--      usuarios, filtros de igualdad — no exige índice).     -->
-<!--    · Crear Cajero: MÓDULO RECONSTRUIDO según el Bloque 3   -->
-<!--      del Plan de Corrección (era el hallazgo "el botón no  -->
-<!--      hace nada"): app secundaria 'creador-cajeros' para    -->
-<!--      no perder la sesión del admin + signOut en finally;   -->
-<!--      doc usuarios/{uid} en formato exacto del Caso B:      -->
-<!--      rol cajero, licencia_activa true, licencia_tipo       -->
-<!--      cajero, pagador_uid = uid del admin (habilita la      -->
-<!--      auto-activación BUG-16-D de B12), comercioId del      -->
-<!--      admin, dispositivos [], email derivado                -->
-<!--      usuario+cajeroN@dominio, fecha_registro y terminos    -->
-<!--      con serverTimestamp. Email ya registrado + mismo      -->
-<!--      comercio → éxito sin tocar contraseña (texto del     -->
-<!--      propio modal). permission-denied → guía concreta de   -->
-<!--      licencia, no error genérico.                          -->
-<!--    · Datos del Comercio / Datos Fiscales: carga y guarda   -->
-<!--      en config/comercio vía Data.set merge:true (reglas:   -->
-<!--      esDuenioDelComercio).                                 -->
-<!--    · ARCA: estado, tutorial con wizard (3 pasos),          -->
-<!--      vincular con metadatos (entorno, punto de venta,      -->
-<!--      nombres de archivo; NUNCA el contenido ni la          -->
-<!--      contraseña del certificado) y desvincular. El test    -->
-<!--      real de conexión queda pendiente del backend F3 y     -->
-<!--      lo dice la UI.                                        -->
-<!--    · Errores: panel alimentado por App.getLogs() (mismos   -->
-<!--      datos que el reporte exportado), filtros por estado,  -->
-<!--      envío por WhatsApp por log (App.enviarLogPorWhatsApp) -->
-<!--      y en lote, copiar todo, auto-refresh vía              -->
-<!--      App._registrarHookLog.                                -->
-<!--    · Sistema: versión, productos, storage, última sync     -->
-<!--      (Data.getUltimaSync), cola (Data.obtenerCola),        -->
-<!--      conexión (App.esOnline); backup de configuración      -->
-<!--      local export/import con whitelist de claves.          -->
-<!--    · Los 4 modales propios (p08-pesables + 3 p10) ahora    -->
-<!--      se CIERRAN: × / Cancelar / backdrop / Escape. En v4   -->
-<!--      podían abrirse pero no cerrarse (ningún bloque        -->
-<!--      bindeaba sus botones).                                -->
-<!--                                                            -->
-<!-- 🟠 FIX-15-Q (COMPLETITUD) — #menu-badge-cola tenía CERO    -->
-<!--    escritores (B16 P1 _actualizarBadgeCola no existe).     -->
-<!--    Ahora se sincroniza desde cola_impresion_v1 (array,     -->
-<!--    número u objeto): muestra contador si hay items,        -->
-<!--    permanece oculto si no. En el poller de 3s y en el      -->
-<!--    listener 'storage'.                                     -->
-<!--                                                            -->
-<!-- 🟠 FIX-15-R (ROBUSTEZ) — El fallback de cerrarSesion()      -->
-<!--    (cuando Auth no está disponible) limpia la MISMA lista  -->
-<!--    de claves que el logout real de B12 (18 claves, FIX-12- -->
-<!--    I/A.1/A.2), en lugar de solo 5. Igual que B12, NO       -->
-<!--    borra turno_activo_v1 (el turno pertenece al comercio). -->
-<!--                                                            -->
-<!-- 🟠 FIX-15-S (COMPLETITUD) — #p10-btn-guardar-perfil escribe -->
-<!--    cajero_info_v1 ({nombre, caja, uid, ts}). En v4 NADIE   -->
-<!--    escribía esa clave: solo se leía (B05/B07/B13) y se     -->
-<!--    borraba (B12), por lo que la rama cajeroInfo.nombre de  -->
-<!--    sincronizarUsuario() y el listener [FIX-15-K] eran      -->
-<!--    código muerto. Al guardar, el header refleja el cambio  -->
-<!--    al instante (llamada directa en la misma pestaña).      -->
-<!--                                                            -->
-<!-- 🟠 FIX-15-T (ROBUSTEZ) — [data-navegar] pasa de            -->
-<!--    querySelectorAll-en-init a DELEGACIÓN document-level:   -->
-<!--    los botones inyectados después del init (BLOQUE FINAL   -->
-<!--    inserta cards en #p10-tab-sistema) también quedan       -->
-<!--    cubiertos. Un solo listener, sin flags por elemento.    -->
-<!--                                                            -->
-<!-- 🟡 FIX-15-U (UX) — El modal p08-pesables ahora es cerrable  -->
-<!--    (× / Cerrar / backdrop / Esc, ver FIX-15-P). Sus         -->
-<!--    contenidos internos (agregar productos, imprimir        -->
-<!--    etiquetas) siguen pendientes del módulo Impresora y     -->
-<!--    quedan documentados como tal.                           -->
-<!--                                                            -->
-<!-- ✅ Preservados íntegros de v4 (CSS y HTML byte a byte):     -->
-<!--   · Header global, vista menú canónico, las 4 vistas       -->
-<!--     (proveedores, impresora, impuestos, cuenta).           -->
-<!--   · Los 9 modales (P07 ×5, P08 ×1, P10 ×3).                -->
-<!--   · CSS #bloque-05-css sin cambios.                        -->
-<!--   · FIX-15-A (P07 tabs siguen en B15), FIX-15-C (no        -->
-<!--     escribir #menu-user-name/role), FIX-15-D (listener     -->
-<!--     storage), FIX-15-E (arranque único _arrancar),         -->
-<!--     FIX-15-F (cerrarSesion centralizado), FIX-15-G (API    -->
-<!--     refrescarHeader), FIX-15-I (guard pollers),            -->
-<!--     FIX-15-J (App.__initFallo), FIX-15-K (storage de       -->
-<!--     cajero_info_v1), FIX-15-L (destroy).                   -->
-<!--                                                            -->
-<!-- ⚠️ PENDIENTE (fuera del alcance de B05, documentado para   -->
-<!--    próximos bloques):                                      -->
-<!--   · Motor completo del P08 (diseñador de ticket, horarios, -->
-<!--     cola de impresión) — módulo Impresora (B16 P1).        -->
-<!--   · Libro IVA compras con detalle fiscal por comprobante   -->
-<!--     y test real de ARCA — backend F3 (Cloud Functions).    -->
-<!--   · El bug de arranque E-SYS-003 vive en B10              -->
-<!--     (PersistentMultipleTabManager) — es el Bloque 1 del    -->
-<!--     plan, NO se corrige dentro de B05.                     -->
-<!--                                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MAPA DEL CHANGELOG (qué entrada vive en qué parte):        -->
+<!--   v11: FIX-05-G cajero, H email, I perfil, J backup,       -->
+<!--         K pollers, L logs ......................... 5C     -->
+<!--   v10: F3-3.1 contadores Sistema, COEXISTENCIA B16,        -->
+<!--         NOTA OFFLINE, QA 3.2 ...................... 5C     -->
+<!--         (#p10-ventas-resumen del markup ........... 5B)    -->
+<!--   v9:  F4.4 tab Seguridad ...................... 5B        -->
+<!--         FIX-05-D captions ARCA ................. 5B        -->
+<!--         FIX-05-E pasos ARCA .................... 5C        -->
+<!--         FIX-05-F contraste zona central ........ 5A        -->
+<!--         FIX-05-G robustez cert ................. 5C        -->
+<!--         EVALUADO placeholders offline .......... 5B        -->
+<!--   v7:  T-B05-01 header marca ................... 5B        -->
+<!--         T-B05-02 desplegable ........... 5B + 5C           -->
+<!--         T-B05-03 chip rol .............. 5B + 5C           -->
+<!--         T-B05-04/07 botones «← Menú» ......... 5B          -->
+<!--         T-B05-05 menú grilla .......... 5A + 5B            -->
+<!--         T-B05-06 preview sticky ....... 5A + 5B            -->
+<!--         T-B05-08 ojito + checklist .... 5B + 5C            -->
+<!--         T-B05-09/10 contraste claro ... 5A + 5C            -->
+<!--         NO incluidas (otros bloques) . 5A/5B/5C            -->
+<!--   v5:  FIX-05-A impuestos, B backup ticket,                -->
+<!--         C higiene .............................. 5C        -->
+<!--   v4:  FIX-15-N navegación, O tabs, P módulo P10,          -->
+<!--         Q badge cola, R logout fallback, S perfil,         -->
+<!--         T delegación, U pesables, preservados              -->
+<!--         v4, pendientes ........................ 5C         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CONSUMIDORES — CLASES CSS que usan otros bloques:          -->
 <!-- ═══════════════════════════════════════════════════════════ -->
 <!-- CONSUMIDORES ACTUALES DE B05 (actualizado en v8)           -->
 <!-- ═══════════════════════════════════════════════════════════ -->
-<!--                                                            -->
-<!-- IDs consumidos por OTROS bloques:                           -->
-<!--   · #header-global           → B04 (body.en-auth-view,      -->
-<!--                                 body:has(...) : lo oculta). -->
-<!--   · #menu-user-name          → B12 (_actualizarMenuUsuario).-->
-<!--   · #menu-user-role          → B12 (_actualizarMenuUsuario).-->
-<!--   · #menu-badge-cola         → B05 [FIX-15-Q]. El badge de  -->
-<!--                                 LOGS es otro elemento y lo  -->
-<!--                                 gestiona B16 v6.            -->
-<!--   · #menu-badge-logs         → B10 (_actualizarBadgeLogs).  -->
-<!--   · [data-panel] (7 botones + "←" de B06/B08)               -->
-<!--                              → B05 [FIX-15-N]. B16 v6       -->
-<!--                                 (FIX-16-05) cede estos      -->
-<!--                                 clicks a B05 (stopProp).    -->
-<!--   · [data-solo-admin]        → B12 (oculta para no-admin).  -->
-<!--   · #p05-user-menu-trigger / #p05-user-dropdown             -->
-<!--                              → B05 v7 [T-B05-02].           -->
-<!--   · #p05-ud-nombre / #p05-ud-email / #p05-ud-rol /           -->
-<!--     #p05-ud-comercio / #p05-user-dot                        -->
-<!--                              → B05 v7 [T-B05-02/03].        -->
-<!--   · #btn-cerrar-sesion-menu → ELIMINADO en v7 [T-B05-05]     -->
-<!--     (el logout vive en #p05-btn-logout del desplegable).     -->
-<!--   · #p07-* y modales #modal-p07-*                            -->
-<!--                              → B15 (tabs, modales, listas). -->
-<!--   · #p08-form / #p08-cola-*  → pendiente (Impresora).       -->
-<!--   · #p09-tab-config etc.     → B05 v5 [FIX-15-O/P].         -->
-<!--   · #p10-*                   → B05 v5 [FIX-15-P/S].         -->
-<!--   · .p10-card                → BLOQUE FINAL inserta cards    -->
-<!--                                 (tema, notif) en            -->
-<!--                                 #p10-tab-sistema.           -->
-<!--   · .modal / .modal-content / .modal-grande                  -->
-<!--                              → patrón estándar de B01/B04.  -->
 <!--                                                            -->
 <!-- Clases CSS consumidas por OTROS bloques:                    -->
 <!--   · .p08-zona-central → diseñador de ticket B16 (solo color -->
@@ -6582,22 +6341,7 @@
 <!--   · .p09-tab-content / .p10-tab-content                     -->
 <!--                              → B05 v5 togglean display.     -->
 <!--                                                            -->
-<!-- Atributos consumidos por OTROS bloques:                     -->
-<!--   · [data-navegar]           → B17 (footer + vistas         -->
-<!--                                 legales). B05 los bindea    -->
-<!--                                 por delegación [FIX-15-T].  -->
-<!--                                                            -->
-<!-- API pública de window.Bloque05:                             -->
-<!--   · init()                  → arranque del bloque.          -->
-<!--   · refrescarHeader()       → API pública (incluye badge).  -->
-<!--   · cerrarSesion()          → usado por #p05-btn-logout     -->
-<!--                               (#btn-cerrar-sesion-menu       -->
-<!--                               eliminado en v7 [T-B05-05]).   -->
-<!--   · destroy()               → cleanup completo (incluye     -->
-<!--                               delegaciones [FIX-15-P/T]).    -->
-<!--                                                            -->
 <!-- ═══════════════════════════════════════════════════════════ -->
-
 <style id="bloque-05-css">
   /* ─────────────────────────────────────────────────────────── */
   /* HEADER GLOBAL                                              */
@@ -8151,6 +7895,285 @@
     }
   }
 </style>
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- FIN PARTE 5A (1/3) · CSS COMPLETO                          -->
+<!-- Continúa en BLOQUE-05B-v11.txt (HTML: header +             -->
+<!-- menú + vistas P07/P08/P09/P10 + modales).                  -->
+<!-- Al pegar, mantener el orden 5A → 5B → 5C.                  -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05B v12 · DIVIDIDO EN 3 PARTES (5A / 5B / 5C)        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05B v12 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
+<!-- CANÓNICAS (PROVEEDORES / IMPRESORA / IMPUESTOS / CUENTA)    -->
+<!-- + MODALES + SCRIPT DE CABECERA                              -->
+<!--                                                            -->
+<!-- PARTE 5B de 3. Contenido de cada parte:                    -->
+<!--   5A = CSS completo (<style> bloque-05-css)                -->
+<!--   5B = HTML: header global, menú, vistas P07/P08/          -->
+<!--        P09/P10, modales y scripts inline de vistas         -->
+<!--   5C = <script> window.Bloque05 (IIFE indivisible)         -->
+<!--                                                            -->
+<!-- MONTAJE: pegar 5A → 5B → 5C EN ESE ORDEN, en el            -->
+<!-- mismo lugar donde estaba el bloque (y borrar el            -->
+<!-- bloque viejo). El código entre banderas es el              -->
+<!-- original BYTE A BYTE; solo se agregan banderas. En v12     -->
+<!-- se aplicó además B8-5B (única modificación: ver CHANGELOG). -->
+<!--                                                            -->
+<!-- CHANGELOG REPARTIDO: acá solo las entradas que             -->
+<!-- tocan esta parte (14); el mapa completo va al              -->
+<!-- final. Los FIX de las otras partes no van acá.             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CHANGELOG (solo entradas que afectan a esta parte)         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CHANGELOG v12 (Modificaciones BLOQUE 05 ABC, 17/12/2026 —    -->
+<!--   B8 PANEL-ADMIN-ERRORES, parte HTML):                      -->
+<!--                                                            -->
+<!-- 🟠 B8-5B (MEDIA — SUBIDA MANUAL DE LOGS) — Tercer botón      -->
+<!--    «☁ Subir ahora» (#p10-btn-log-subir) en #p10-log-acciones -->
+<!--    del tab Errores de P10 (#p10-tab-logs). El tab solo       -->
+<!--    ofrecía «📋 Copiar todos» y «📤 Enviar todos por WhatsApp»: -->
+<!--    no había forma de forzar la subida de la cola de errores  -->
+<!--    pendientes a Firestore (auditoría 17/12: «Sin listener    -->
+<!--    'online' ni botón "Subir ahora" en el HTML»).             -->
+<!--    · Markup puro, SIN lógica propia (regla de oro): el       -->
+<!--      wiring vive en 5C [B8-5C]. El click delega por API en   -->
+<!--      la vía de subida de B11 / _subirLogAFirestore           -->
+<!--      (E-SYS-003) — hoy: Data.forzarSincronizacion()          -->
+<!--      [FIX-11-10] — con feedback _toast + renderLogs.         -->
+<!--    · Nace deshabilitado (disabled + title explicativo): 5B   -->
+<!--      es markup estático y no conoce el estado de la cola;    -->
+<!--      5C lo habilita/deshabilita según Data.obtenerCola().    -->
+<!--    · IDs existentes intactos: p10-btn-log-copiar y           -->
+<!--      p10-btn-log-enviar-todos se conservan byte a byte.      -->
+<!--                                                            -->
+<!-- 🟠 B8-5C (pareja de este cambio; vive en 5C, NO acá):         -->
+<!--    listener 'online' (mismo patrón que FIX-05-K, con         -->
+<!--    _onlineHandlerRef y limpieza en destroy()) + wiring del   -->
+<!--    «Subir ahora». Recordar pedirlo en el chat de 5C: sin     -->
+<!--    5C el botón se ve pero no hace nada.                      -->
+<!--                                                            -->
+<!-- ⚪ EVALUADO — SIN CAMBIO (condicionales del plan sin          -->
+<!--    disparador hoy): (a) B2-5B selector sistema/USB en P08 —  -->
+<!--    opcional, requiere decisión de diseño y wiring de B16;    -->
+<!--    (b) B6-5B ítem de menú «Promos» — PromosCore no existe    -->
+<!--    aún (B6 PENDIENTE), el router no tiene panel promos y 8   -->
+<!--    ítems romperían la grilla 4+3 de 5A. Se agregan cuando    -->
+<!--    se cumpla su disparador.                                  -->
+<!--                                                             -->
+<!-- CHANGELOG v9 (Plan de Acción v3, 03/12/2026):              -->
+<!--   🟠 F4.4 (paso 10) — Tab y panel «Seguridad» en Mi Cuenta   -->
+<!--      (HTML acá; wiring y render en B16): estado de          -->
+<!--      verificación del email + reenvío con límite temporal   -->
+<!--      + cambio de contraseña. Disponible para TODOS los     -->
+<!--      roles (sin data-solo-admin). El render perezoso del   -->
+<!--      tab llama a Cuenta.renderSeguridad() (B16).           -->
+<!--                                                            -->
+<!-- 🟠 FIX-05-D (MEDIA — TUTORIAL ARCA) — Los captions h4/p de   -->
+<!--    #modal-p10-arca-tutorial contradecían a los SVG          -->
+<!--    didácticos [FIX-16-11] de B16: decían "AFIP",            -->
+<!--    "Descargar el certificado", "Generar la clave privada"   -->
+<!--    y "Punto de venta", cuando el flujo real dibujado es     -->
+<!--    Clave Fiscal (ARCA) → certificado digital (WSAA) →       -->
+<!--    cargar el .crt/.key en Mejora 2. Ahora título y          -->
+<!--    descripción de los 3 pasos son coherentes con la imagen. -->
+<!--    NO se tocan los SVG (contenido B16) ni la navegación     -->
+<!--    (B05 v7 intacta).                                        -->
+<!--                                                             -->
+<!-- ⚪ EVALUADO — SIN CAMBIO (placeholders offline): los         -->
+<!--    "[Imagen del paso N]" del HTML son el fallback que       -->
+<!--    _poblarTutorialArcaDefecto() de B16 reemplaza al         -->
+<!--    arranque (regex ^\[Imagen del paso). Si B05 cambiara     -->
+<!--    ese texto, el regex dejaría de matchear y bloquearía     -->
+<!--    los SVG reales. Fallback offline real = traspaso B16.    -->
+<!--                                                             -->
+<!--                                                             -->
+<!-- CHANGELOG v10 (Plan de Acción v4, 11/12/2026 — Fase 3,      -->
+<!-- pasos 3.1/3.2 «Mi Cuenta: contadores reales»):              -->
+<!--                                                            -->
+<!-- 📝 COEXISTENCIA CON B16 — Cuenta.actualizarInfo() (B16)     -->
+<!--    también escribe p10-info-productos/ventas con counts    -->
+<!--    simples al entrar a Mi Cuenta, pero su bind() del botón  -->
+<!--    respeta la marca b05Bound: B05 sigue siendo el ÚNICO     -->
+<!--    dueño de «Actualizar información» y del desglose nuevo.  -->
+<!--    Al abrir la pestaña Sistema, esta función es la última   -->
+<!--    en escribir y la fuente visible. El desglose             -->
+<!--    (#p10-ventas-*) solo lo escribe B05: sin disputa de      -->
+<!--    markup (patrón [FIX-16-05]).                             -->
+<!--                                                            -->
+<!-- CHANGELOG RESPECTO A v6 → v7 (Plan de Correcciones          -->
+<!-- 2026-11-22 — SOLO las tareas del bloque B05: T-B05-01..10): -->
+<!--                                                            -->
+<!-- 🟣 T-B05-01 (CRÍTICA) — Header: marca "Mejora2" clickeable. -->
+<!--    #p05-btn-home ahora envuelve logo + nombre: logo = SVG   -->
+<!--    inline idéntico al favicon de B00 (gradiente violeta     -->
+<!--    #667eea→#764ba2, rect rx=22 y "M2" blanco); el título    -->
+<!--    #p05-comercio-nombre pasa a texto FIJO "Mejora2" (deja   -->
+<!--    de ser h1: dentro de un <button> solo hay phrasing). El  -->
+<!--    nombre del comercio se mudó al desplegable de usuario    -->
+<!--    (#p05-ud-comercio) y cargarNombreComercio() lo escribe   -->
+<!--    ahí con el MISMO orden de lectura de v6. Handler e ID    -->
+<!--    del botón sin cambios; la regla body:has() de B04 que    -->
+<!--    oculta #header-global NO se toca.                        -->
+<!--                                                            -->
+<!-- 🟣 T-B05-02 (CRÍTICA) — Desplegable de usuario (violeta+    -->
+<!--    rosa). Trigger .p05-user-trigger: punto de estado de     -->
+<!--    caja (.p05-user-dot verde abierta / roja cerrada) +      -->
+<!--    #header-usuario-nombre + chevron. Desplegable            -->
+<!--    .p05-user-dropdown con: nombre completo (#p05-ud-nombre),-->
+<!--    chip de rol, gmail (#p05-ud-email → Mi Cuenta), el badge -->
+<!--    de caja MOVIDO acá (#header-estado-caja → Control de     -->
+<!--    Caja) y Cerrar Sesión (#p05-btn-logout). Los IDs         -->
+<!--    header-estado-caja, header-caja-texto,                   -->
+<!--    header-usuario-nombre y p05-btn-logout SE CONSERVAN      -->
+<!--    (mover, no renombrar). Cierra con: clic afuera, Esc,     -->
+<!--    navegación de vista o al ejecutar un item.               -->
+<!--    aria-haspopup / aria-expanded / role="menu".             -->
+<!--    sincronizarEstadoCaja() también pinta el punto;          -->
+<!--    sincronizarUsuario() escribe nombre/email/chip.          -->
+<!--                                                            -->
+<!-- 🟣 T-B05-03 (ALTA) — Chip de rol ADMINISTRADOR/CAJERO en el -->
+<!--    desplegable (#p05-ud-rol). Fuente: rol_actual_v1 /       -->
+<!--    usuario_actual_v1.rol (mismos valores que lee _esAdmin). -->
+<!--                                                            -->
+<!-- 🟣 T-B05-04 + T-B05-07 — Borrados los 4 botones "← Menú" de -->
+<!--    las cabeceras P07/P08/P09/P10 (la vuelta al menú es el   -->
+<!--    logo). La delegación [data-navegar] [FIX-15-T] queda     -->
+<!--    INTACTA para B17 (footer + vistas legales). Los botones  -->
+<!--    equivalentes de B04 (licencia), B06 (POS) y B08 (Stock)  -->
+<!--    corresponden a los chats de esos bloques.                -->
+<!--                                                            -->
+<!-- 🟣 T-B05-05 (ALTA) — Menú: grilla fija 4 arriba / 3 abajo   -->
+<!--    en PC (override de B03 desde B05: mismo orden en el      -->
+<!--    documento → gana la cascada; los data-panel del router   -->
+<!--    no se tocan), botones más grandes (icono 38px, label     -->
+<!--    15px, padding mayor) y 2 columnas en ≤640px. Borrado el  -->
+<!--    botón 🚪 #btn-cerrar-sesion-menu y su bloque             -->
+<!--    .menu-header-actions (el logout vive en el header); su   -->
+<!--    binding en B05 también. El saludo .menu-user se MANTIENE-->
+<!--    (decisión del plan); B12 sigue escribiendo               -->
+<!--    #menu-user-name/#menu-user-role [FIX-15-C].              -->
+<!--                                                            -->
+<!-- 🟣 T-B05-06 (ALTA) — Impresora: nuevo wrapper               -->
+<!--    .p08-preview-wrap (título "Vista previa" + ticket) que   -->
+<!--    es sticky en desktop ≥1024px (fondo card + borde +       -->
+<!--    sombra para que el contenido scrolleado detrás no se     -->
+<!--    mezcle); en móvil fluye igual que en v6.                 -->
+<!--                                                            -->
+<!-- 🟣 T-B05-08 (ALTA) — Modal cajero: ojito (.p05-toggle-pass, -->
+<!--    wiring LOCAL en bindP10 para NO chocar con el wiring     -->
+<!--    global de B12 sobre .toggle-password → sin doble toggle) -->
+<!--    + checklist en vivo de 5 requisitos (#p10-pass-reqs)     -->
+<!--    con las MISMAS regex que _validarPassword de B12;        -->
+<!--    #p10-btn-crear-cajero queda deshabilitado hasta cumplir  -->
+<!--    los 5 (abrirCrearCajero resetea el checklist).           -->
+<!--    _passwordValida alinea su regex de símbolo a [@$!%*?&].  -->
+<!--    El aviso "si el cajero ya existe su contraseña actual no -->
+<!--    se modifica" se CONSERVA. La creación real (secondaryApp -->
+<!--    + doc Caso B de FIX-15-P) no se toca; el bug de          -->
+<!--    permisos/licencia al crear es T-B16-03 (chat de B16).    -->
+<!--                                                            -->
+<!-- ⚠️ NO incluidas (corresponden a OTROS bloques del plan):    -->
+<!--    T-B04-02 / T-B12-07 (licencia), T-B06-01..04 (POS),      -->
+<!--    T-B08-01..06 + T-B14-01 (Stock), T-B16-01..04 (ARCA /    -->
+<!--    cajero / impresión), T-B185-01..04 (USB/OTG), T-BF-01,   -->
+<!--    T-LIM-01 / T-LIM-02.                                     -->
+<!--                                                            -->
+<!-- CHANGELOG RESPECTO A v4:                                    -->
+<!--                                                            -->
+<!-- ✅ Preservados íntegros de v4 (CSS y HTML byte a byte):     -->
+<!--   · Header global, vista menú canónico, las 4 vistas       -->
+<!--     (proveedores, impresora, impuestos, cuenta).           -->
+<!--   · Los 9 modales (P07 ×5, P08 ×1, P10 ×3).                -->
+<!--   · CSS #bloque-05-css sin cambios.                        -->
+<!--   · FIX-15-A (P07 tabs siguen en B15), FIX-15-C (no        -->
+<!--     escribir #menu-user-name/role), FIX-15-D (listener     -->
+<!--     storage), FIX-15-E (arranque único _arrancar),         -->
+<!--     FIX-15-F (cerrarSesion centralizado), FIX-15-G (API    -->
+<!--     refrescarHeader), FIX-15-I (guard pollers),            -->
+<!--     FIX-15-J (App.__initFallo), FIX-15-K (storage de       -->
+<!--     cajero_info_v1), FIX-15-L (destroy).                   -->
+<!--                                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MAPA DEL CHANGELOG (qué entrada vive en qué parte):        -->
+<!--   v12: B8-5B botón «Subir ahora» (tab Errores P10) . 5B     -->
+<!--   v11: FIX-05-G cajero, H email, I perfil, J backup,       -->
+<!--         K pollers, L logs ......................... 5C     -->
+<!--   v10: F3-3.1 contadores Sistema, COEXISTENCIA B16,        -->
+<!--         NOTA OFFLINE, QA 3.2 ...................... 5C     -->
+<!--         (#p10-ventas-resumen del markup ........... 5B)    -->
+<!--   v9:  F4.4 tab Seguridad ...................... 5B        -->
+<!--         FIX-05-D captions ARCA ................. 5B        -->
+<!--         FIX-05-E pasos ARCA .................... 5C        -->
+<!--         FIX-05-F contraste zona central ........ 5A        -->
+<!--         FIX-05-G robustez cert ................. 5C        -->
+<!--         EVALUADO placeholders offline .......... 5B        -->
+<!--   v7:  T-B05-01 header marca ................... 5B        -->
+<!--         T-B05-02 desplegable ........... 5B + 5C           -->
+<!--         T-B05-03 chip rol .............. 5B + 5C           -->
+<!--         T-B05-04/07 botones «← Menú» ......... 5B          -->
+<!--         T-B05-05 menú grilla .......... 5A + 5B            -->
+<!--         T-B05-06 preview sticky ....... 5A + 5B            -->
+<!--         T-B05-08 ojito + checklist .... 5B + 5C            -->
+<!--         T-B05-09/10 contraste claro ... 5A + 5C            -->
+<!--         NO incluidas (otros bloques) . 5A/5B/5C            -->
+<!--   v5:  FIX-05-A impuestos, B backup ticket,                -->
+<!--         C higiene .............................. 5C        -->
+<!--   v4:  FIX-15-N navegación, O tabs, P módulo P10,          -->
+<!--         Q badge cola, R logout fallback, S perfil,         -->
+<!--         T delegación, U pesables, preservados              -->
+<!--         v4, pendientes ........................ 5C         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CONSUMIDORES — IDs y atributos (otros bloques):            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CONSUMIDORES ACTUALES DE B05 (actualizado en v12)          -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                                                            -->
+<!-- IDs consumidos por OTROS bloques:                           -->
+<!--   · #header-global           → B04 (body.en-auth-view,      -->
+<!--                                 body:has(...) : lo oculta). -->
+<!--   · #menu-user-name          → B12 (_actualizarMenuUsuario).-->
+<!--   · #menu-user-role          → B12 (_actualizarMenuUsuario).-->
+<!--   · #menu-badge-cola         → B05 [FIX-15-Q]. El badge de  -->
+<!--                                 LOGS es otro elemento y lo  -->
+<!--                                 gestiona B16 v6.            -->
+<!--   · #menu-badge-logs         → B10 (_actualizarBadgeLogs).  -->
+<!--   · [data-panel] (7 botones + "←" de B06/B08)               -->
+<!--                              → B05 [FIX-15-N]. B16 v6       -->
+<!--                                 (FIX-16-05) cede estos      -->
+<!--                                 clicks a B05 (stopProp).    -->
+<!--   · [data-solo-admin]        → B12 (oculta para no-admin).  -->
+<!--   · #p05-user-menu-trigger / #p05-user-dropdown             -->
+<!--                              → B05 v7 [T-B05-02].           -->
+<!--   · #p05-ud-nombre / #p05-ud-email / #p05-ud-rol /           -->
+<!--     #p05-ud-comercio / #p05-user-dot                        -->
+<!--                              → B05 v7 [T-B05-02/03].        -->
+<!--   · #btn-cerrar-sesion-menu → ELIMINADO en v7 [T-B05-05]     -->
+<!--     (el logout vive en #p05-btn-logout del desplegable).     -->
+<!--   · #p07-* y modales #modal-p07-*                            -->
+<!--                              → B15 (tabs, modales, listas). -->
+<!--   · #p08-form / #p08-cola-*  → pendiente (Impresora).       -->
+<!--   · #p09-tab-config etc.     → B05 v5 [FIX-15-O/P].         -->
+<!--   · #p10-*                   → B05 v5 [FIX-15-P/S].         -->
+<!--   · #p10-btn-log-subir       → B05 5C [B8-5C] (nuevo v12).   -->
+<!--     El click delega por API en la vía de subida de B11       -->
+<!--     (Data.forzarSincronizacion → _subirLogAFirestore,        -->
+<!--     E-SYS-003). El estado disabled/title lo pinta 5C según   -->
+<!--     Data.obtenerCola(); el markup nace deshabilitado.        -->
+<!--   · .p10-card                → BLOQUE FINAL inserta cards    -->
+<!--                                 (tema, notif) en            -->
+<!--                                 #p10-tab-sistema.           -->
+<!--   · .modal / .modal-content / .modal-grande                  -->
+<!--                              → patrón estándar de B01/B04.  -->
+<!--                                                            -->
+<!-- Atributos consumidos por OTROS bloques:                     -->
+<!--   · [data-navegar]           → B17 (footer + vistas         -->
+<!--                                 legales). B05 los bindea    -->
+<!--                                 por delegación [FIX-15-T].  -->
+<!--                                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 
 
 <!-- ═══════════════════════════════════════════════════════════ -->
@@ -9315,6 +9338,17 @@
                 style="width:auto;">📋 Copiar todos</button>
         <button type="button" class="btn btn-primary btn-small" id="p10-btn-log-enviar-todos"
                 style="width:auto;">📤 Enviar todos por WhatsApp</button>
+        <!-- [B8-5B] Tercer botón «Subir ahora»: fuerza la subida de la
+             cola de errores pendientes a Firestore (vía B11 /
+             _subirLogAFirestore, E-SYS-003). Markup puro, sin lógica:
+             el wiring vive en 5C [B8-5C] — click → vía de subida de
+             B11 (Data.forzarSincronizacion) + _toast + renderLogs —
+             y 5C habilita/deshabilita según Data.obtenerCola(). Acá
+             nace deshabilitado porque 5B no conoce el estado de la
+             cola. IDs existentes sin cambios. -->
+        <button type="button" class="btn btn-secondary btn-small" id="p10-btn-log-subir"
+                style="width:auto;" disabled
+                title="Sin errores pendientes de sincronizar">☁ Subir ahora</button>
       </div>
     </div>
   </div>
@@ -9844,6 +9878,522 @@
 
 
 <!-- ═══════════════════════════════════════════════════════════ -->
+<!-- FIN PARTE 5B (2/3) · HTML COMPLETO · ESTA PARTE = v12      -->
+<!-- Continúa en BLOQUE-05C-v11.txt (script window.             -->
+<!-- Bloque05, IIFE completa). Orden: 5A → 5B → 5C.             -->
+<!-- Nota v12: 5A y 5C siguen en v11 (sus banderas viejas       -->
+<!-- nombran BLOQUE-05B-v11.txt; solo comentarios, sin efecto   -->
+<!-- runtime). B8 queda incompleto hasta aplicar B8-5C en 5C.   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05C v12 · DIVIDIDO EN 3 PARTES (5A / 5B / 5C)        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 05C v12 — HEADER GLOBAL + MENÚ CANÓNICO + VISTAS      -->
+<!-- CANÓNICAS (PROVEEDORES / IMPRESORA / IMPUESTOS / CUENTA)    -->
+<!-- + MODALES + SCRIPT DE CABECERA                              -->
+<!--                                                            -->
+<!-- PARTE 5C de 3. Contenido de cada parte:                    -->
+<!--   5A = CSS completo (<style> bloque-05-css)                -->
+<!--   5B = HTML: header global, menú, vistas P07/P08/          -->
+<!--        P09/P10, modales y scripts inline de vistas         -->
+<!--   5C = <script> window.Bloque05 (IIFE indivisible)         -->
+<!--                                                            -->
+<!-- MONTAJE: pegar 5A → 5B → 5C EN ESE ORDEN, en el            -->
+<!-- mismo lugar donde estaba el bloque (y borrar el            -->
+<!-- bloque viejo). El código entre banderas es el              -->
+<!-- original BYTE A BYTE; solo se agregan banderas. En v12 se  -->
+<!-- aplicó además B8-5C (única modificación de esta parte: ver -->
+<!-- CHANGELOG). Es la pareja del botón «☁ Subir ahora» que     -->
+<!-- 5B v12 ya incluye: sin 5C v12 el botón se ve pero no hace  -->
+<!-- nada y la reconexión no sube pendientes.                   -->
+<!--                                                            -->
+<!-- CHANGELOG REPARTIDO: acá solo las entradas que             -->
+<!-- tocan esta parte (31); el mapa completo va al              -->
+<!-- final. Los FIX de las otras partes no van acá.             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CHANGELOG (solo entradas que afectan a esta parte)         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CHANGELOG v12 (Modificaciones BLOQUE 05 ABC, 17/12/2026 —  -->
+<!--   B8 PANEL-ADMIN-ERRORES, parte script):                   -->
+<!--                                                            -->
+<!-- 🟠 B8-5C (MEDIA — SUBIDA MANUAL/AUTO DE LOGS) — Pareja del -->
+<!--    botón «☁ Subir ahora» (#p10-btn-log-subir) que 5B v12 ya -->
+<!--    incluye nacido deshabilitado. El tab Errores de P10     -->
+<!--    ofrecía copiar/enviar por WhatsApp, pero NADIE forzaba la -->
+<!--    subida de la cola de errores pendientes a Firestore     -->
+<!--    (auditoría 17/12: «Sin listener 'online' ni botón "Subir -->
+<!--    ahora" en el HTML»; la cola logs_pendientes_subida_v1 de -->
+<!--    B11 solo se reintentaba en Data.init, al recargar).     -->
+<!--    · NUEVO subirLogsAhora(origen) — API pública. 'manual' = -->
+<!--      click del botón; 'auto' = reconexión. Guard de        -->
+<!--      existencia if (window.Data && typeof                  -->
+<!--      Data.subirLogError === 'function') — degradación      -->
+<!--      elegante offline, mismo estilo que el puente          -->
+<!--      Impresora.abrirModalPesables. REGLA DE ORO: B05 NO    -->
+<!--      reimplementa la subida; delega en la API pública de   -->
+<!--      B11: (1) Data.forzarSincronizacion() [FIX-11-10] para -->
+<!--      la cola de operaciones offline, tal como documenta    -->
+<!--      5B; (2) Data.subirLogError(log) — la MISMA función que -->
+<!--      usa el reintento interno de B11 — para cada log local -->
+<!--      no resuelto de App.getLogs(): los ya subidos re-setean -->
+<!--      el MISMO doc (id estable; set es idempotente, no      -->
+<!--      duplica) y los que quedaron en cola por offline se    -->
+<!--      suben ahora. Se filtran los 'resuelto' para NO        -->
+<!--      resucitar errores que el admin ya cerró y la cascade  -->
+<!--      pudo borrar. La cola logs_pendientes_subida_v1 sigue  -->
+<!--      siendo de B11: B05 no la lee ni la borra (la entrada  -->
+<!--      sobrante la limpia el próximo Data.init, que re-setea -->
+<!--      el mismo doc).                                        -->
+<!--    · Feedback _toast: sin conexión → aviso y no intenta;   -->
+<!--      éxito → «N errores sincronizados»; fallos → aviso     -->
+<!--      (solo manual: el auto no spamea en redes inestables). -->
+<!--      Siempre renderLogs() + _actualizarEstadoBtnSubirLogs() -->
+<!--      al final. Lock _subidaEnVuelo contra corridas         -->
+<!--      concurrentes (mismo criterio que FIX-11-04 de B11);   -->
+<!--      se libera en finally.                                 -->
+<!--    · NUEVO _actualizarEstadoBtnSubirLogs(): habilita el    -->
+<!--      botón solo si hay pendientes reales — cola interna de -->
+<!--      logs de B11 (Data.getEstadisticas().logsPendientes),  -->
+<!--      cola de operaciones (Data.obtenerCola, lo que         -->
+<!--      documenta 5B) o, sin getEstadisticas, logs locales no -->
+<!--      resueltos (App.getLogs). Title explica el estado.     -->
+<!--      Disparadores: renderLogs (cubre el hook de logs y el  -->
+<!--      render perezoso del tab), tick de 3s (visible), tras  -->
+<!--      cada subida. Lecturas baratas, sin writes salvo       -->
+<!--      cambio real de disabled/title.                        -->
+<!--    · NUEVO listener 'online' de window [_onlineHandlerRef]: -->
+<!--      al reconectar dispara subirLogsAhora('auto') +        -->
+<!--      refrescarHeader(). Mismo patrón que FIX-05-K:         -->
+<!--      registrado en arrancarPollers junto a                 -->
+<!--      visibilitychange, con guard de idempotencia y limpieza -->
+<!--      en destroy() junto a _visHandlerRef. destroy() deja   -->
+<!--      cero listeners colgados.                              -->
+<!--    · QA B8 (criterio del plan): modo avión → generar error -->
+<!--      → reconectar → el log aparece en Firestore sin tocar  -->
+<!--      nada; el botón fuerza la subida sin esperar; offline  -->
+<!--      el botón degrada con toast; destroy() limpia el       -->
+<!--      listener 'online'.                                    -->
+<!--                                                            -->
+<!-- ⚪ EVALUADO — SIN CAMBIO (condicionales del plan sin       -->
+<!--    disparador hoy): (a) B2-5C nueva clave en BACKUP_KEYS — -->
+<!--    el resto de B2 (flag de impresora persistido) sigue     -->
+<!--    PENDIENTE, no hay clave nueva que respaldar; se suma    -->
+<!--    cuando B2 aterrice (mismo patrón FIX-05-J). (b) QA tras -->
+<!--    N1+N5 (reglas v1.13): _CAJEROS_NACEN_ACTIVOS queda true -->
+<!--    — FIX-R12/R16 exigen licencia_activa true y el shape    -->
+<!--    EXACTO que escribe _escribirDoc; solo cambia a false si -->
+<!--    sale el flujo E-LIC-001 «pendiente por token». (c) QA   -->
+<!--    tras N2: cargarInfoSistema y _textoReporteLogs leen el  -->
+<!--    meta app-version dinámicamente (sin versión hardcodeada) -->
+<!--    → muestran 1.0.94 sin tocar código.                     -->
+<!--                                                            -->
+<!-- CHANGELOG v11 (16/12/2026 — correcciones del análisis del   -->
+<!-- bloque, sin cambios de diseño ni de contratos de IDs):      -->
+<!--                                                             -->
+<!-- 🔴 FIX-05-G (CRÍTICO — H1, CREAR CAJERO) — _escribirDoc       -->
+<!--    escribía licencia_activa: false ([FIX-CAJERO-PENDIENTE])  -->
+<!--    pero el Caso B-1 de firestore.rules v1.12 EXIGE           -->
+<!--    licencia_activa == true (con pagador_uid == uid(),        -->
+<!--    dispositivos == [] y timestamps == request.time): el      -->
+<!--    set() daba permission-denied SIEMPRE → toast «La cuenta   -->
+<!--    de acceso se creó, pero Firestore denegó el perfil» y     -->
+<!--    cuenta Auth huérfana. Vuelve a true (el Caso B del plan,  -->
+<!--    como documenta el comentario de creación del bloque), vía -->
+<!--    la constante _CAJEROS_NACEN_ACTIVOS: si algún día se      -->
+<!--    publica una v1.13 que acepte false (flujo E-LIC-001       -->
+<!--    «pendiente de activación por token»), se cambia SOLO ese  -->
+<!--    valor a false — el panel ya sabe pintar ese estado        -->
+<!--    («Sin licencia», renderCajeros).                          -->
+<!--                                                             -->
+<!-- 🔴 FIX-05-H (ALTO — H2, QUERY POR EMAIL) — la rama            -->
+<!--    email-already-in-use consultaba                           -->
+<!--    usuarios.where('email') SIN filtro de comercio: las       -->
+<!--    reglas v1.12 la deniegan para admins por comercio         -->
+<!--    (riesgo residual documentado, caso 10) → «No se pudo      -->
+<!--    verificar el email existente». Ahora                      -->
+<!--    .where('comercioId','==',cid) + .where('email','==',...): -->
+<!--    dos igualdades, sin índice compuesto; el some() conserva  -->
+<!--    su doble chequeo comercioId + rol.                        -->
+<!--                                                             -->
+<!-- 🟠 FIX-05-I (MEDIA — H3, PERFIL SINCRONIZADO) — guardarPerfil -->
+<!--    gana el binding de #p10-btn-guardar-perfil (B16 cede por  -->
+<!--    b05Bound, FIX-16-05) pero solo escribía cajero_info_v1    -->
+<!--    local: la sync del perfil a Firestore quedó MUERTA en     -->
+<!--    v10 (el handler cedido de B16 era el que la hacía, con    -->
+<!--    los 3 campos del Camino A de FIX-R33). Ahora B05 la       -->
+<!--    ejecuta: update({nombre_display, caja,                    -->
+<!--    fecha_actualizacion_perfil}) solo si hay uid, con         -->
+<!--    try/catch y degradación elegante si está offline o        -->
+<!--    denegado.                                                 -->
+<!--                                                             -->
+<!-- 🟠 FIX-05-J (MEDIA — H4, BACKUP NAMESPACED) — BACKUP_KEYS no   -->
+<!--    cubría las claves por usuario de B07                      -->
+<!--    (turno_activo_v1_<uid>, p05_ultimo_arqueo_v1_<uid>).      -->
+<!--    Nuevo BACKUP_PREFIXES: el export escanea localStorage por -->
+<!--    prefijo (incluye ticket_config_v1::<cid> que ya cubría    -->
+<!--    FIX-05-B); el import sigue restaurando por Object.keys    -->
+<!--    del payload, así que los backups anteriores siguen        -->
+<!--    siendo válidos (tipo y shape del JSON sin cambios).       -->
+<!--                                                             -->
+<!-- 🟡 FIX-05-K (BAJA — H8, POLLERS VISIBLES) — los pollers 3s/15s -->
+<!--    corrían igual con la pestaña en background. Ahora el tick -->
+<!--    se salta si document.hidden y visibilitychange dispara    -->
+<!--    refrescarHeader() al volver (frecuencias y destroy()      -->
+<!--    intactos; referencia nueva _visHandlerRef limpiada en     -->
+<!--    destroy).                                                 -->
+<!--                                                             -->
+<!-- 🟡 FIX-05-L (BAJA — H8b, LOGS) — renderLogs cortaba en 100     -->
+<!--    en silencio. Ahora avisa «…y N más» cuando hay logs       -->
+<!--    fuera del tope (solo UI; sin cambios en B10 ni en los     -->
+<!--    reportes de 25/200).                                      -->
+<!--                                                             -->
+<!-- CHANGELOG v10 (Plan de Acción v4, 11/12/2026 — Fase 3,      -->
+<!-- pasos 3.1/3.2 «Mi Cuenta: contadores reales»):              -->
+<!--                                                            -->
+<!-- 🟢 F3-3.1 (FASE 3 v4) — cargarInfoSistema() pasa a async y   -->
+<!--    deja de leer localStorage «productos_v1» (clave muerta:  -->
+<!--    los productos viven en IndexedDB/Firestore vía B11).     -->
+<!--    · PRODUCTOS: cantidad real vía Data.todos('productos'),  -->
+<!--      la misma API que usa el resto del sistema. Online lee  -->
+<!--      Firestore; sin conexión cae a la caché local de B11,   -->
+<!--      así que se muestra el último dato conocido en lugar de -->
+<!--      «—». Comercio recién creado: «0», sin «—» ni NaN.      -->
+<!--    · VENTAS: deja de estar fijado en «—» (deuda del plan    -->
+<!--      v2 pendiente desde entonces). Se consultan las ventas  -->
+<!--      del comercio vía Data.todos('ventas') y se renderizan  -->
+<!--      en tres líneas compactas dentro de la tarjeta, en la   -->
+<!--      caja nueva #p10-ventas-resumen: (1) cantidad de        -->
+<!--      ventas, (2) importe total facturado, (3) desglose por  -->
+<!--      cajero (nombre + total facturado + cantidad de cada    -->
+<!--      uno, ordenado por total, tope 5 + «y N cajeros más»).  -->
+<!--      Sin ventas: «0 ventas», «$ 0,00» y «Sin ventas».       -->
+<!--    · El valor se recalcula al entrar a la pestaña Sistema   -->
+<!--      y al tocar «Actualizar información»: los bindings ya   -->
+<!--      existentes (click de p10-tab y p10-btn-actualizar-info)-->
+<!--      no cambian; solo cambia la implementación.             -->
+<!--    · Conservados intactos los campos existentes: versión,   -->
+<!--      almacenamiento, última sincronización, cola pendiente  -->
+<!--      y conexión.                                            -->
+<!--    · Token de re-entrada (_infoSistemaToken): si la función -->
+<!--      se dispara de nuevo mientras un await está en vuelo,   -->
+<!--      la corrida vieja aborta y no pisa el resultado nuevo.  -->
+<!--    · Moneda por _fmtMoneda (usa App.formatearMoneda de B10; -->
+<!--      con fallback local si B10 no está).                    -->
+<!--                                                            -->
+<!-- 📝 COEXISTENCIA CON B16 — Cuenta.actualizarInfo() (B16)     -->
+<!--    también escribe p10-info-productos/ventas con counts    -->
+<!--    simples al entrar a Mi Cuenta, pero su bind() del botón  -->
+<!--    respeta la marca b05Bound: B05 sigue siendo el ÚNICO     -->
+<!--    dueño de «Actualizar información» y del desglose nuevo.  -->
+<!--    Al abrir la pestaña Sistema, esta función es la última   -->
+<!--    en escribir y la fuente visible. El desglose             -->
+<!--    (#p10-ventas-*) solo lo escribe B05: sin disputa de      -->
+<!--    markup (patrón [FIX-16-05]).                             -->
+<!--                                                            -->
+<!-- 🟡 NOTA OFFLINE — Data.todos('ventas') sin conexión entrega -->
+<!--    la caché local de B11, limitada a las 300 ventas más     -->
+<!--    recientes (_CACHE_MAX_ITEMS.ventas): cantidad, total y   -->
+<!--    desglose reflejan ese último dato conocido, exactamente  -->
+<!--    lo que pide el paso 3.1.                                 -->
+<!--                                                            -->
+<!-- QA PASO 3.2 (coincidencia, sobre el dispositivo real y con  -->
+<!--    la Fase 1 ya aplicada):                                  -->
+<!--    (1) PRODUCTOS iguala la lista de Stock (contando lo      -->
+<!--        vendido en negativo).                                -->
+<!--    (2) El total facturado iguala la suma del histórico de   -->
+<!--        ventas visible en Caja.                              -->
+<!--    (3) El desglose por cajero coincide con los usuarios     -->
+<!--        que de hecho registraron ventas en la cola de        -->
+<!--        impresiones.                                         -->
+<!--    (4) Comercio recién creado: «0 productos», «0 ventas»,   -->
+<!--        «$ 0,00», «Sin ventas» — sin «—» ni NaN.             -->
+<!--    (5) Modo avión: los contadores conservan el último dato  -->
+<!--        conocido (caché), no vuelven a «—».                  -->
+<!--                                                            -->
+<!-- CHANGELOG v9 (Plan de Acción v3, 03/12/2026):              -->
+<!-- 🟡 FIX-05-E (BAJA — UX) — mostrarPasoArca() solo toggleaba   -->
+<!--    .activo en los puntos de progreso: .completado (verde,   -->
+<!--    definido en CSS desde v5) era estado muerto porque B05   -->
+<!--    posee los botones y los helpers de B16 no llegan a       -->
+<!--    correr. El punto de los pasos ya dados queda verde.      -->
+<!--                                                             -->
+<!-- 🟡 FIX-05-G (BAJA — ROBUSTEZ) — p10-arca-cert: guard         -->
+<!--    simétrico (además respeta b16p2Bound, espejo del bind()  -->
+<!--    de B16) y lógica del grupo de clave privada alineada a   -->
+<!--    B16 v7: SOLO se muestra para .crt (con .pem no se pide   -->
+<!--    .key aparte y el grupo se oculta). Antes B05 lo mostraba -->
+<!--    para cualquier archivo y el handler condicional de B16   -->
+<!--    quedaba muerto por el guard b05Bound.                    -->
+<!--                                                             -->
+<!-- CHANGELOG RESPECTO A v6 → v7 (Plan de Correcciones          -->
+<!-- 2026-11-22 — SOLO las tareas del bloque B05: T-B05-01..10): -->
+<!--                                                            -->
+<!-- 🟣 T-B05-02 (CRÍTICA) — Desplegable de usuario (violeta+    -->
+<!--    rosa). Trigger .p05-user-trigger: punto de estado de     -->
+<!--    caja (.p05-user-dot verde abierta / roja cerrada) +      -->
+<!--    #header-usuario-nombre + chevron. Desplegable            -->
+<!--    .p05-user-dropdown con: nombre completo (#p05-ud-nombre),-->
+<!--    chip de rol, gmail (#p05-ud-email → Mi Cuenta), el badge -->
+<!--    de caja MOVIDO acá (#header-estado-caja → Control de     -->
+<!--    Caja) y Cerrar Sesión (#p05-btn-logout). Los IDs         -->
+<!--    header-estado-caja, header-caja-texto,                   -->
+<!--    header-usuario-nombre y p05-btn-logout SE CONSERVAN      -->
+<!--    (mover, no renombrar). Cierra con: clic afuera, Esc,     -->
+<!--    navegación de vista o al ejecutar un item.               -->
+<!--    aria-haspopup / aria-expanded / role="menu".             -->
+<!--    sincronizarEstadoCaja() también pinta el punto;          -->
+<!--    sincronizarUsuario() escribe nombre/email/chip.          -->
+<!--                                                            -->
+<!-- 🟣 T-B05-03 (ALTA) — Chip de rol ADMINISTRADOR/CAJERO en el -->
+<!--    desplegable (#p05-ud-rol). Fuente: rol_actual_v1 /       -->
+<!--    usuario_actual_v1.rol (mismos valores que lee _esAdmin). -->
+<!--                                                            -->
+<!-- 🟣 T-B05-08 (ALTA) — Modal cajero: ojito (.p05-toggle-pass, -->
+<!--    wiring LOCAL en bindP10 para NO chocar con el wiring     -->
+<!--    global de B12 sobre .toggle-password → sin doble toggle) -->
+<!--    + checklist en vivo de 5 requisitos (#p10-pass-reqs)     -->
+<!--    con las MISMAS regex que _validarPassword de B12;        -->
+<!--    #p10-btn-crear-cajero queda deshabilitado hasta cumplir  -->
+<!--    los 5 (abrirCrearCajero resetea el checklist).           -->
+<!--    _passwordValida alinea su regex de símbolo a [@$!%*?&].  -->
+<!--    El aviso "si el cajero ya existe su contraseña actual no -->
+<!--    se modifica" se CONSERVA. La creación real (secondaryApp -->
+<!--    + doc Caso B de FIX-15-P) no se toca; el bug de          -->
+<!--    permisos/licencia al crear es T-B16-03 (chat de B16).    -->
+<!--                                                            -->
+<!-- 🟣 T-B05-09 + T-B05-10 (ALTA) — Contraste modo claro en     -->
+<!--    P07/Proveedores y P09/Impuestos: los FALLBACKS de los    -->
+<!--    tokens de texto del CSS y del JS de B05 se sincronizan   -->
+<!--    a los valores AA de T-B01-01 (#1f2430 / #4a5160 /        -->
+<!--    #6b7280), de modo que los paneles quedan legibles aun    -->
+<!--    sin B01; dark-mode sin cambios (los tokens reales los    -->
+<!--    define BFINAL). Ya no quedan grises duros de texto.      -->
+<!--                                                            -->
+<!-- ⚠️ NO incluidas (corresponden a OTROS bloques del plan):    -->
+<!--    T-B04-02 / T-B12-07 (licencia), T-B06-01..04 (POS),      -->
+<!--    T-B08-01..06 + T-B14-01 (Stock), T-B16-01..04 (ARCA /    -->
+<!--    cajero / impresión), T-B185-01..04 (USB/OTG), T-BF-01,   -->
+<!--    T-LIM-01 / T-LIM-02.                                     -->
+<!--                                                            -->
+<!-- CHANGELOG RESPECTO A v5 (contexto: BLOQUE 16 v6 ya VIVO en  -->
+<!-- el documento — Impresora/Impuestos/Cuenta existen y        -->
+<!-- arrancan por navegación vía FIX-16-NAV, y sus bindings de  -->
+<!-- botones/tabs de P09/P10 CEDEN ante B05 por los flags       -->
+<!-- dataset.b05* — deferencia FIX-16-05: estos botones y tabs  -->
+<!-- son de B05).                                               -->
+<!--                                                            -->
+<!-- 🔴 FIX-05-A (CRÍTICO — IMPUESTOS) — guardarConfigImpuestos -->
+<!--    guardaba SOLO en localStorage (config_impuestos_v1).    -->
+<!--    Con B16 v6 vivo, Impuestos.init (remote-first:          -->
+<!--    configRemota || configLocal) corre en cada navegación   -->
+<!--    al panel y REESCRIBE el localStorage con el valor de    -->
+<!--    Firestore — campo que B12 siembra al crear el comercio  -->
+<!--    (config_impuestos) — con lo cual el guardado se         -->
+<!--    revertía en silencio al reabrir el panel. Ahora:        -->
+<!--    (1) valida las 3 alícuotas 0–100 (espejo MEJORA-M1 de   -->
+<!--    B16: NaN o fuera de rango → default); (2) persiste la   -->
+<!--    shape canónica de B12/B16 en Firestore vía Data.set     -->
+<!--    config/comercio {config_impuestos} merge:true           -->
+<!--    (admin-only, reglas esDuenioDelComercio, igual que el   -->
+<!--    resto de los guardados de config de B05); (3) mantiene  -->
+<!--    el alias condicion_iva junto a condicion para           -->
+<!--    compatibilidad de lectores; (4) errores diferenciados   -->
+<!--    (permission-denied vs sincronización pendiente).        -->
+<!--                                                            -->
+<!-- 🟠 FIX-05-B (MEDIA — BACKUP) — BACKUP_KEYS no incluía      -->
+<!--    ticket_config_v1 (clave del diseño de ticket de B16     -->
+<!--    v6: logo, tamaño, encabezados, horarios) ni sus         -->
+<!--    variantes namespaced ticket_config_v1::<comercioId>.    -->
+<!--    El export no respaldaba nada del módulo Impresora.      -->
+<!--    Ahora: la clave base entra en BACKUP_KEYS, el export    -->
+<!--    enumera dinámicamente los sufijos '::cid' y el import   -->
+<!--    restaura TODO lo que trae el payload (Object.keys).      -->
+<!--                                                            -->
+<!-- 🟡 FIX-05-C (HIGIENE) — _modalesBound se declara en el     -->
+<!--    literal del objeto (antes se asignaba dinámicamente).   -->
+<!--                                                            -->
+<!-- CHANGELOG RESPECTO A v4:                                    -->
+<!--                                                            -->
+<!-- 🔴 FIX-15-N (CRÍTICO — NAVEGACIÓN) — B05 absorbe la         -->
+<!--    responsabilidad de [data-panel] que tenía asignada       -->
+<!--    B16 P2 (_configurarNavegacionPaneles). Verificado en     -->
+<!--    el documento: BLOQUE 16 NO EXISTE como script, así que   -->
+<!--    en v4 los 7 botones .menu-item del menú y el botón       -->
+<!--    "← Menú" de B08 (Stock) estaban MUERTOS (sin handler     -->
+<!--    en todo el archivo; solo B06 tenía un fallback propio    -->
+<!--    para el POS). Ahora: (1) al bindear se marca             -->
+<!--    dataset.b16NavBound='1' en todos los [data-panel], lo    -->
+<!--    que hace que el fallback de B06 se auto-desactive con    -->
+<!--    su propio mensaje "[B06] Botón ← ya enganchado";         -->
+<!--    (2) listener delegado a nivel document (cubre también    -->
+<!--    elementos inyectados a futuro). App.navegar() soporta    -->
+<!--    los 7 targets + menu. Sin cambios de HTML ni CSS.        -->
+<!--                                                            -->
+<!-- 🔴 FIX-15-O (CRÍTICO — TABS) — Binding de las tabs .p09-tab -->
+<!--    (Impuestos) y .p10-tab (Mi Cuenta), que en v4 NO tenían  -->
+<!--    ningún handler (B15 solo toca .p07-tab de proveedores).  -->
+<!--    Patrón espejo del binding de B15: guard por elemento,    -->
+<!--    scope por contenedor, sincroniza .active + display,      -->
+<!--    restaura el panel si el target no existe. Incluye los       -->
+<!--    subtabs p07 (ventas/compras) del Libro IVA anidados en   -->
+<!--    #vista-impuestos (el selector de B15 está scoped a       -->
+<!--    #vista-proveedores, así que no colisiona).               -->
+<!--                                                            -->
+<!-- 🔴 FIX-15-P (CRÍTICO — MÓDULO P10) — La vista Mi Cuenta     -->
+<!--    pasa de 100% decorativa a modo mínimo operativo:         -->
+<!--    · Mi Perfil: muestra email/rol/device y GUARDA          -->
+<!--      cajero_info_v1 (ver FIX-15-S).                        -->
+<!--    · Cajeros: lista real desde Firestore (colección        -->
+<!--      usuarios, filtros de igualdad — no exige índice).     -->
+<!--    · Crear Cajero: MÓDULO RECONSTRUIDO según el Bloque 3   -->
+<!--      del Plan de Corrección (era el hallazgo "el botón no  -->
+<!--      hace nada"): app secundaria 'creador-cajeros' para    -->
+<!--      no perder la sesión del admin + signOut en finally;   -->
+<!--      doc usuarios/{uid} en formato exacto del Caso B:      -->
+<!--      rol cajero, licencia_activa true, licencia_tipo       -->
+<!--      cajero, pagador_uid = uid del admin (habilita la      -->
+<!--      auto-activación BUG-16-D de B12), comercioId del      -->
+<!--      admin, dispositivos [], email derivado                -->
+<!--      usuario+cajeroN@dominio, fecha_registro y terminos    -->
+<!--      con serverTimestamp. Email ya registrado + mismo      -->
+<!--      comercio → éxito sin tocar contraseña (texto del     -->
+<!--      propio modal). permission-denied → guía concreta de   -->
+<!--      licencia, no error genérico.                          -->
+<!--    · Datos del Comercio / Datos Fiscales: carga y guarda   -->
+<!--      en config/comercio vía Data.set merge:true (reglas:   -->
+<!--      esDuenioDelComercio).                                 -->
+<!--    · ARCA: estado, tutorial con wizard (3 pasos),          -->
+<!--      vincular con metadatos (entorno, punto de venta,      -->
+<!--      nombres de archivo; NUNCA el contenido ni la          -->
+<!--      contraseña del certificado) y desvincular. El test    -->
+<!--      real de conexión queda pendiente del backend F3 y     -->
+<!--      lo dice la UI.                                        -->
+<!--    · Errores: panel alimentado por App.getLogs() (mismos   -->
+<!--      datos que el reporte exportado), filtros por estado,  -->
+<!--      envío por WhatsApp por log (App.enviarLogPorWhatsApp) -->
+<!--      y en lote, copiar todo, auto-refresh vía              -->
+<!--      App._registrarHookLog. v12 suma «☁ Subir ahora» y el  -->
+<!--      listener 'online' [B8-5C].                            -->
+<!--    · Sistema: versión, productos, storage, última sync     -->
+<!--      (Data.getUltimaSync), cola (Data.obtenerCola),        -->
+<!--      conexión (App.esOnline); backup de configuración      -->
+<!--      local export/import con whitelist de claves.          -->
+<!--    · Los 4 modales propios (p08-pesables + 3 p10) ahora    -->
+<!--      se CIERRAN: × / Cancelar / backdrop / Escape. En v4   -->
+<!--      podían abrirse pero no cerrarse (ningún bloque        -->
+<!--      bindeaba sus botones).                                -->
+<!--                                                            -->
+<!-- 🟠 FIX-15-Q (COMPLETITUD) — #menu-badge-cola tenía CERO    -->
+<!--    escritores (B16 P1 _actualizarBadgeCola no existe).     -->
+<!--    Ahora se sincroniza desde cola_impresion_v1 (array,     -->
+<!--    número u objeto): muestra contador si hay items,        -->
+<!--    permanece oculto si no. En el poller de 3s y en el      -->
+<!--    listener 'storage'.                                     -->
+<!--                                                            -->
+<!-- 🟠 FIX-15-R (ROBUSTEZ) — El fallback de cerrarSesion()      -->
+<!--    (cuando Auth no está disponible) limpia la MISMA lista  -->
+<!--    de claves que el logout real de B12 (18 claves, FIX-12- -->
+<!--    I/A.1/A.2), en lugar de solo 5. Igual que B12, NO       -->
+<!--    borra turno_activo_v1 (el turno pertenece al comercio). -->
+<!--                                                            -->
+<!-- 🟠 FIX-15-S (COMPLETITUD) — #p10-btn-guardar-perfil escribe -->
+<!--    cajero_info_v1 ({nombre, caja, uid, ts}). En v4 NADIE   -->
+<!--    escribía esa clave: solo se leía (B05/B07/B13) y se     -->
+<!--    borraba (B12), por lo que la rama cajeroInfo.nombre de  -->
+<!--    sincronizarUsuario() y el listener [FIX-15-K] eran      -->
+<!--    código muerto. Al guardar, el header refleja el cambio  -->
+<!--    al instante (llamada directa en la misma pestaña).      -->
+<!--                                                            -->
+<!-- 🟠 FIX-15-T (ROBUSTEZ) — [data-navegar] pasa de            -->
+<!--    querySelectorAll-en-init a DELEGACIÓN document-level:   -->
+<!--    los botones inyectados después del init (BLOQUE FINAL   -->
+<!--    inserta cards en #p10-tab-sistema) también quedan       -->
+<!--    cubiertos. Un solo listener, sin flags por elemento.    -->
+<!--                                                            -->
+<!-- 🟡 FIX-15-U (UX) — El modal p08-pesables ahora es cerrable  -->
+<!--    (× / Cerrar / backdrop / Esc, ver FIX-15-P). Sus         -->
+<!--    contenidos internos (agregar productos, imprimir        -->
+<!--    etiquetas) siguen pendientes del módulo Impresora y     -->
+<!--    quedan documentados como tal.                           -->
+<!--                                                            -->
+<!-- ✅ Preservados íntegros de v4 (CSS y HTML byte a byte):     -->
+<!--   · Header global, vista menú canónico, las 4 vistas       -->
+<!--     (proveedores, impresora, impuestos, cuenta).           -->
+<!--   · Los 9 modales (P07 ×5, P08 ×1, P10 ×3).                -->
+<!--   · CSS #bloque-05-css sin cambios.                        -->
+<!--   · FIX-15-A (P07 tabs siguen en B15), FIX-15-C (no        -->
+<!--     escribir #menu-user-name/role), FIX-15-D (listener     -->
+<!--     storage), FIX-15-E (arranque único _arrancar),         -->
+<!--     FIX-15-F (cerrarSesion centralizado), FIX-15-G (API    -->
+<!--     refrescarHeader), FIX-15-I (guard pollers),            -->
+<!--     FIX-15-J (App.__initFallo), FIX-15-K (storage de       -->
+<!--     cajero_info_v1), FIX-15-L (destroy).                   -->
+<!--                                                            -->
+<!-- ⚠️ PENDIENTE (fuera del alcance de B05, documentado para   -->
+<!--    próximos bloques):                                      -->
+<!--   · Motor completo del P08 (diseñador de ticket, horarios, -->
+<!--     cola de impresión) — módulo Impresora (B16 P1).        -->
+<!--   · Libro IVA compras con detalle fiscal por comprobante   -->
+<!--     y test real de ARCA — backend F3 (Cloud Functions).    -->
+<!--   · El bug de arranque E-SYS-003 vive en B10              -->
+<!--     (PersistentMultipleTabManager) — es el Bloque 1 del    -->
+<!--     plan, NO se corrige dentro de B05.                     -->
+<!--                                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MAPA DEL CHANGELOG (qué entrada vive en qué parte):        -->
+<!--   v12: B8-5C botón «Subir ahora» + listener 'online' +     -->
+<!--         estado del botón ....................... 5C        -->
+<!--   v11: FIX-05-G cajero, H email, I perfil, J backup,       -->
+<!--         K pollers, L logs ......................... 5C     -->
+<!--   v10: F3-3.1 contadores Sistema, COEXISTENCIA B16,        -->
+<!--         NOTA OFFLINE, QA 3.2 ...................... 5C     -->
+<!--         (#p10-ventas-resumen del markup ........... 5B)    -->
+<!--   v9:  F4.4 tab Seguridad ...................... 5B        -->
+<!--         FIX-05-D captions ARCA ................. 5B        -->
+<!--         FIX-05-E pasos ARCA .................... 5C        -->
+<!--         FIX-05-F contraste zona central ........ 5A        -->
+<!--         FIX-05-G robustez cert ................. 5C        -->
+<!--         EVALUADO placeholders offline .......... 5B        -->
+<!--   v7:  T-B05-01 header marca ................... 5B        -->
+<!--         T-B05-02 desplegable ........... 5B + 5C           -->
+<!--         T-B05-03 chip rol .............. 5B + 5C           -->
+<!--         T-B05-04/07 botones «← Menú» ......... 5B          -->
+<!--         T-B05-05 menú grilla .......... 5A + 5B            -->
+<!--         T-B05-06 preview sticky ....... 5A + 5B            -->
+<!--         T-B05-08 ojito + checklist .... 5B + 5C            -->
+<!--         T-B05-09/10 contraste claro ... 5A + 5C            -->
+<!--         NO incluidas (otros bloques) . 5A/5B/5C            -->
+<!--   v5:  FIX-05-A impuestos, B backup ticket,                -->
+<!--         C higiene .............................. 5C        -->
+<!--   v4:  FIX-15-N navegación, O tabs, P módulo P10,          -->
+<!--         Q badge cola, R logout fallback, S perfil,         -->
+<!--         T delegación, U pesables, preservados              -->
+<!--         v4, pendientes ........................ 5C         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CONSUMIDORES — API pública de window.Bloque05:             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- CONSUMIDORES ACTUALES DE B05 (actualizado en v8)           -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                                                            -->
+<!-- API pública de window.Bloque05:                             -->
+<!--   · init()                  → arranque del bloque.          -->
+<!--   · refrescarHeader()       → API pública (incluye badge).  -->
+<!--   · subirLogsAhora(origen)  → [B8-5C v12] fuerza la subida  -->
+<!--                               de pendientes a Firestore     -->
+<!--                               ('manual' = botón «☁ Subir    -->
+<!--                               ahora» de P10; 'auto' =       -->
+<!--                               listener 'online' al          -->
+<!--                               reconectar).                  -->
+<!--   · cerrarSesion()          → usado por #p05-btn-logout     -->
+<!--                               (#btn-cerrar-sesion-menu       -->
+<!--                               eliminado en v7 [T-B05-05]).   -->
+<!--   · destroy()               → cleanup completo (incluye     -->
+<!--                               delegaciones [FIX-15-P/T]).    -->
+<!--                                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 <!-- SCRIPT DE CABECERA — window.Bloque05                        -->
 <!-- ═══════════════════════════════════════════════════════════ -->
 <script>
@@ -10060,6 +10610,8 @@
     _pollersBound: false,          /* [FIX-15-I] */
     _pollersIds: [],               /* [FIX-15-I] referencias para destroy() */
     _visHandlerRef: null,          /* [FIX-05-K] visibilitychange para destroy() */
+    _onlineHandlerRef: null,       /* [B8-5C] listener 'online' para destroy() */
+    _subidaEnVuelo: false,         /* [B8-5C] lock anti-corridas concurrentes */
     _storageHandlerRef: null,      /* [FIX-15-L] referencia para destroy() */
     _navPanelHandlerRef: null,     /* [FIX-15-N] delegación [data-panel] */
     _navNavegarHandlerRef: null,   /* [FIX-15-T] delegación [data-navegar] */
@@ -10569,6 +11121,10 @@
       /* Logs. */
       _b('p10-btn-log-copiar', function () { self.copiarLogs(); });
       _b('p10-btn-log-enviar-todos', function () { self.enviarLogsWhatsApp(); });
+      /* [B8-5C] «☁ Subir ahora» (5B v12, nace disabled): fuerza la
+       * subida de la cola de errores pendientes vía B11. El estado
+       * real (disabled/title) lo pinta _actualizarEstadoBtnSubirLogs(). */
+      _b('p10-btn-log-subir', function () { self.subirLogsAhora('manual'); });
       document.querySelectorAll('.p10-log-filtro-btn').forEach(function (btn) {
         if (btn.dataset.b05Bound === '1') return;
         btn.dataset.b05Bound = '1';
@@ -11221,6 +11777,9 @@
     },
 
     renderLogs: function () {
+      /* [B8-5C] Estado del botón «Subir ahora» al renderizar
+       * (arriba, para cubrir también las salidas tempranas). */
+      this._actualizarEstadoBtnSubirLogs();
       var cont = $('p10-log-lista');
       if (!cont) return;
       if (!window.App || typeof App.getLogs !== 'function') {
@@ -11323,6 +11882,144 @@
       var texto = this._textoReporteLogs(25);
       var url = 'https://wa.me/' + ADMIN_WHATSAPP_B05 + '?text=' + encodeURIComponent(texto);
       try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+    },
+
+    /* ─────────────────────────────────────────────────────── */
+    /* [B8-5C] Subida manual/auto de la cola de errores         */
+    /*                                                         */
+    /* Auditoría 17/12 (B8): la subida de logs a Firestore es    */
+    /* vía B11 (_subirLogAFirestore, E-SYS-003) pero nadie la    */
+    /* forzaba: la cola logs_pendientes_subida_v1 de B11 solo    */
+    /* se reintentaba en Data.init, al recargar. Dos gatillos:   */
+    /* el botón «☁ Subir ahora» de P10 (manual) y el listener    */
+    /* 'online' (automático al reconectar).                      */
+    /*                                                         */
+    /* REGLA DE ORO: B05 NO reimplementa la subida. Todo delega  */
+    /* en la API pública de B11:                                 */
+    /*   · Data.forzarSincronizacion() [FIX-11-10] → cola de     */
+    /*     operaciones offline (contrato documentado en 5B).     */
+    /*   · Data.subirLogError(log) → la MISMA función que usa    */
+    /*     el reintento interno de B11. Logs ya subidos          */
+    /*     re-setean el MISMO doc (id estable; set es            */
+    /*     idempotente, no duplica). Los que quedaron en cola    */
+    /*     por offline se suben ahora. Se filtran 'resuelto'     */
+    /*     para NO resucitar errores que el admin ya cerró.      */
+    /*   · La cola logs_pendientes_subida_v1 sigue siendo de     */
+    /*     B11: B05 no la lee ni la borra (la entrada sobrante   */
+    /*     la limpia el próximo Data.init, que re-setea el       */
+    /*     mismo doc).                                           */
+    /* ─────────────────────────────────────────────────────── */
+    subirLogsAhora: async function (origen) {
+      var esAuto = origen === 'auto';
+      var self = this;
+
+      /* Guard de existencia (degradación elegante, mismo estilo
+       * que el puente Impresora.abrirModalPesables). */
+      if (!(window.Data && typeof Data.subirLogError === 'function')) {
+        if (!esAuto) _toast('Sistema de sincronización no disponible', 'error');
+        return;
+      }
+
+      /* Offline: los errores ya quedaron en cola de B11; el botón
+       * degrada con aviso y el listener 'online' hará el resto. */
+      if (window.App && typeof App.esOnline === 'function' && !App.esOnline()) {
+        if (!esAuto) {
+          _toast('Sin conexión: los errores se subirán al reconectar', 'warning');
+        }
+        return;
+      }
+
+      /* Lock contra corridas concurrentes (criterio FIX-11-04). */
+      if (this._subidaEnVuelo) {
+        if (!esAuto) _toast('Ya hay una subida en curso', 'info');
+        return;
+      }
+      this._subidaEnVuelo = true;
+
+      /* Pendientes reales: logs locales no resueltos con id y
+       * código (los 'resuelto' no se resucitan). */
+      var logs = [];
+      if (window.App && typeof App.getLogs === 'function') {
+        logs = (App.getLogs() || []).filter(function (l) {
+          return l && l.id && l.codigo && (l.estado || 'nuevo') !== 'resuelto';
+        });
+      }
+
+      /* Cola de operaciones offline también (contrato de 5B). */
+      if (typeof Data.forzarSincronizacion === 'function') {
+        try { Data.forzarSincronizacion(); } catch (e) {}
+      }
+
+      if (!logs.length) {
+        this._subidaEnVuelo = false;
+        if (!esAuto) _toast('Sin errores pendientes de sincronizar', 'info');
+        this._actualizarEstadoBtnSubirLogs();
+        return;
+      }
+
+      console.info('[B05] Subida' + (esAuto ? ' automática' : ' manual') +
+                   ' de ' + logs.length + ' log(s) pendiente(s)...');
+
+      var restantes = 0;
+      try {
+        for (var i = 0; i < logs.length; i++) {
+          try {
+            var r = await Data.subirLogError(logs[i]);
+            if (!r) restantes++;
+          } catch (e) {
+            restantes++;
+          }
+        }
+      } finally {
+        this._subidaEnVuelo = false;
+      }
+
+      var ok = logs.length - restantes;
+      if (ok > 0) {
+        _toast(ok + (ok === 1 ? ' error sincronizado' : ' errores sincronizados'), 'success');
+      }
+      if (restantes > 0) {
+        if (!esAuto) {
+          _toast(restantes + (restantes === 1 ? ' error no se pudo subir' : ' errores no se pudieron subir'), 'error');
+        }
+        console.warn('[B05] ' + restantes + ' log(s) siguen en la cola de B11 ' +
+                     '(reintento automático al reconectar o en el próximo arranque).');
+      }
+      this.renderLogs();
+      this._actualizarEstadoBtnSubirLogs();
+    },
+
+    /* [B8-5C] Estado del botón «☁ Subir ahora»: habilitado solo si
+     * hay pendientes reales. Señales (en orden): cola interna de
+     * logs de B11 (Data.getEstadisticas().logsPendientes), cola de
+     * operaciones offline (Data.obtenerCola, contrato de 5B) y, sin
+     * getEstadisticas, logs locales no resueltos (App.getLogs).
+     * Escrituras solo si cambia el estado (sin reflow innecesario). */
+    _actualizarEstadoBtnSubirLogs: function () {
+      var btn = $('p10-btn-log-subir');
+      if (!btn) return;
+      var pendientes = 0;
+      try {
+        if (window.Data && typeof Data.getEstadisticas === 'function') {
+          pendientes = (Data.getEstadisticas() || {}).logsPendientes || 0;
+        }
+      } catch (e) {}
+      if (!pendientes && window.App && typeof App.getLogs === 'function') {
+        pendientes = (App.getLogs() || []).filter(function (l) {
+          return l && l.id && (l.estado || 'nuevo') !== 'resuelto';
+        }).length;
+      }
+      try {
+        if (window.Data && typeof Data.obtenerCola === 'function') {
+          pendientes += (Data.obtenerCola() || []).length;
+        }
+      } catch (e) {}
+      var hay = pendientes > 0;
+      if (btn.disabled !== !hay) btn.disabled = !hay;
+      var titulo = hay
+        ? 'Forzar la subida de errores y datos pendientes a Firestore'
+        : 'Sin errores pendientes de sincronizar';
+      if (btn.title !== titulo) btn.title = titulo;
     },
 
     /* ─────────────────────────────────────────────────────── */
@@ -12110,6 +12807,9 @@
         if (document.hidden) return;
         self.sincronizarEstadoCaja();
         self.sincronizarBadgeCola();
+        /* [B8-5C] Estado del botón «Subir ahora» (barato:
+         * lecturas locales + un getEstadisticas guard de B11). */
+        self._actualizarEstadoBtnSubirLogs();
       }, 3000);
       this._pollersIds.push(idCaja);
 
@@ -12125,6 +12825,19 @@
           if (!document.hidden) self.refrescarHeader();
         };
         try { document.addEventListener('visibilitychange', this._visHandlerRef); } catch (e) {}
+      }
+
+      /* [B8-5C] Al reconectar: subida automática de pendientes +
+       * refrescarHeader(). Mismo patrón que FIX-05-K: referencia
+       * dedicada con guard de idempotencia y limpieza en
+       * destroy(). El evento 'online' de window solo dispara al
+       * pasar a conectado, no en cada tick. */
+      if (!this._onlineHandlerRef) {
+        this._onlineHandlerRef = function () {
+          self.subirLogsAhora('auto');
+          self.refrescarHeader();
+        };
+        try { window.addEventListener('online', this._onlineHandlerRef); } catch (e) {}
       }
     },
 
@@ -12148,6 +12861,13 @@
         try { document.removeEventListener('visibilitychange', this._visHandlerRef); } catch (e) {}
         this._visHandlerRef = null;
       }
+
+      /* [B8-5C] Listener 'online' + lock de subida. */
+      if (this._onlineHandlerRef) {
+        try { window.removeEventListener('online', this._onlineHandlerRef); } catch (e) {}
+        this._onlineHandlerRef = null;
+      }
+      this._subidaEnVuelo = false;
 
       /* Storage listener */
       if (this._storageHandlerRef) {
@@ -12222,9 +12942,69 @@
 
 })(window, document);
 </script>
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- FIN PARTE 5C (3/3) · SCRIPT window.Bloque05                -->
+<!-- Fin del BLOQUE 05 v12: 5A + 5B + 5C concatenados           -->
+<!-- en orden reproducen el bloque byte a byte.                 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 06 v7.4 — HTML + CSS + JS DEL POS (P03)                      -->
+<!-- BLOQUE 06 v7.5 — HTML + CSS + JS DEL POS (P03)                      -->
+<!--                                                                    -->
+<!-- CHANGELOG RESPECTO A v7.4 (18/12/2026 · Auditoría e integración):   -->
+<!--                                                                    -->
+<!-- 🟠 v7.5-A — SINCRONIZACIÓN DOCUMENTAL con el build 1.0.83. Este     -->
+<!--    archivo sigue siendo el reemplazo total del bloque: incluye     -->
+<!--    TODAS las correcciones de la cadena v7 → v7.4. No hay cambio    -->
+<!--    de comportamiento en este ítem, solo verdad en los comentarios: -->
+<!--    · El comentario de FOCUS_PREFERIDO [v7.3-A] quedó viejo: B13    -->
+<!--      YA aplicó su parte (13-YY-D): abrirModalProductoManual       -->
+<!--      escribe el query en #p03-prod-codigo, ELIMINÓ el setTimeout  -->
+<!--      de 150 ms que competía con el trap y re-enfoca el mismo      -->
+<!--      campo a 180 ms. Sin carrera de focos. Se actualiza el texto. -->
+<!--    · Handoffs del changelog v7.3 verificados EN EL MONOLITO       -->
+<!--      (build 1.0.83, líneas reales): renderTicket emite            -->
+<!--      .p03-input-peso + sufijo kg (L30570), kg con decimales,      -->
+<!--      procesarVenta lleva es_pesable/unidad, B04 guarda            -->
+<!--      precio_por_kilo (F4.1). Marcados como HECHO.                 -->
+<!--    · Verificación de dependencias externas [v7.4-B]: todas        -->
+<!--      presentes en el build destino (B03 CSS bloque-03-css con     -->
+<!--      FIX-POS-SOLO-BUSQUEDA, B13 con los 41 IDs + desplegable,     -->
+<!--      B05 modo claro, B16 PAPEL_KEY compartido, FIX-FINAL          -->
+<!--      dark-mode). El requisito de pegado [v7.4-C] está cumplido.   -->
+<!--                                                                    -->
+<!-- 🟠 v7.5-B — RESET DE COBRO REFORZADO (completa la promesa v7-K):   -->
+<!--    _resetEstadoPOS ahora también limpia el input #p03-monto-      -->
+<!--    recibido y el vuelto #p03-vuelto-calculado (con classList      -->
+<!--    remove de text-red) al CERRAR el modal por cualquier vía       -->
+<!--    (Escape, backdrop, Cancelar, "×"). B13 ya resetea la UI al    -->
+<!--    ABRIR (abrirModalCobro); esto lo refuerza al CERRAR y deja    -->
+<!--    la vista limpia aunque el modal se reabra por un camino que    -->
+<!--    no pase por abrirModalCobro. Sin tocar los contratos de B13.  -->
+<!--                                                                    -->
+<!-- 🟡 v7.5-C — Accesibilidad del vuelto: aria-live="polite" en la    -->
+<!--    fila del vuelto (.p03-vuelto-info), para que los lectores de   -->
+<!--    pantalla anuncien el monto mientras se tipea el dinero         -->
+<!--    recibido. Aditivo, sin efectos en otros flujos.                -->
+<!--                                                                    -->
+<!-- 🟡 v7.5-D — enterkeyhint en los inputs del cobro y del producto   -->
+<!--    rápido, coherente con los binds de Enter [v7-C]:               -->
+<!--    · #p03-monto-recibido → "done" (Enter confirma la venta).       -->
+<!--    · #p03-prod-nombre / #p03-prod-codigo / #p03-prod-precio       -->
+<!--      → "next" (Enter salta al campo siguiente).                   -->
+<!--    · #p03-prod-cantidad → "done" (Enter agrega al ticket).         -->
+<!--    El teclado móvil muestra la acción correcta. Aditivo.          -->
+<!--                                                                    -->
+<!-- 🟡 v7.5-E — Backdrop táctil: el seguimiento de touch solo se      -->
+<!--    arma con UN dedo (e.touches.length === 1). Un pinch o un       -->
+<!--    scroll a dos dedos sobre el backdrop ya no puede disparar      -->
+<!--    el cierre del modal.                                           -->
+<!--                                                                    -->
+<!-- 🟡 v7.5-F — Numeración de secciones del JS compactada: INIT pasa -->
+<!--    de "12" a "11" (la sección 11 histórica — fallback de          -->
+<!--    navegación del botón "←" — fue eliminada en v7.2-B y la       -->
+<!--    numeración quedó con el hueco). Solo comentarios.              -->
+<!--                                                                    -->
 <!--                                                                    -->
 <!-- CHANGELOG RESPECTO A v6:                                            -->
 <!--                                                                    -->
@@ -12316,9 +13096,11 @@
 <!-- 📋 TRASPASO: al reemplazar en Mejora2, seleccionar desde la          -->
 <!--    línea separadora «═══» que está justo ENCIMA del encabezado      -->
 <!--    «BLOQUE 06 v7.x — HTML + CSS + JS DEL POS» hasta la línea        -->
-<!--    separadora «═══» que está justo ENCIMA de «BLOQUE 07 v13»,       -->
-<!--    ambas inclusive, y pegar este archivo completo. Guardar          -->
-<!--    UTF-8 y LF (sin BOM, sin convertir fin de línea).                -->
+<!--    separadora «═══» que está justo ENCIMA de «BLOQUE 07 v14»       -->
+<!--    (en builds anteriores ese encabezado decía v13: siempre cortar  -->
+<!--    por la separadora que está ENCIMA del encabezado BLOQUE 07,     -->
+<!--    sea v13 o v14), ambas inclusive, y pegar este archivo completo.  -->
+<!--    Guardar UTF-8 y LF (sin BOM, sin convertir fin de línea).        -->
 <!--                                                                     -->
 <!--                                                                     -->
 <!-- CHANGELOG v7.3 (Plan de Acción 2026-11-30 · Bloque 6 — SOLO B06):   -->
@@ -12358,6 +13140,12 @@
 <!--    · B04 Stock: label «Precio de Venta por Kg» según #p04-prod-    -->
 <!--      tipo y guardar precio_por_kilo — HECHO: F4.1 del Plan v3 en    -->
 <!--      p04GuardarProducto; la carga ya sincroniza el label y el valor  -->
+<!--    ✅ VERIFICADO EN BUILD 1.0.83 (auditoría v7.5-A): B13 ya        -->
+<!--    aplicó 13-YY-A..E — renderTicket emite .p03-input-peso con     -->
+<!--    sufijo kg y kg con decimales, abrirModalProductoManual         -->
+<!--    escribe el query en #p03-prod-codigo con foco diferido a       -->
+<!--    180 ms, procesarVenta lleva es_pesable/unidad por ítem. La     -->
+<!--    parte B06 de este handoff ya vive en este archivo (FOCUS_      -->
 <!--                                                                    -->
 <!--                                                                    -->
 <!-- CHANGELOG v7.2 (Plan de Correcciones 2026-11-22 — SOLO BLOQUE 06):  -->
@@ -13712,9 +14500,11 @@
                  min="0"
                  inputmode="decimal"
                  autocomplete="off"
+                 enterkeyhint="done"
                  aria-label="Monto de dinero recibido del cliente">
         </div>
-        <div class="p03-vuelto-info">
+        <!-- [v7.5-C] aria-live: el lector anuncia el vuelto al tipear -->
+        <div class="p03-vuelto-info" aria-live="polite">
           <span>Vuelto:</span>
           <span id="p03-vuelto-calculado" class="p03-vuelto-monto">$0,00</span>
         </div>
@@ -13831,6 +14621,7 @@
                placeholder="Ej: Coca Cola 500ml"
                maxlength="100"
                autocomplete="off"
+               enterkeyhint="next"
                aria-label="Nombre del producto">
       </div>
 
@@ -13842,6 +14633,7 @@
                placeholder="Ej: 7790001000015"
                autocomplete="off"
                spellcheck="false"
+               enterkeyhint="next"
                aria-label="Código de barras del producto">
       </div>
 
@@ -13854,6 +14646,7 @@
                min="0"
                inputmode="decimal"
                autocomplete="off"
+               enterkeyhint="next"
                aria-label="Precio de venta del producto">
       </div>
 
@@ -13865,6 +14658,7 @@
                min="1"
                inputmode="numeric"
                autocomplete="off"
+               enterkeyhint="done"
                aria-label="Cantidad a agregar al ticket">
       </div>
     </div>
@@ -13932,7 +14726,7 @@
   </div>
 </div>
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- SCRIPT DE BLOQUE 06 v7.4 — UX del POS                          -->
+<!-- SCRIPT DE BLOQUE 06 v7.5 — UX del POS                          -->
 <!--                                                               -->
 <!-- Responsabilidades:                                             -->
 <!--   · Backdrop (mouse + touch) para los 4 modales.               -->
@@ -13950,6 +14744,7 @@
 <!--     MutationObserver [v7.2-C/D].                                 -->
 <!--   · Selector de papel #p03-papel-selector: persiste elección y    -->
 <!--     espeja el tamaño para el @media print.        [v7.2-D]       -->
+<!--   · Reset reforzado de la UI del cobro al cerrar    [v7.5-B] -->
 <!--                                                               -->
 <!-- NO reimplementa nada de B13 (POS lógico). Solo engancha UX     -->
 <!-- sobre los IDs que B13 ya bindea, con guards de idempotencia.   -->
@@ -13976,12 +14771,15 @@
   /* Elemento a enfocar al abrir cada modal.
    * [v7.3-A] 'modal-p03-producto-nuevo' → #p03-prod-codigo (antes
    * #p03-prod-nombre): en el flujo de escáner el modal se abre con
-   * el código de barras escrito en el campo Código (B13 v-next) y
-   * el foco debe quedar ahí para la cadena
+   * el código de barras escrito en el campo Código y el foco debe
+   * quedar ahí para la cadena
    * escanear → código → Enter → precio → cantidad → Agregar.
-   * Mientras B13 no aplique su parte (hoy escribe el query en
-   * Nombre y enfoca precio a los 150 ms), ese setTimeout gana la
-   * carrera contra el trap (80 ms): comportamiento actual intacto. */
+   * [v7.5-A] VERIFICADO EN BUILD 1.0.83: B13 YA aplicó su parte
+   * (13-YY-D) — abrirModalProductoManual escribe el query en
+   * #p03-prod-codigo, ELIMINÓ el setTimeout de 150 ms que competía
+   * con el trap y re-enfoca el mismo campo a 180 ms. El trap de
+   * B06 (80 ms) enfoca primero el campo Código: sin carrera de
+   * focos y sin regresión. */
   var FOCUS_PREFERIDO = {
     'modal-p03-escanear':        '#p03-btn-ingresar-manual',
     'modal-p03-cobro':           '.p03-btn-metodo[data-categoria="efectivo"]',
@@ -14065,9 +14863,24 @@
     return false;
   }
 
-  /* [v7-K] Reset completo del estado de cobro en POS. Se llama al
-   * cerrar el modal para evitar estado fantasma entre aperturas. */
+  /* [v7-K + v7.5-B] Reset completo del estado de cobro en POS y de la
+   * UI asociada (input de monto y vuelto). Se llama al cerrar el modal
+   * para evitar estado fantasma entre aperturas.
+   * [v7.5-B] La limpieza de la UI es INDEPENDIENTE de window.POS: se
+   * limpia aunque B13 no esté cargado. B13 también resetea esta UI al
+   * ABRIR (abrirModalCobro: inputMonto.value = '' + fmt(0)); esto
+   * refuerza al CERRAR y remueve la clase text-red del vuelto, que
+   * B13 no remueve al abrir (si la sesión anterior terminó con vuelto
+   * negativo, el 0 de reapertura quedaría pintado en rojo). */
   function _resetEstadoPOS() {
+    /* [v7.5-B] UI del cobro: monto a vacío y vuelto a $0,00 sin rojo. */
+    var inputMonto = _el('p03-monto-recibido');
+    if (inputMonto) inputMonto.value = '';
+    var elVuelto = _el('p03-vuelto-calculado');
+    if (elVuelto) {
+      elVuelto.textContent = _formatoMoneda(0);
+      elVuelto.classList.remove('text-red');
+    }
     if (!window.POS) return;
     try {
       window.POS.categoriaPago  = null;
@@ -14230,9 +15043,12 @@
 
       /* [v7-E] Touch: solo si el touch empieza y termina en el backdrop.
        * Se rastrea el target del touchstart para no cerrar cuando el
-       * usuario scrollea dentro del modal y suelta fuera. */
+       * usuario scrollea dentro del modal y suelta fuera.
+       * [v7.5-E] Solo se arma con UN dedo: un pinch o un scroll a dos
+       * dedos sobre el backdrop ya no dispara el cierre. */
       m.addEventListener('touchstart', function (e) {
         _lastTouchTs = Date.now();
+        if (!e.touches || e.touches.length !== 1) return;
         if (e.target !== m) return;
         var touch = e.touches && e.touches[0];
         if (!touch) return;
@@ -14678,7 +15494,9 @@
   }
 
   /* ─────────────────────────────────────────────────────────── */
-  /* 12. INIT                                                    */
+  /* 11. INIT                                                     */
+  /* [v7.5-F] Numeración compactada: la sección 11 histórica       */
+  /* (fallback de navegación del botón "←") se eliminó en v7.2-B.  */
   /* ─────────────────────────────────────────────────────────── */
   function _init() {
     /* Backdrop y Escape: cubren los 4 modales. */
@@ -18656,7 +19474,43 @@
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 08 v6.1 — HTML PANEL 04 (STOCK E INVENTARIO)                    -->
+<!-- BLOQUE 08 v6.2 — HTML PANEL 04 (STOCK E INVENTARIO)                    -->
+<!--                                                                         -->
+<!-- CHANGELOG v6.2 — CHAT BLOQUE 08 · B5-superficie UI + a11y               -->
+<!--                                                                         -->
+<!-- 🟠 08-v6.2-A — [B5 · superficie UI] Tab Ajustes: hint bajo el select    -->
+<!--    #p04-metodo-descuento-select que documenta el comportamiento real    -->
+<!--    de Stock.descontarStock (B14): dónde aplica el criterio (ventas del  -->
+<!--    POS + ajustes sin lote específico) y qué hace cada opción. El        -->
+<!--    aria-label (duplicaba el label visible) se reemplaza por             -->
+<!--    aria-describedby → nombre accesible correcto + hint leíble por       -->
+<!--    lectores. CERO cambios de contrato: id, value="MANUAL" y             -->
+<!--    onchange="p04GuardarMetodoDescuento()" quedan intactos.              -->
+<!--                                                                         -->
+<!-- 🟠 08-v6.2-B — [B5 · superficie UI] Modal Ajuste Manual: hint bajo      -->
+<!--    #p04-ajuste-lote-select: «Todos / Descuento Automático» aplica el    -->
+<!--    Método de Descuento Activo (FIFO/LIFO/MANUAL); con lote específico   -->
+<!--    el descuento cae exactamente en ese lote. Sincroniza la UI con el    -->
+<!--    comportamiento real de p04GuardarAjusteManual (B14, branch           -->
+<!--    loteId → descuento directo / sin loteId → descontarStock).           -->
+<!--                                                                         -->
+<!-- 🟡 08-v6.2-C — Documentación: título v6.1→v6.2 y traspasos pendientes  -->
+<!--    de este chat dejados asentados al pie de esta sección. Sin cambios   -->
+<!--    de HTML/CSS/JS funcionales fuera de los dos hints anteriores.        -->
+<!--                                                                         -->
+<!-- ⚠️  TRASPASOS PENDIENTES (fuera de los límites de ESTE bloque):         -->
+<!--    · B5-STOCK-LOTES → B14: Stock.descontarStock necesita branch         -->
+<!--      MANUAL + parámetro seleccion (loteId); hoy con MANUAL cae a        -->
+<!--      orden de inserción sin preguntar nada. → B13: selector de lote     -->
+<!--      en la venta cuando metodoDescuento === 'MANUAL'.                   -->
+<!--      Nota: Devoluciones._descontarStockPorDevolucion (B14) descuenta    -->
+<!--      FIFO hardcodeado y queda inconsistente con MANUAL hasta decidir    -->
+<!--      su criterio.                                                       -->
+<!--    · B4-STOCK-API → B14 + functions/index.js: pcProxy (Cloud            -->
+<!--      Function con cache) + PC_API_BASE apuntando al proxy; exige        -->
+<!--      plan Blaze (N6). La UI de enriquecer/descubrir de este bloque      -->
+<!--      NO requiere cambios.                                               -->
+<!--                                                                         -->
 <!--                                                                         -->
 <!-- CHANGELOG v6 — PLAN DE ACCIÓN v4 · PASOS 4.2 → 4.5 (CHAT 1)              -->
 <!--                                                                         -->
@@ -20428,11 +21282,24 @@
         <label for="p04-metodo-descuento-select">Método de Descuento Activo</label>
         <select id="p04-metodo-descuento-select"
                 onchange="p04GuardarMetodoDescuento()"
-                aria-label="Método de descuento de stock">
+                aria-describedby="p04-metodo-descuento-hint">
           <option value="FIFO">FIFO (Primero en vencer / ingresar, primero en salir)</option>
           <option value="LIFO">LIFO (Último en ingresar, primero en salir)</option>
           <option value="MANUAL">Manual (Preguntar lote en el POS)</option>
         </select>
+        <!-- [08-v6.2-A] Hint: documenta el comportamiento real de
+             Stock.descontarStock (B14) y dónde aplica el criterio.
+             El branch MANUAL del descuento se entrega por traspaso
+             en B13/B14 (ver banner de este bloque). -->
+        <p id="p04-metodo-descuento-hint"
+           class="text-muted text-small"
+           style="margin-top: 8px;">
+          El criterio se aplica a las ventas del POS y a los ajustes sin lote
+          específico. FIFO: descuenta primero del lote más próximo a vencer
+          (desempata por fecha de ingreso). LIFO: descuenta del último
+          ingresado. MANUAL: el POS pregunta en qué lote aplicar la venta
+          antes de descontar.
+        </p>
       </div>
     </div>
 
@@ -20950,6 +21817,14 @@
           <select id="p04-ajuste-lote-select" aria-label="Lote específico a ajustar">
             <option value="">Todos / Descuento Automático</option>
           </select>
+          <!-- [08-v6.2-B] Hint: sincroniza la UI con el branch real de
+               p04GuardarAjusteManual (B14): sin loteId → descontarStock
+               con el criterio activo; con loteId → descuento directo. -->
+          <p class="text-muted text-small" style="margin-top: 6px;">
+            «Todos / Descuento Automático» aplica el Método de Descuento
+            Activo de la pestaña Ajustes (FIFO, LIFO o MANUAL). Si elegís
+            un lote puntual, el descuento cae exactamente en ese lote.
+          </p>
         </div>
 
         <div class="form-row">
@@ -21673,22 +22548,101 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 09 v3 — WIRING "VINCULAR PRODUCTOS A PROVEEDOR"     -->
+<!-- BLOQUE 09 v4 — WIRING "VINCULAR PRODUCTOS A PROVEEDOR"     -->
 <!--                                                            -->
-<!-- Base: v2 (delegación a B15 + fallback propio). Misma       -->
-<!-- arquitectura, con las correcciones de la auditoría del     -->
-<!-- 17/12/2026 sobre el build Mejora2-v1.0.83.                 -->
+<!-- Base: v3 ÍNTEGRO. CERO cambios de lógica: la auditoría de   -->
+<!-- contratos contra el build Mejora2-v1.0.83 (donde este       -->
+<!-- bloque vive en el HTML entre la cabecera "BLOQUE 09 v3" y su -->
+<!-- cierre de script, seguido por "BLOQUE 10 v8 — JS CORE")     -->
+<!-- resultó 100% CONFORME. Las únicas correcciones de esta v4   -->
+<!-- son: (a) 3 referencias de línea desactualizadas dentro de   -->
+<!-- comentarios (el código creció y se desplazó), y (b) esta    -->
+<!-- cabecera con la trazabilidad de la auditoría.               -->
 <!--                                                            -->
-<!-- Arquitectura (sin cambios respecto a v2):                  -->
-<!--   1. Espera a App + Data.                                  -->
-<!--   2. Si B15 (window.Proveedores) expone sus métodos de     -->
-<!--      vinculación, delega el control y NO engancha listeners-->
-<!--      de control (evita el conflicto "B09 gana la carrera   -->
-<!--      y ejecuta la versión sin fixes").                     -->
-<!--   3. Si B15 no aparece tras N reintentos, activa un        -->
-<!--      FALLBACK PROPIO con todos los fixes.                  -->
+<!-- ══ CÓMO SUSTITUIR ESTE BLOQUE EN EL HTML (Guía GPS) ══     -->
+<!--  1. Abrir el HTML de Mejora2 y buscar por SÍMBOLO          -->
+<!--     (Ctrl+F, nunca por número de línea):                   -->
+<!--        "BLOQUE 09 v3 — WIRING"                             -->
+<!--  2. Seleccionar desde la línea de ════ que abre la          -->
+<!--     cabecera de ese bloque, hasta la etiqueta de CIERRE del -->
+<!--     script de ese mismo bloque (inclusive). Es la única     -->
+<!--     etiqueta de cierre entre la cabecera de B09 y           -->
+<!--     "BLOQUE 10 v8 — JS CORE".                               -->
+<!--  3. Pegar este archivo COMPLETO (cabecera + script).        -->
+<!--  4. Verificar el pegado: justo después del cierre del       -->
+<!--     script debe seguir el comentario "BLOQUE 10 v8 — JS     -->
+<!--     CORE".                                                  -->
 <!--                                                            -->
-<!-- FIXES RESPECTO A v2:                                       -->
+<!-- ══ AUDITORÍA DE CONTRATOS v4 · build Mejora2-v1.0.83 ══    -->
+<!-- (todas las líneas son REALES del build, verificadas hoy)   -->
+<!--                                                            -->
+<!--  RUNTIME BASE (B10)                                        -->
+<!--   · App.abrirModal / App.cerrarModal ..... L24742/L24747   -->
+<!--   · App.toast(msg, tipo, dur) ............ L24565          -->
+<!--   · App.error(codigo, info) .............. L24417          -->
+<!--   · App.escapeHtml ....................... L24821          -->
+<!--   · App.debounce ......................... L24854          -->
+<!--   · App.formatearMoneda .................. L24786          -->
+<!--   · Catálogo: E-SYS-001 L23719 · E-DATA-001 L23695 ·       -->
+<!--     E-DATA-003 L23699 · E-DATA-011 L23715                  -->
+<!--                                                            -->
+<!--  DATA (B11)                                                -->
+<!--   · Data.todos → Data.query ............. L26088           -->
+<!--   · Data.update (retorno null / evt / ok) L26143           -->
+<!--   · _encolar (null sin comercioId, evt offline) L26283     -->
+<!--   · Data.subirLogError .................. L26613           -->
+<!--     (API pública sancionada: misma función que usa el      -->
+<!--     reintento interno de B11 y el "Subir ahora" de B05;    -->
+<!--     sin comercioId deja el log en pendientes y llega       -->
+<!--     igual al Panel Admin)                                  -->
+<!--                                                            -->
+<!--  B15 — window.Proveedores (bloque-15-js L38364-L40580)     -->
+<!--   · init (re-entrante, listeners con guard) L38533         -->
+<!--   · obtener / estaListo ................. L38709/L40560    -->
+<!--   · renderLista / abrirDetalle .......... L38852/L39059    -->
+<!--   · abrirModalVincularProductos ......... L39137           -->
+<!--   · guardarVinculaciones ................ L39230           -->
+<!--   · _configurarListenersVincular ........ L39317           -->
+<!--     (lee dataset.b09Bound de los 5 elementos → si B09 ya   -->
+<!--     tomó el control, B15 NO duplica: b09Presente)          -->
+<!--   · _fuePersistido/_fueEncolado ......... L38495/L38501    -->
+<!--     (semántica idéntica a la clasificación inline de B09:  -->
+<!--     null→error · res.operacion→cola · resto→ok)            -->
+<!--   · Flags que B15 escribe y B09 solo lee: b15VincularBound -->
+<!--     (L39340/L39354), b15UxBound (L40535), b15UxEscBound    -->
+<!--     (L40543). Flag que B09 escribe y B15 solo lee:         -->
+<!--     b09Bound por elemento.                                 -->
+<!--                                                            -->
+<!--  DOM (HTML estático, no lo toca este bloque)               -->
+<!--   · modal-p07-detalle + dataset.provId .. L9507 (+L9509)   -->
+<!--   · Botón entrada p07-btn-vincular-desde-detalle . L9519   -->
+<!--   · modal-p07-vincular-productos y sus controles L9531-    -->
+<!--     L9553 (buscar L9542 · lista L9545 · cancelar/guardar   -->
+<!--     L9550-9551 · texto guardar "💾 Guardar Vinculaciones") -->
+<!--   · Stat p07-stat-productos ............. L8353            -->
+<!--                                                            -->
+<!--  CSS                                                       -->
+<!--   · .p07-vincular-lista/-vacio/-item/-item-info/         -->
+<!--     -item-nombre/-item-meta/.codigo ... L6726-L6784        -->
+<!--     (+ dark-mode L7854-L7855)                              -->
+<!--   · .text-muted / .text-small ........... L1708/L1709      -->
+<!--                                                            -->
+<!--  PARIDAD CON B15 VERIFICADA                                -->
+<!--   · Guardar: mismo payload (proveedor_id +                 -->
+<!--     fecha_actualizacion), mismos toasts, mismos códigos    -->
+<!--     de error, mismo cálculo del stat "vinculados"          -->
+<!--     (p.proveedor_id truthy).                               -->
+<!--   · Render: mismo filtro nombre+codigo_barras||codigo,     -->
+<!--     mismo aviso "(vinculado a otro proveedor)", mismo      -->
+<!--     cálculo de stock (stock_total o suma de lotes).        -->
+<!--   · Gate F5 correcto por diseño: estaListo() true solo al  -->
+<!--     FINAL de init (L38533); los listeners de vinculación   -->
+<!--     se bindean ANTES de esa línea → si init crashea        -->
+<!--     (escenario de rescate F6), estaListo es false y los    -->
+<!--     refrescos de B15 quedan bien gateados (no renderizan   -->
+<!--     caché a medio cargar).                                 -->
+<!--                                                            -->
+<!-- ══ FIXES HEREDADOS DE v3 (F1-F8, sin cambios de código) ══ -->
 <!--                                                            -->
 <!--  F1 ARRANQUE SIN UI MENTIROSA: v2 reportaba E-SYS-005      -->
 <!--     cuando App/Data no aparecían en 6 s, pero ese código   -->
@@ -21696,11 +22650,11 @@
 <!--     1, toast) → el usuario veía un toast que no describía  -->
 <!--     el fallo real. Ahora el fallo de arranque se registra  -->
 <!--     con console.error + subida DIRECTA del log al sistema  -->
-<!--     de errores vía Data.subirLogError (mismo camino que    -->
-<!--     App.error usa por debajo; en offline queda en          -->
-<!--     pendientes y llega igual al Panel Admin, FIX-11-27).   -->
-<!--     Sin UI intrusiva: la vinculación es un feature no      -->
-<!--     crítico y su muerte no merece un modal.                -->
+<!--     de errores vía Data.subirLogError (misma función que   -->
+<!--     usa el pipeline de errores por debajo; en offline      -->
+<!--     queda en pendientes y llega igual al Panel Admin,      -->
+<!--     FIX-11-27). Sin UI intrusiva: la vinculación es un     -->
+<!--     feature no crítico y su muerte no merece un modal.     -->
 <!--                                                            -->
 <!--  F2 PARIDAD DE MODALES: v2 dejaba modal-p07-detalle        -->
 <!--     abierto detrás del modal de vinculación (B15 lo cierra -->
@@ -21817,7 +22771,7 @@
      * pero ese código es "Campos incompletos" en el catálogo de B10:
      * el toast que veía el usuario no describía el fallo real. Ahora:
      * console.error siempre + subida directa del log al sistema de
-     * errores (Data.subirLogError, L25501 del build v1.0.83), que sin
+     * errores (Data.subirLogError, L26613 del build v1.0.83), que sin
      * comercioId lo deja en pendientes y offline lo encola: llega igual
      * al Panel Admin. Sin modal ni toast: la vinculación no es crítica. */
     function _registrarFalloArranque(motivo, intentos) {
@@ -22120,7 +23074,7 @@
 
             /* Inspección del retorno de Data.update (B11 v6) — igual
              * que v2, semántica idéntica a _fuePersistido/_fueEncolado
-             * de B15 (L37383):
+             * de B15 (L38495/L38501):
              *   · null            → comercioId ausente (FIX-11-20:
              *                       la operación se pierde; ya
              *                       validamos arriba, es carrera de
@@ -22373,7 +23327,7 @@
     /*                                                        */
     /* Residual real de la delegación de v2: si Proveedores.  */
     /* init crashea antes de _configurarListenersVincular     */
-    /* (L39308 del build v1.0.83), los métodos existen — B09  */
+    /* (L39317 del build v1.0.83), los métodos existen — B09  */
     /* delegó y se retiró — pero los listeners nunca se       */
     /* bindean: el botón "Vincular productos" queda muerto.   */
     /*                                                        */
