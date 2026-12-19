@@ -6812,26 +6812,24 @@
     border-radius: 8px;
   }
 
-  /* [T-B05-06] Vista previa sticky en desktop. El wrapper flotante
-   * lleva fondo card para que lo que scrollea detrás no se mezcle
-   * con el título. El PADRE (columna derecha / .p08-grid-2 /
-   * #vista-impresora / .vista / body) NO tiene overflow hidden. */
+  /* [T-B05-06 → FIX-SCROLL-P08] La columna derecha de Impresora
+   * (Vista previa + Cola pendiente + Etiquetas pesables) ANTES era
+   * position:sticky en desktop (≥1024px). Eso hacía que los tres
+   * bloques quedaran clavados al viewport mientras el usuario baja
+   * (se apilaban entre ellos con los z-index 5/6/7) en lugar de
+   * deslizarse con el resto de la página. FIX: se mantiene el estilo
+   * de tarjeta (fondo, borde, sombra, padding) pero SIN sticky: todo
+   * scrollea en flujo normal. */
   @media (min-width: 1024px) {
-    /* [B05-C3] Sticky extendido: Vista previa + Cola + Etiquetas */
     .p08-preview-wrap,
     .p08-sticky-cola,
     .p08-sticky-etiquetas {
-      position: sticky;
-      top: 16px;
       background: var(--m2-card-bg-soft, #f8f9fa);
       border: 1px solid var(--m2-border, #e0e0e0);
       border-radius: 12px;
       padding: 12px;
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
     }
-    .p08-preview-wrap     { z-index: 5; }
-    .p08-sticky-cola      { z-index: 6; }
-    .p08-sticky-etiquetas { z-index: 7; }
   }
 
   /* [T-B05-05] Menú: grilla fija 4 arriba / 3 abajo en PC.
@@ -7789,9 +7787,9 @@
     </div>
 
     <!-- Columna derecha: preview + cola + pesables -->
-    <!-- [T-B05-06] .p08-preview-wrap es sticky en desktop (≥1024px)   -->
-    <!-- para que la vista previa acompañe el scroll de las            -->
-    <!-- configuraciones (ver CSS v7).                                  -->
+    <!-- [FIX-SCROLL-P08] Ya NO es sticky: los tres bloques de esta
+         columna (Vista previa, Cola pendiente, Etiquetas pesables)
+         se deslizan con el scroll normal de la página. -->
     <div>
       <div class="p08-preview-wrap">
         <h3 style="font-size:14px;margin:0 0 8px 0;">Vista previa</h3>
@@ -8170,6 +8168,11 @@
         .p10-pass-reglas li.ok { color: var(--m2-success, #2a9d4a); }
         .p10-pass-reglas li.ok::before { content: "● "; }
       </style>
+      <!-- [FIX-CONSOLE-DOM-PASS] Los inputs type="password" DEBEN vivir
+           dentro de un <form> (aviso [DOM] "Password field is not
+           contained in a form" de Chrome). Form sin submit: no cambia
+           comportamiento, solo elimina el aviso. -->
+      <form id="p10-form-seg-pass" autocomplete="off" onsubmit="return false;">
       <div class="input-group" style="margin-top:18px;">
         <label for="p10-seg-pass-actual">Contraseña actual</label>
         <div class="p10-pass-wrap">
@@ -8204,6 +8207,7 @@
       <small class="text-muted text-small" style="display:block;margin-bottom:10px;">
         Firebase exige re-autenticarte con la clave actual para poder cambiarla.
       </small>
+      </form>
 
       <script>
       /* [FIX-PASS-OJO+REGLAS] Ver/ocultar las tres contraseñas y
@@ -8774,6 +8778,10 @@
               aria-label="Cerrar">×</button>
     </div>
     <div class="modal-body">
+      <!-- [FIX-CONSOLE-DOM-PASS] Form contenedor: el input
+           type="password" del cajero debe estar dentro de un <form>
+           (aviso [DOM] de Chrome). Sin submit real. -->
+      <form id="p10-form-crear-cajero" autocomplete="off" onsubmit="return false;">
       <p class="text-muted text-small">
         Se creará una cuenta con un email derivado de tu cuenta de administrador.
       </p>
@@ -8845,6 +8853,7 @@
         <button type="button" class="btn btn-secondary btn-small" id="p10-btn-copiar-datos-cajero"
                 style="width:auto;">📋 Copiar datos de acceso</button>
       </div>
+      </form>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" id="p10-btn-cancelar-crear-cajero">Cancelar</button>
@@ -8910,6 +8919,10 @@
               aria-label="Cerrar">×</button>
     </div>
     <div class="modal-body">
+      <!-- [FIX-CONSOLE-DOM-PASS] Form contenedor: el input
+           type="password" del certificado ARCA debe estar dentro de
+           un <form> (aviso [DOM] de Chrome). Sin submit real. -->
+      <form id="p10-form-arca-vincular" autocomplete="off" onsubmit="return false;">
       <div class="input-group">
         <label>Entorno</label>
         <div style="display:flex;gap:16px;padding:6px 0;">
@@ -8943,6 +8956,7 @@
         <label for="p10-arca-punto-venta">Punto de venta</label>
         <input type="number" id="p10-arca-punto-venta" value="1" min="1" max="9999">
       </div>
+      </form>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" id="p10-btn-probar-arca">
@@ -20024,6 +20038,17 @@
       <i class="fa fa-list" aria-hidden="true"></i>
       Catálogo de Productos
     </button>
+    <!-- [B6-PROMOS] Nueva sección Promociones (entre Catálogo y Lotes). -->
+    <button type="button"
+            class="p04-tab"
+            id="p04-tab-btn-promos"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-p04-promos"
+            onclick="p04CambiarTab(event, 'tab-p04-promos')">
+      <i class="fa fa-tags" aria-hidden="true"></i>
+      Promociones
+    </button>
     <button type="button"
             class="p04-tab"
             id="p04-tab-btn-vencimientos"
@@ -20201,6 +20226,69 @@
                 <i class="fa fa-boxes-stacked p04-empty-icon" aria-hidden="true"></i>
                 Cargando catálogo de productos... Si este mensaje persiste, el
                 módulo de Stock no se ha inicializado.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- [B6-PROMOS] TAB: PROMOCIONES (entre Catálogo y Lotes)              -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <section id="tab-p04-promos"
+           class="p04-tab-content"
+           role="tabpanel"
+           tabindex="0"
+           aria-labelledby="p04-tab-btn-promos">
+
+    <div class="card toolbar-card">
+      <div class="toolbar-grid">
+        <div class="p04-toolbar-actions" style="justify-content:flex-end;">
+          <button type="button"
+                  class="btn btn-primary"
+                  id="p06-btn-anadir-promo"
+                  onclick="PromosCore.abrirModalPromo()"
+                  title="Crear una nueva promoción">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            + Añadir Promo
+          </button>
+        </div>
+      </div>
+      <p class="text-muted text-small" style="margin:8px 2px 0 2px;">
+        Las promos se cargan en <strong>Mi Caja (POS)</strong>: al agregar al
+        ticket un producto incluido en una promo activa, el POS sugiere la
+        promoción y, si la aceptás, el ticket muestra la promo (no los
+        productos por separado).
+      </p>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="p04-tabla-promos">
+          <caption class="sr-only">
+            Promociones del comercio: nombre, productos, precio, días y vigencia.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Promoción</th>
+              <th scope="col">Productos</th>
+              <th scope="col">Precio Promo</th>
+              <th scope="col">Precio Normal</th>
+              <th scope="col">Ahorro</th>
+              <th scope="col">Días</th>
+              <th scope="col">Vigencia</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="p06-tbody-promos" aria-live="polite" aria-atomic="false">
+            <tr>
+              <td colspan="9" class="p04-cell-empty">
+                <i class="fa fa-tags p04-empty-icon" aria-hidden="true"></i>
+                Cargando promociones... Si este mensaje persiste, el módulo
+                de Promociones no se ha inicializado.
               </td>
             </tr>
           </tbody>
@@ -24298,6 +24386,18 @@
                          '(enablePersistence multi-pestaña sigue siendo la API ' +
                          'vigente en compat; el reemplazo solo existe en el ' +
                          'SDK modular).');
+            return;
+          }
+          /* [FIX-CONSOLE-BLOOM] El SDK 9.23 emite, de vez en cuando,
+           * un warn interno "@firebase/firestore: BloomFilter error:
+           * {"name":"BloomFilterError"}" (ruido de limpieza del índice
+           * bloom del persistence cache). No es accionable desde la
+           * app ni afecta datos: se filtra para no ensuciar consola. */
+          if (s.indexOf('BloomFilter') !== -1 &&
+              s.indexOf('BloomFilterError') !== -1) {
+            console.info('[App] Warn interno de Firestore filtrado ' +
+                         '(BloomFilterError: mantenimiento del caché ' +
+                         'offline, sin impacto).');
             return;
           }
           return _warnOriginal.apply(null, arguments);
@@ -28974,7 +29074,15 @@
       cantidad: cantidad,
       es_pesable: esPesable,
       unidad: esPesable ? 'kg' : 'un',
-      subtotal: _redondear2(parseFloat(i.subtotal) || (cantidad * pu))
+      subtotal: _redondear2(parseFloat(i.subtotal) || (cantidad * pu)),
+      /* [B7-PROMOS] Campos de promo preservados al restaurar el
+       * ticket desde localStorage (el ítem de promo NO puede perder
+       * esPromo/promoId/componentes: sin componentes no se podría
+       * descontar el stock de lo que la promo contiene). */
+      esPromo: i.esPromo === true,
+      promoId: i.promoId || null,
+      componentes: Array.isArray(i.componentes) ? i.componentes : null,
+      detalle: i.detalle || null
     };
   }
 
@@ -29168,6 +29276,11 @@
     inicializado: false,
     ticket: [],
     productos: [],
+    /* [B7-PROMOS] Promociones activas del comercio (vía PromosCore).
+     * Se llena en init/recargar y se re-sincroniza cuando PromosCore
+     * cambia (alta/baja/edición de promos en el tab Promociones). */
+    promos: [],
+    _promoSugerida: null,      /* promo mostrada en el popup de sugerencia */
     categoriaPago: null,
     metodoPago: null,
     montoRecibido: 0,
@@ -29190,6 +29303,7 @@
         : [];
 
       await this.cargarProductos();
+      await this.cargarPromos();   /* [B7-PROMOS] */
       this.bindEvents();
       this._bindStorageListener();
       this.renderListaProductos(this._filtroActual());
@@ -29250,6 +29364,7 @@
     },
 
     recargar: async function () {
+      await this.cargarPromos();   /* [B7-PROMOS] refrescar promos */
       if (this._cargarDesdeStock()) {
         this.renderListaProductos(this._filtroActual());
         return;
@@ -29303,6 +29418,33 @@
       this.productos = Array.isArray(productos)
         ? productos.map(_normalizarProducto).filter(Boolean)
         : [];
+    },
+
+    /* [B7-PROMOS] Carga las promociones del comercio para poder sugerir
+     * promos al armar el ticket. Fuente única: PromosCore (que lee de
+     * comercios/{cid}/promos con caché local). Si PromosCore aún no
+     * cargó, lo dispara; si no existe (bloque B20 no cargado), queda
+     * vacío y el POS funciona igual que siempre. */
+    cargarPromos: async function () {
+      try {
+        if (window.PromosCore && typeof PromosCore.cargar === 'function') {
+          if (!PromosCore.inicializado) {
+            await PromosCore.cargar();
+          }
+          if (Array.isArray(PromosCore.promos)) {
+            this.promos = PromosCore.promos.slice();
+            return;
+          }
+        }
+        var lista = await Store.todos('promos');
+        if (!Array.isArray(lista) || lista.length === 0) {
+          lista = lsGet('promos_local_v1', []);
+        }
+        this.promos = Array.isArray(lista) ? lista : [];
+      } catch (e) {
+        console.warn('[POS] cargarPromos falló:', e);
+        this.promos = [];
+      }
     },
 
     bindEvents: function () {
@@ -29700,6 +29842,177 @@
       }
 
       this.guardarYRenderizarTicket();
+
+      /* [B7-PROMOS] El producto recién agregado puede formar parte de
+       * una promoción activa: se sugiere la promo (popup). Si el
+       * cajero la acepta, _aplicarPromoAlTicket reemplaza los
+       * productos del ticket por el ítem de promo (no quedan
+       * duplicados). Si rechaza, el ticket queda como está. */
+      this._sugerirPromo(prod);
+    },
+
+    /* ═══════════════ [B7-PROMOS] Promociones en el ticket ═══════════════ */
+
+    /* Promos activas que incluyen este producto. Delegado en PromosCore
+     * (fuente de verdad de vigencia: día de la semana + fechas). */
+    _promosParaProducto: function (productoId) {
+      if (window.PromosCore && typeof PromosCore.promosParaProducto === 'function') {
+        try { return PromosCore.promosParaProducto(productoId) || []; }
+        catch (e) { return []; }
+      }
+      /* Fallback local (PromosCore no cargó): filtra por contención
+       * del producto; sin chequeo de día/vigencia fina. */
+      var pid = String(productoId);
+      return (this.promos || []).filter(function (p) {
+        if (!p || p.activa === false) return false;
+        return (p.productos || []).some(function (c) {
+          return String(c.productoId) === pid;
+        });
+      });
+    },
+
+    /* Popup: "este producto lleva ..." — qué falta para que la promo
+     * sea válida. Solo sugiere si la promo conviene (ahorro >= 0). */
+    _sugerirPromo: function (prod) {
+      if (!prod || !this.promos || !this.promos.length) return;
+      var candidatas = this._promosParaProducto(prod.id);
+      if (!candidatas.length) return;
+
+      var self = this;
+      var mejor = null, mejorAhorro = -Infinity;
+      candidatas.forEach(function (p) {
+        var info = self._calcularPromo(p);
+        if (info.ahorro > mejorAhorro) { mejorAhorro = info.ahorro; mejor = p; }
+      });
+      if (!mejor) return;
+
+      this._promoSugerida = mejor;
+      this._renderPopupPromo(mejor);
+      abrirModal('modal-p03-promo');
+    },
+
+    /* Suma del precio normal de los componentes (usando el catálogo
+     * vivo del POS si está) y ahorro vs. el precio de la promo. */
+    _calcularPromo: function (promo) {
+      var self = this;
+      var normal = 0;
+      (promo.productos || []).forEach(function (c) {
+        var pp = self.productos.find(function (x) {
+          return String(x.id) === String(c.productoId);
+        });
+        var pu = pp ? precioDeVenta(pp) : (parseFloat(c.precioUnitario) || 0);
+        normal += pu * (parseFloat(c.cantidad) || 0);
+      });
+      var total = parseFloat(promo.precio_total) || 0;
+      return { normal: _redondear2(normal), total: _redondear2(total), ahorro: _redondear2(normal - total) };
+    },
+
+    _renderPopupPromo: function (promo) {
+      var self = this;
+      var elNombre = $('p03-promo-sug-nombre');
+      var elPrecio = $('p03-promo-sug-precio');
+      var elAhorro = $('p03-promo-sug-ahorro');
+      var lista = $('p03-promo-sug-lista');
+      if (!lista) return;
+
+      if (elNombre) elNombre.textContent = promo.nombre || 'Promoción';
+      if (elPrecio) elPrecio.textContent = fmt(promo.precio_total);
+
+      var info = this._calcularPromo(promo);
+      if (elAhorro) {
+        elAhorro.textContent = info.ahorro > 0
+          ? 'Ahorrás ' + fmt(info.ahorro) + ' (' + Math.round(info.ahorro * 100 / Math.max(1, info.normal)) + '%)'
+          : 'Precio de promo';
+      }
+
+      lista.innerHTML = (promo.productos || []).map(function (c) {
+        var cant = parseFloat(c.cantidad) || 0;
+        var cantTxt = (cant % 1 === 0) ? String(cant) : cant.toFixed(2).replace('.', ',');
+        var enTicket = self.ticket.some(function (it) {
+          return !it.esPromo &&
+                 String(it.productoId) === String(c.productoId) &&
+                 it.cantidad > 0;
+        });
+        return '<li class="' + (enTicket ? 'ok' : 'falta') + '">' +
+          '<span>' + cantTxt + '× ' + esc(c.nombre || 'Producto') + '</span>' +
+          '<span class="tag">' + (enTicket ? '✔ ya en el ticket' : '+ falta para la promo') + '</span>' +
+          '</li>';
+      }).join('');
+    },
+
+    /* Aceptar la promo: quita del ticket las cantidades de los
+     * componentes que la promo consume (los que ya estaban cargados),
+     * y agrega UN ítem de promo con precio total. Resultado pedido:
+     * el ticket muestra la promo sola — no "producto + promo" ni
+     * los productos por separado. */
+    _aplicarPromoAlTicket: function (promo) {
+      if (!promo || !Array.isArray(promo.productos) || !promo.productos.length) return;
+
+      promo.productos.forEach(function (comp) {
+        var falta = Math.max(0, parseFloat(comp.cantidad) || 0);
+        if (falta <= 0) return;
+        for (var i = 0; i < this.ticket.length && falta > 0; i++) {
+          var it = this.ticket[i];
+          if (it.esPromo) continue;
+          if (String(it.productoId) !== String(comp.productoId)) continue;
+          var quita = Math.min(falta, it.cantidad);
+          it.cantidad = _redondear2(it.cantidad - quita);
+          falta = _redondear2(falta - quita);
+        }
+      }, this);
+
+      this.ticket = this.ticket.filter(function (it) {
+        return it && it.cantidad > 0;
+      });
+
+      var componentes = promo.productos.map(function (c) {
+        return {
+          productoId: c.productoId,
+          nombre: c.nombre || 'Producto',
+          cantidad: parseFloat(c.cantidad) || 0,
+          precioUnitario: parseFloat(c.precioUnitario) || 0
+        };
+      });
+      var detalle = 'Contiene: ' + componentes.map(function (c) {
+        var cant = parseFloat(c.cantidad) || 0;
+        var cantTxt = (cant % 1 === 0) ? String(cant) : cant.toFixed(2).replace('.', ',');
+        return cantTxt + '× ' + c.nombre;
+      }).join(' + ');
+
+      var precio = _redondear2(parseFloat(promo.precio_total) || 0);
+      var existente = this.ticket.find(function (it) {
+        return it.esPromo && String(it.promoId) === String(promo.id);
+      });
+
+      if (existente) {
+        /* Ya hay una unidad de esta promo en el ticket: suma otra. */
+        existente.cantidad = _redondear2(existente.cantidad + 1);
+        existente.subtotal = _redondear2(existente.cantidad * precio);
+      } else {
+        this.ticket.push({
+          productoId: promo.id,
+          esPromo: true,
+          promoId: promo.id,
+          nombre: 'PROMO · ' + (promo.nombre || 'Promoción'),
+          precioUnitario: precio,
+          cantidad: 1,
+          es_pesable: false,
+          unidad: 'un',
+          subtotal: precio,
+          componentes: componentes,
+          detalle: detalle
+        });
+      }
+
+      this._promoSugerida = null;
+      this.guardarYRenderizarTicket();
+      toast('Promo aplicada: ' + (promo.nombre || 'Promoción'), 'success', 3500);
+    },
+
+    /* Cancelar en el popup: el ticket queda como estaba. */
+    _rechazarPromoSugerida: function () {
+      this._promoSugerida = null;
+      cerrarModal('modal-p03-promo');
     },
 
     /* [FIX-PESABLE-BALANZA] Resuelve un código de balanza contra el
@@ -29765,6 +30078,19 @@
       });
       if (!item) return;
 
+      /* [B7-PROMOS] Ítem de promo: NO busca producto en catálogo ni
+       * valida stock (la promo ya tiene su precio total; el stock de
+       * los componentes se descuenta al cobrar). ± cambia unidades de
+       * promo. */
+      if (item.esPromo) {
+        var nuevaPromo = _redondear2(item.cantidad + (parseFloat(delta) || 0));
+        if (nuevaPromo <= 0) { this.eliminarDelTicket(productoId); return; }
+        item.cantidad = nuevaPromo;
+        item.subtotal = _redondear2(nuevaPromo * item.precioUnitario);
+        this.guardarYRenderizarTicket();
+        return;
+      }
+
       var prod = this.productos.find(function (p) {
         return String(p.id) === String(productoId);
       });
@@ -29801,6 +30127,13 @@
         return String(i.productoId) === String(productoId);
       });
       if (!item) return;
+
+      /* [B7-PROMOS] Las promos no tienen input de peso (no son
+       * pesables); este camino solo se pega por defecto defensivo. */
+      if (item.esPromo) {
+        this.renderTicket();
+        return;
+      }
 
       var prod = this.productos.find(function (p) {
         return String(p.id) === String(productoId);
@@ -29869,7 +30202,10 @@
       } else {
         cont.innerHTML = this.ticket.map(function (item) {
           var pesable = _esPesableItem(item);
-          var precioTxt = fmt(item.precioUnitario) + (pesable ? ' /kg' : ' c/u');
+          /* [B7-PROMOS] Ítem de promo: badge + detalle de componentes;
+           * el precio no lleva sufijo "c/u" ni "/kg". */
+          var esPromo = item.esPromo === true;
+          var precioTxt = fmt(item.precioUnitario) + (pesable ? ' /kg' : (esPromo ? '' : ' c/u'));
 
           var control;
           if (pesable) {
@@ -29891,9 +30227,15 @@
           }
 
           return '' +
-            '<div class="p03-ticket-item" data-producto-id="' + esc(item.productoId) + '">' +
+            '<div class="p03-ticket-item' + (esPromo ? ' es-promo' : '') + '" data-producto-id="' + esc(item.productoId) + '">' +
               '<div class="p03-ticket-item-info">' +
-                '<div class="p03-ticket-item-nombre">' + esc(item.nombre) + '</div>' +
+                '<div class="p03-ticket-item-nombre">' +
+                  (esPromo ? '<span class="p03-badge-promo">PROMO</span>' : '') +
+                  esc(item.nombre) +
+                '</div>' +
+                (esPromo && item.detalle
+                  ? '<div class="p03-ticket-item-detalle">' + esc(item.detalle) + '</div>'
+                  : '') +
                 '<div class="p03-ticket-item-precio">' + precioTxt + '</div>' +
               '</div>' +
               '<div class="p03-ticket-item-controles">' +
@@ -30211,7 +30553,15 @@
                * «0,50 kg» y «/kg» en el ticket impreso. */
               es_pesable: pesable,
               unidad: pesable ? 'kg' : 'un',
-              subtotal: i.subtotal
+              subtotal: i.subtotal,
+              /* [B7-PROMOS] Ítems de promo: esPromo + componentes
+               * (snapshot) para que la venta descunte el stock de cada
+               * producto que la promo contiene y la impresión muestre
+               * el detalle. */
+              esPromo: i.esPromo === true,
+              promoId: i.promoId || null,
+              componentes: Array.isArray(i.componentes) ? i.componentes : null,
+              detalle_promo: i.detalle || null
             };
           }),
           total: total,
@@ -30249,14 +30599,32 @@
          * queda blindado: NO se revierte aunque el resto falle. */
         ventaPersistida = true;
 
-        /* Descontar stock (await individual, acumulando errores). */
+        /* Descontar stock (await individual, acumulando errores).
+         * [B7-PROMOS] Un ítem de promo NO descuenta un producto
+         * "promo_xxx" (que no existe en el catálogo): descuenta el
+         * stock de cada producto componente, multiplicado por la
+         * cantidad de promos vendidas. */
         var erroresStock = [];
         for (var i = 0; i < venta.items.length; i++) {
           var it = venta.items[i];
           try {
-            var okStock = await descontarStock(it.productoId, it.cantidad);
-            if (okStock === false) {
-              erroresStock.push(it.productoNombre || it.productoId);
+            if (it.esPromo && Array.isArray(it.componentes) && it.componentes.length > 0) {
+              var multPromo = parseFloat(it.cantidad) || 0;
+              for (var c = 0; c < it.componentes.length; c++) {
+                var comp = it.componentes[c];
+                var okPromo = await descontarStock(
+                  comp.productoId,
+                  (parseFloat(comp.cantidad) || 0) * multPromo
+                );
+                if (okPromo === false) {
+                  erroresStock.push(comp.nombre || comp.productoId);
+                }
+              }
+            } else {
+              var okStock = await descontarStock(it.productoId, it.cantidad);
+              if (okStock === false) {
+                erroresStock.push(it.productoNombre || it.productoId);
+              }
             }
           } catch (e) {
             erroresStock.push(
@@ -41979,6 +42347,11 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         '<span class="tk-amt">' + _escapeHtml(App.formatearMoneda(subtotal)) + '</span></div>';
       html += '<div class="tk-qty">' + cantTxt + ' × ' +
         _escapeHtml(App.formatearMoneda(precio)) + sufijoPrecio + '</div>';
+      /* [B7-PROMOS] Ítem de promo: debajo se imprime el detalle de lo
+       * que contiene (ej: "Contiene: 1× Coca Cola + 1× Fernet"). */
+      if (it.detalle_promo) {
+        html += '<div class="tk-qty">' + _escapeHtml(it.detalle_promo) + '</div>';
+      }
     });
     html += '<div class="tk-sep"></div>';
     html += '<div class="tk-item tk-total"><strong>TOTAL</strong><strong>' +
@@ -44731,23 +45104,35 @@ function _actualizarBadgeLogsMenu() {
 
     var _ultimaCantidad = 0;
     var _ultimaNotificacion = 0;
+    /* [FIX-CONSOLE-VIOLATION] El handler original llamaba
+     * Stock.obtenerStock(p.id) por CADA producto: obtenerStock hace
+     * obtenerProducto → .find() sobre todo el catálogo, así que con
+     * ~1.500 productos eran ~2,5M de iteraciones por tick (300-1100 ms
+     * → [Violation] 'setInterval' handler took Xms cada minuto).
+     * FIX: una SOLA pasada O(n) que calcula el stock en línea con la
+     * MISMA semántica de obtenerStock (suma de lotes; stock_total
+     * negativo conserva el déficit cuando es menor que los lotes). */
     _safeSetInterval(function () {
       if (!_dataLista()) return;
       if (!window.Stock || typeof Stock.obtenerTodos !== 'function') return;
       var productos = Stock.obtenerTodos();
-      var bajos = productos.filter(function (p) {
+      var bajos = 0;
+      for (var i = 0; i < productos.length; i++) {
+        var p = productos[i];
+        if (!p) continue;
         var minParsed = parseInt(p.stock_minimo, 10);
         var min = (!isNaN(minParsed) && minParsed >= 0) ? minParsed : 5;
 
-        var stock = 0;
-        if (typeof Stock.obtenerStock === 'function') {
-          try { stock = parseFloat(Stock.obtenerStock(p.id)) || 0; }
-          catch (e) { stock = parseFloat(p.stock_total) || 0; }
-        } else {
-          stock = parseFloat(p.stock_total) || 0;
+        var stock = parseFloat(p.stock_total) || 0;
+        if (Array.isArray(p.lotes) && p.lotes.length > 0) {
+          var sLotes = 0;
+          for (var j = 0; j < p.lotes.length; j++) {
+            sLotes += parseFloat(p.lotes[j] && p.lotes[j].cantidad) || 0;
+          }
+          if (!(stock < 0 && stock < sLotes)) stock = sLotes;
         }
-        return stock > 0 && stock <= min;
-      }).length;
+        if (stock > 0 && stock <= min) bajos++;
+      }
 
       var ahora = Date.now();
       if (bajos > _ultimaCantidad && bajos > 0 && (ahora - _ultimaNotificacion) > 3600000) {
@@ -50771,6 +51156,994 @@ body.dark-mode .escaner-manual-input {
       _configurarChequeos();
     }
   })();
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- B20 v1.0.97 — [B6] PROMOS-PANEL + [B7] PROMOS-POS                      -->
+<!-- · Tab "Promociones" en Stock (sección tab-p04-promos, arriba).         -->
+<!-- · Modal de alta/edición de promo (nombre, precio total, productos con  -->
+<!--   cantidades, días de la semana OPCIONALES y vigencia OPCIONAL).       -->
+<!-- · Popup del POS (modal-p03-promo): al agregar al ticket un producto    -->
+<!--   incluido en una promo activa se sugiere la promo; si el cajero       -->
+<!--   acepta, el ticket muestra SOLO la promo (los productos ya cargados   -->
+<!--   que la promo consume se reemplazan, NO se suman por separado).       -->
+<!-- · Colección Firestore: comercios/{cid}/promos (reglas v1.13 ya la      -->
+<!--   anticipan: lectura para todo miembro, escritura solo admin).         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<style>
+  /* ── B20: chips de selección y badges de promo ── */
+  .p06-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px 0; }
+  .p06-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--m2-border, #e0e0e0);
+    background: var(--m2-card-bg, #fff);
+    font-size: 12.5px; user-select: none; transition: all .12s ease;
+  }
+  .p06-chip input[type="checkbox"] { margin: 0; accent-color: #667eea; }
+  .p06-chip.on {
+    border-color: #667eea; background: rgba(102,126,234,.10); font-weight: 600;
+  }
+  .p06-resultados {
+    border: 1px solid var(--m2-border, #e0e0e0); border-radius: 10px;
+    max-height: 210px; overflow-y: auto; margin-top: 6px; background: var(--m2-card-bg, #fff);
+  }
+  .p06-result-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    width: 100%; padding: 8px 12px; border: none; border-bottom: 1px solid var(--m2-border-soft, #f0f0f0);
+    background: none; cursor: pointer; text-align: left; font-size: 13.5px;
+  }
+  .p06-result-item:last-child { border-bottom: none; }
+  .p06-result-item:hover { background: rgba(102,126,234,.08); }
+  .p06-result-item .p06-precio { color: var(--m2-text-mid, #4a5160); white-space: nowrap; font-size: 12.5px; }
+  .p06-sel-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border: 1px solid var(--m2-border, #e0e0e0);
+    border-radius: 10px; margin-bottom: 6px; background: var(--m2-card-bg-soft, #f8f9fa);
+  }
+  .p06-sel-item .p06-sel-nombre { flex: 1 1 auto; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p06-sel-item .p06-sel-precio { color: var(--m2-text-mid, #4a5160); font-size: 12.5px; white-space: nowrap; }
+  .p06-qty { display: inline-flex; align-items: center; gap: 4px; }
+  .p06-qty button {
+    width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--m2-border, #e0e0e0);
+    background: var(--m2-card-bg, #fff); cursor: pointer; font-size: 14px; line-height: 1; padding: 0;
+  }
+  .p06-qty button:hover { border-color: #667eea; color: #667eea; }
+  .p06-qty input { width: 52px; text-align: center; padding: 3px 4px; font-size: 13px; }
+  .p06-sel-quitar { border: none; background: none; cursor: pointer; font-size: 15px; color: #e11d48; padding: 2px 5px; }
+  .p06-resumen {
+    background: rgba(102,126,234,.07); border: 1px dashed rgba(102,126,234,.35);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 10px;
+  }
+  .p06-badge-dia {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11.5px;
+    background: rgba(102,126,234,.10); color: #4c5fd5; font-weight: 600; margin: 1px;
+  }
+  .p06-badge-estado {
+    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  }
+  .p06-badge-estado.activa    { background: rgba(34,197,94,.15);  color: #2a9d4a; }
+  .p06-badge-estado.programada{ background: rgba(250,204,21,.18); color: #a16207; }
+  .p06-badge-estado.vencida   { background: rgba(239,68,68,.12);  color: #dc2626; }
+  .p06-badge-estado.pausada   { background: rgba(120,120,120,.15);color: #555; }
+  .p06-ahorro { color: #2a9d4a; font-weight: 700; }
+
+  /* ── B7: ítem de promo dentro del ticket del POS ── */
+  .p03-ticket-item.es-promo {
+    background: linear-gradient(90deg, rgba(102,126,234,.10), rgba(139,92,246,.06));
+    border: 1px solid rgba(102,126,234,.35); border-radius: 10px;
+    padding-left: 8px;
+  }
+  .p03-badge-promo {
+    display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .4px;
+    background: #667eea; color: #fff; border-radius: 999px; padding: 2px 8px; margin-right: 6px;
+  }
+  .p03-ticket-item-detalle { font-size: 11.5px; color: var(--m2-text-mid, #4a5160); margin-top: 2px; }
+
+  /* ── B7: popup de sugerencia de promo ── */
+  .p03-promo-pop-lista { margin: 10px 0 0 0; padding: 0; list-style: none; }
+  .p03-promo-pop-lista li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--m2-border, #e0e0e0);
+    border-radius: 10px; margin-bottom: 6px; font-size: 13.5px; background: var(--m2-card-bg-soft, #f8f9fa);
+  }
+  .p03-promo-pop-lista li.ok  { border-left: 4px solid #2a9d4a; }
+  .p03-promo-pop-lista li.falta { border-left: 4px solid #f59e0b; }
+  .p03-promo-pop-lista li span.tag { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .p03-promo-pop-lista li.ok span.tag  { color: #2a9d4a; }
+  .p03-promo-pop-lista li.falta span.tag { color: #b45309; }
+  .p03-promo-pop-ahorro {
+    background: rgba(34,197,94,.10); border: 1px solid rgba(34,197,94,.3);
+    border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13.5px; font-weight: 600;
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  body.dark-mode .p06-chip { background: var(--m2-card-bg); }
+  body.dark-mode .p06-chip.on { background: rgba(102,126,234,.2); }
+  body.dark-mode .p06-resultados { background: var(--m2-card-bg); }
+  body.dark-mode .p06-sel-item { background: rgba(255,255,255,.04); }
+  body.dark-mode .p03-ticket-item.es-promo { background: rgba(102,126,234,.16); }
+  body.dark-mode .p03-promo-pop-lista li { background: rgba(255,255,255,.04); }
+</style>
+
+<!-- ═══════════════ B20.1 — MODAL ALTA/EDICIÓN DE PROMO (P06) ═══════════════ -->
+<div id="modal-p06-promo" class="modal" role="dialog" aria-modal="true"
+     aria-labelledby="p06-promo-titulo">
+  <div class="modal-content modal-grande">
+    <div class="modal-header">
+      <h3 id="p06-promo-titulo">🎁 Nueva Promoción</h3>
+      <button type="button" class="modal-close" id="p06-close-promo"
+              aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="p06-form-promo" autocomplete="off" onsubmit="return false;">
+        <div class="input-group">
+          <label for="p06-promo-nombre">Nombre de la promoción *</label>
+          <input type="text" id="p06-promo-nombre" maxlength="80"
+                 placeholder="Ej: Coca + Fernet Fin de Semana">
+        </div>
+
+        <div class="form-row">
+          <div class="input-group">
+            <label for="p06-promo-precio">Precio total de la promo *</label>
+            <input type="number" id="p06-promo-precio" min="0" step="0.01" inputmode="decimal"
+                   placeholder="Ej: 4500.00">
+          </div>
+          <div class="input-group">
+            <label>Precio normal de los productos</label>
+            <input type="text" id="p06-promo-precio-normal" value="$ 0,00" readonly disabled>
+          </div>
+        </div>
+
+        <div class="input-group" style="margin-top:10px;">
+          <label>Productos de la promo * (buscá y elegí; indicá la cantidad de cada uno)</label>
+          <input type="text" id="p06-promo-buscar" placeholder="Buscar producto por nombre o código..."
+                 autocomplete="off">
+          <div class="p06-resultados" id="p06-promo-resultados" style="display:none;"></div>
+        </div>
+
+        <div id="p06-promo-seleccion" style="margin-top:10px;"></div>
+
+        <div class="input-group" style="margin-top:12px;">
+          <label>Días en que se activa <small class="text-muted">(opcional — si no marcás ninguno, funciona todos los días)</small></label>
+          <div class="p06-chips" id="p06-promo-dias">
+            <label class="p06-chip"><input type="checkbox" value="1"> Lun</label>
+            <label class="p06-chip"><input type="checkbox" value="2"> Mar</label>
+            <label class="p06-chip"><input type="checkbox" value="3"> Mié</label>
+            <label class="p06-chip"><input type="checkbox" value="4"> Jue</label>
+            <label class="p06-chip"><input type="checkbox" value="5"> Vie</label>
+            <label class="p06-chip"><input type="checkbox" value="6"> Sáb</label>
+            <label class="p06-chip"><input type="checkbox" value="0"> Dom</label>
+          </div>
+        </div>
+
+        <div class="form-row" style="margin-top:8px;">
+          <div class="input-group">
+            <label for="p06-promo-fecha-inicio">Inicio de la promo <small class="text-muted">(opcional)</small></label>
+            <input type="date" id="p06-promo-fecha-inicio">
+          </div>
+          <div class="input-group">
+            <label for="p06-promo-fecha-fin">Fin de la promo <small class="text-muted">(opcional)</small></label>
+            <input type="date" id="p06-promo-fecha-fin">
+          </div>
+        </div>
+
+        <div class="p06-resumen" id="p06-promo-resumen">
+          Elegí productos y el precio total de la promo para ver el ahorro.
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="p06-btn-cancelar-promo">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="p06-btn-guardar-promo">💾 Guardar promo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ B20.2 — POPUP SUGERIR PROMO EN EL POS (B7) ═══════════════ -->
+<div id="modal-p03-promo" class="modal" role="dialog" aria-modal="true"
+     aria-labelledby="p03-promo-titulo">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="p03-promo-titulo">🎁 Promo disponible</h3>
+      <button type="button" class="modal-close" id="p03-close-promo-sug"
+              aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:14px;">
+        El producto que agregaste forma parte de la promoción
+        <strong id="p03-promo-sug-nombre"></strong>.
+      </p>
+      <ul class="p03-promo-pop-lista" id="p03-promo-sug-lista"></ul>
+      <div class="p03-promo-pop-ahorro">
+        <span>Promo completa: <strong id="p03-promo-sug-precio"></strong></span>
+        <span class="p06-ahorro" id="p03-promo-sug-ahorro"></span>
+      </div>
+      <p class="text-muted text-small" style="margin:10px 0 0 0;">
+        Si aceptás, el ticket muestra <strong>solo la promo</strong>: los
+        productos que ya cargaste y que la promo incluye se reemplazan por la
+        promoción (no se cobran por separado).
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="p03-btn-promo-no">✖ No, dejar los productos</button>
+      <button type="button" class="btn btn-primary" id="p03-btn-promo-si">✔ Usar promo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ B20.3 — SCRIPT PromosCore (B6) ═══════════════ -->
+<script>
+/* ═════════════════════════════════════════════════════════════════════
+ * [B6-PROMOS-PANEL] PromosCore — módulo de promociones del comercio.
+ *
+ * Persistencia: comercios/{cid}/promos/{promoId} vía Store/Data
+ * (reglas v1.13: lectura para miembros, escritura solo admin) con
+ * caché local (promos_local_v1) para trabajar offline.
+ *
+ * Shape del doc:
+ *   { id, nombre, precio_total,
+ *     productos: [{productoId, nombre, precioUnitario, cantidad}],
+ *     dias: [0..6]  (vacío = todos los días),
+ *     fecha_inicio: 'YYYY-MM-DD' | '' , fecha_fin: 'YYYY-MM-DD' | '',
+ *     activa: true|false, creado }
+ *
+ * El POS (B7) consume PromosCore.promosParaProducto() para sugerir la
+ * promo al agregar un producto al ticket.
+ * ═════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  var PROMOS_LOCAL_KEY = 'promos_local_v1';
+  var DIAS_LBL = { 0: 'Dom', 1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb' };
+
+  function $ (id) { return document.getElementById(id); }
+
+  function fmt (m) {
+    if (window.App && typeof App.formatearMoneda === 'function') {
+      return App.formatearMoneda(parseFloat(m) || 0);
+    }
+    var n = parseFloat(m) || 0;
+    return '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function toast (msg, tipo, dur) {
+    if (window.App && typeof App.toast === 'function') App.toast(msg, tipo || 'info', dur);
+    else console.log('[Promos ' + (tipo || 'info') + ']', msg);
+  }
+
+  function abrirModal (id) {
+    if (window.App && typeof App.abrirModal === 'function') return App.abrirModal(id);
+    var el = $(id); if (el) el.classList.add('active');
+  }
+
+  function cerrarModal (id) {
+    if (window.App && typeof App.cerrarModal === 'function') return App.cerrarModal(id);
+    var el = $(id); if (el) el.classList.remove('active');
+  }
+
+  function confirmar (msg) {
+    if (window.App && typeof App.confirmar === 'function') return App.confirmar(msg);
+    return Promise.resolve(window.confirm(msg));
+  }
+
+  function genId (prefix) {
+    if (window.App && typeof App.generarId === 'function') {
+      try { return App.generarId(prefix); } catch (e) {}
+    }
+    var buf = new Uint8Array(8);
+    try { crypto.getRandomValues(buf); } catch (e) {
+      return (prefix || 'id') + '_' + Date.now() + '_' + (performance.now() | 0);
+    }
+    var rand = '';
+    for (var i = 0; i < buf.length; i++) rand += ('0' + buf[i].toString(36)).slice(-2);
+    return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + rand.slice(0, 12);
+  }
+
+  function esc (str) {
+    if (str === null || str === undefined) return '';
+    if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function lsGet (k, fb) {
+    try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; }
+    catch (e) { return fb; }
+  }
+  function lsSet (k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) { return false; }
+  }
+
+  function _aISO (d) {
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function _fechaCorta (iso) {
+    if (!iso) return '';
+    var parts = String(iso).split('-');
+    if (parts.length !== 3) return String(iso);
+    return parts[2] + '/' + parts[1] + '/' + parts[0].slice(2);
+  }
+
+  function _esPesable (p) {
+    return !!(p && (p.es_pesable === true || p.tipo === 'pesable'));
+  }
+
+  function _precioVenta (p) {
+    if (!p) return 0;
+    var porKilo = parseFloat(p.precio_por_kilo) || 0;
+    var venta = parseFloat(p.precio_venta) || parseFloat(p.precio) || 0;
+    return _esPesable(p) ? (porKilo || venta) : venta;
+  }
+
+  /* Normaliza un doc de promo desde cualquier fuente (Firestore,
+   * localStorage, modal). Devuelve null si no tiene lo mínimo. */
+  function _normalizarPromo (raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var p = Object.assign({}, raw);
+    p.id = String(p.id || genId('promo'));
+    p.nombre = String(p.nombre || '').trim() || 'Promoción';
+    var pt = parseFloat(p.precio_total);
+    p.precio_total = (isFinite(pt) && pt > 0) ? Math.round(pt * 100) / 100 : 0;
+    var prods = Array.isArray(p.productos) ? p.productos : [];
+    p.productos = prods.map(function (c) {
+      if (!c) return null;
+      var cant = parseFloat(c.cantidad);
+      if (!isFinite(cant) || cant <= 0) cant = 1;
+      return {
+        productoId: String(c.productoId || c.id || ''),
+        nombre: String(c.nombre || 'Producto'),
+        precioUnitario: parseFloat(c.precioUnitario) || 0,
+        cantidad: Math.round(cant * 100) / 100
+      };
+    }).filter(function (c) { return c && c.productoId; });
+    p.dias = Array.isArray(p.dias)
+      ? p.dias.map(function (d) { return parseInt(d, 10); })
+              .filter(function (d) { return d >= 0 && d <= 6; })
+      : [];
+    p.fecha_inicio = String(p.fecha_inicio || '');
+    p.fecha_fin = String(p.fecha_fin || '');
+    p.activa = p.activa === false ? false : true;
+    p.creado = p.creado || Date.now();
+    return p;
+  }
+
+  /* Estado de una promo en una fecha/hora dada:
+   *   pausada    → activa === false (el dueño la pausó)
+   *   programada → hoy < fecha_inicio
+   *   vencida    → hoy > fecha_fin
+   *   fuera_dia  → vigente pero hoy no es uno de los días elegidos
+   *   activa     → aplicable ahora mismo */
+  function _estadoPromo (promo, ahora) {
+    ahora = ahora || new Date();
+    if (promo.activa === false) return 'pausada';
+    var hoyISO = _aISO(ahora);
+    if (promo.fecha_inicio && hoyISO < promo.fecha_inicio) return 'programada';
+    if (promo.fecha_fin && hoyISO > promo.fecha_fin) return 'vencida';
+    if (Array.isArray(promo.dias) && promo.dias.length > 0 &&
+        promo.dias.indexOf(ahora.getDay()) === -1) return 'fuera_dia';
+    return 'activa';
+  }
+
+  var PromosCore = {
+    promos: [],
+    inicializado: false,
+    _editandoId: null,
+    _seleccion: [],   /* [{productoId, nombre, precioUnitario, cantidad}] */
+
+    /* ── Carga (Firestore → caché local de respaldo) ── */
+    cargar: async function () {
+      var lista = [];
+      if (window.Store && typeof Store.todos === 'function') {
+        try { lista = await Store.todos('promos') || []; } catch (e) { lista = []; }
+      }
+      if (!Array.isArray(lista) || lista.length === 0) {
+        lista = lsGet(PROMOS_LOCAL_KEY, []);
+        if (!Array.isArray(lista)) lista = [];
+      }
+      this.promos = lista.map(_normalizarPromo).filter(Boolean);
+      lsSet(PROMOS_LOCAL_KEY, this.promos);
+      this.inicializado = true;
+      this.renderLista();
+      this._sincronizarPOS();
+      return this.promos;
+    },
+
+    /* ── Consultas para el POS ── */
+    promosActivas: function () {
+      var ahora = new Date();
+      return this.promos.filter(function (p) {
+        return p.activa !== false && _estadoPromo(p, ahora) === 'activa';
+      });
+    },
+
+    promosParaProducto: function (productoId) {
+      var pid = String(productoId);
+      return this.promosActivas().filter(function (p) {
+        return (p.productos || []).some(function (c) {
+          return String(c.productoId) === pid;
+        });
+      });
+    },
+
+    precioNormalDe: function (promo) {
+      return (promo.productos || []).reduce(function (acc, c) {
+        return acc + (parseFloat(c.precioUnitario) || 0) * (parseFloat(c.cantidad) || 0);
+      }, 0);
+    },
+
+    /* ── CRUD ── */
+    guardar: async function (promo) {
+      promo = _normalizarPromo(promo);
+      if (!promo) return { ok: false, reason: 'invalida' };
+
+      var idx = -1;
+      for (var i = 0; i < this.promos.length; i++) {
+        if (String(this.promos[i].id) === String(promo.id)) { idx = i; break; }
+      }
+      if (idx >= 0) this.promos[idx] = promo;
+      else this.promos.push(promo);
+      lsSet(PROMOS_LOCAL_KEY, this.promos);
+
+      var res = { ok: false, queued: false, reason: 'sin_store' };
+      if (window.Store && typeof Store.guardarDoc === 'function') {
+        try { res = await Store.guardarDoc('promos', promo.id, promo) || res; }
+        catch (e) { res = { ok: false, queued: false, reason: 'exception', error: e }; }
+      }
+      this.renderLista();
+      this._sincronizarPOS();
+      return res;
+    },
+
+    eliminar: async function (id) {
+      this.promos = this.promos.filter(function (p) {
+        return String(p.id) !== String(id);
+      });
+      lsSet(PROMOS_LOCAL_KEY, this.promos);
+      if (window.Data && typeof Data.delete === 'function' &&
+          window.Store && typeof Store.dataDisponible === 'function' &&
+          Store.dataDisponible()) {
+        try { await Data.delete('promos', id); } catch (e) {
+          console.warn('[Promos] delete remoto falló (la promo ya no existe localmente):', e);
+        }
+      }
+      this.renderLista();
+      this._sincronizarPOS();
+    },
+
+    toggleActiva: async function (id) {
+      var promo = this.promos.find(function (p) {
+        return String(p.id) === String(id);
+      });
+      if (!promo) return;
+      promo.activa = promo.activa === false;
+      lsSet(PROMOS_LOCAL_KEY, this.promos);
+      if (window.Store && typeof Store.guardarDoc === 'function') {
+        try { await Store.guardarDoc('promos', promo.id, promo); } catch (e) {}
+      }
+      this.renderLista();
+      this._sincronizarPOS();
+      toast(promo.activa ? 'Promoción activada' : 'Promoción pausada', 'info', 2500);
+    },
+
+    pedirEliminar: async function (id) {
+      var promo = this.promos.find(function (p) {
+        return String(p.id) === String(id);
+      });
+      var ok = await confirmar(
+        '¿Eliminar la promoción "' + (promo ? promo.nombre : id) + '"?'
+      );
+      if (!ok) return;
+      await this.eliminar(id);
+      toast('Promoción eliminada', 'info', 2500);
+    },
+
+    /* ── Render del tab Promociones ── */
+    renderLista: function () {
+      var tb = $('p06-tbody-promos');
+      if (!tb) return;
+      var self = this;
+
+      if (!this.promos.length) {
+        tb.innerHTML =
+          '<tr><td colspan="9" class="p04-cell-empty">' +
+          '<i class="fa fa-tags p04-empty-icon" aria-hidden="true"></i>' +
+          'Todavía no hay promociones. Creá la primera con "+ Añadir Promo".' +
+          '</td></tr>';
+        return;
+      }
+
+      var ahora = new Date();
+      var LBL = { activa: 'ACTIVA', programada: 'PROGRAMADA', vencida: 'VENCIDA', pausada: 'PAUSADA', fuera_dia: 'FUERA DE DÍA' };
+
+      tb.innerHTML = this.promos.map(function (p) {
+        var estado = _estadoPromo(p, ahora);
+        var productosTxt = (p.productos || []).map(function (c) {
+          var cant = parseFloat(c.cantidad) || 0;
+          var cantTxt = (cant % 1 === 0) ? String(cant) : cant.toFixed(2).replace('.', ',');
+          return cantTxt + '× ' + esc(c.nombre || 'Producto');
+        }).join(' + ') || '—';
+        var precioNormal = self.precioNormalDe(p);
+        var total = parseFloat(p.precio_total) || 0;
+        var ahorro = Math.max(0, precioNormal - total);
+        var ahorroPct = precioNormal > 0 ? Math.round(ahorro * 100 / precioNormal) : 0;
+        var diasTxt = (!p.dias || !p.dias.length)
+          ? '<span class="text-muted">Todos los días</span>'
+          : p.dias.slice().sort(function (a, b) { return a - b; })
+                   .map(function (d) {
+                     return '<span class="p06-badge-dia">' + (DIAS_LBL[d] || d) + '</span>';
+                   }).join('');
+        var vigTxt = (!p.fecha_inicio && !p.fecha_fin)
+          ? '<span class="text-muted">—</span>'
+          : esc(_fechaCorta(p.fecha_inicio) || '…') + ' → ' + esc(_fechaCorta(p.fecha_fin) || '…');
+        var btnToggle = p.activa === false ? '▶ Activar' : '⏸ Pausar';
+        return '<tr data-promo-id="' + esc(p.id) + '">' +
+          '<td><strong>' + esc(p.nombre) + '</strong></td>' +
+          '<td style="max-width:280px;">' + productosTxt + '</td>' +
+          '<td>' + fmt(total) + '</td>' +
+          '<td>' + fmt(precioNormal) + '</td>' +
+          '<td class="p06-ahorro">' + fmt(ahorro) +
+            (ahorroPct > 0 ? ' <small>(−' + ahorroPct + '%)</small>' : '') + '</td>' +
+          '<td>' + diasTxt + '</td>' +
+          '<td>' + vigTxt + '</td>' +
+          '<td><span class="p06-badge-estado ' + estado + '">' + (LBL[estado] || estado) + '</span></td>' +
+          '<td class="text-center">' +
+            '<button type="button" class="btn btn-secondary btn-small" data-p06-accion="editar" style="width:auto;">Editar</button> ' +
+            '<button type="button" class="btn btn-warning btn-small" data-p06-accion="toggle" style="width:auto;">' + btnToggle + '</button> ' +
+            '<button type="button" class="btn btn-danger btn-small" data-p06-accion="eliminar" style="width:auto;">🗑</button>' +
+          '</td></tr>';
+      }).join('');
+
+      tb.querySelectorAll('tr[data-promo-id]').forEach(function (tr) {
+        var id = tr.dataset.promoId;
+        tr.querySelectorAll('[data-p06-accion]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var acc = btn.dataset.p06Accion;
+            if (acc === 'editar') PromosCore.abrirModalPromo(id);
+            else if (acc === 'toggle') PromosCore.toggleActiva(id);
+            else if (acc === 'eliminar') PromosCore.pedirEliminar(id);
+          });
+        });
+      });
+    },
+
+    /* ── Sync con el POS ── */
+    _sincronizarPOS: function () {
+      if (window.POS) {
+        try { POS.promos = this.promos.slice(); } catch (e) {}
+      }
+    }
+  };
+
+  window.PromosCore = PromosCore;
+
+  /* ═══════════ B20.4 — UI del modal de promos + wiring ═══════════ */
+
+  var _debTimer = null;
+  function _debounce (fn, ms) {
+    return function () {
+      var args = arguments, self = this;
+      clearTimeout(_debTimer);
+      _debTimer = setTimeout(function () { fn.apply(self, args); }, ms || 200);
+    };
+  }
+
+  /* Productos del catálogo para el buscador del modal. */
+  PromosCore._obtenerProductos = function () {
+    try {
+      if (window.Stock && typeof Stock.obtenerTodos === 'function') {
+        var l = Stock.obtenerTodos();
+        if (Array.isArray(l) && l.length) return l;
+      }
+    } catch (e) {}
+    try {
+      if (window.POS && Array.isArray(POS.productos) && POS.productos.length) {
+        return POS.productos;
+      }
+    } catch (e) {}
+    return [];
+  };
+
+  /* Abrir modal para crear (sin id) o editar (con id). */
+  PromosCore.abrirModalPromo = function (promoId) {
+    this._editandoId = promoId || null;
+    var promo = promoId
+      ? this.promos.find(function (p) { return String(p.id) === String(promoId); })
+      : null;
+
+    var titulo = $('p06-promo-titulo');
+    if (titulo) titulo.textContent = promo ? '✏️ Editar Promoción' : '🎁 Nueva Promoción';
+    $('p06-promo-nombre').value = promo ? promo.nombre : '';
+    $('p06-promo-precio').value = promo ? promo.precio_total : '';
+
+    var dias = (promo && promo.dias) || [];
+    $('p06-promo-dias').querySelectorAll('input[type="checkbox"]').forEach(function (ch) {
+      var on = dias.indexOf(parseInt(ch.value, 10)) !== -1;
+      ch.checked = on;
+      var chip = ch.closest('.p06-chip');
+      if (chip) chip.classList.toggle('on', on);
+    });
+
+    $('p06-promo-fecha-inicio').value = promo ? (promo.fecha_inicio || '') : '';
+    $('p06-promo-fecha-fin').value = promo ? (promo.fecha_fin || '') : '';
+
+    this._seleccion = promo ? (promo.productos || []).map(function (c) {
+      return {
+        productoId: c.productoId,
+        nombre: c.nombre,
+        precioUnitario: c.precioUnitario,
+        cantidad: c.cantidad
+      };
+    }) : [];
+
+    $('p06-promo-buscar').value = '';
+    var cont = $('p06-promo-resultados');
+    cont.style.display = 'none';
+    cont.innerHTML = '';
+
+    this.renderSeleccion();
+    abrirModal('modal-p06-promo');
+    setTimeout(function () { $('p06-promo-nombre').focus(); }, 120);
+  };
+
+  PromosCore._promoPreviaEditando = function () {
+    if (!this._editandoId) return null;
+    return this.promos.find(function (p) {
+      return String(p.id) === String(PromosCore._editandoId);
+    }) || null;
+  };
+
+  /* Guardar desde el modal (valida y persiste). */
+  PromosCore.guardarDesdeModal = async function () {
+    var nombre = ($('p06-promo-nombre').value || '').trim();
+    if (!nombre) {
+      toast('Ponéle un nombre a la promoción', 'warning');
+      $('p06-promo-nombre').focus();
+      return;
+    }
+    var precio = parseFloat(String($('p06-promo-precio').value).replace(',', '.'));
+    if (!isFinite(precio) || precio <= 0) {
+      toast('El precio total de la promo debe ser mayor a 0', 'warning');
+      $('p06-promo-precio').focus();
+      return;
+    }
+    if (!this._seleccion.length) {
+      toast('Agregá al menos un producto a la promo', 'warning');
+      $('p06-promo-buscar').focus();
+      return;
+    }
+
+    var dias = [];
+    $('p06-promo-dias').querySelectorAll('input[type="checkbox"]:checked').forEach(function (ch) {
+      dias.push(parseInt(ch.value, 10));
+    });
+
+    var fi = $('p06-promo-fecha-inicio').value || '';
+    var ff = $('p06-promo-fecha-fin').value || '';
+    if (fi && ff && ff < fi) {
+      toast('La fecha de fin es anterior a la de inicio', 'warning');
+      return;
+    }
+
+    var previa = this._promoPreviaEditando();
+    var promo = {
+      id: this._editandoId || genId('promo'),
+      nombre: nombre,
+      precio_total: Math.round(precio * 100) / 100,
+      productos: this._seleccion.map(function (c) {
+        return {
+          productoId: c.productoId,
+          nombre: c.nombre,
+          precioUnitario: c.precioUnitario,
+          cantidad: c.cantidad
+        };
+      }),
+      dias: dias,
+      fecha_inicio: fi,
+      fecha_fin: ff,
+      activa: previa ? previa.activa !== false : true,
+      creado: previa ? previa.creado : Date.now()
+    };
+
+    var res = await this.guardar(promo);
+    cerrarModal('modal-p06-promo');
+    if (res && res.ok) {
+      toast('Promoción guardada', 'success', 3000);
+    } else if (res && res.queued) {
+      toast('Promoción guardada localmente (offline). Se sincronizará al volver online.', 'warning', 5500);
+    } else {
+      toast('Promoción guardada en este dispositivo (Firestore no disponible).', 'warning', 5500);
+    }
+  };
+
+  /* Buscador de productos del modal. */
+  PromosCore.buscarProductos = function (q) {
+    var cont = $('p06-promo-resultados');
+    if (!cont) return;
+    var texto = String(q || '').trim().toLowerCase();
+    if (texto.length < 2) {
+      cont.style.display = 'none';
+      cont.innerHTML = '';
+      return;
+    }
+    var productos = this._obtenerProductos();
+    var yaElegidos = {};
+    this._seleccion.forEach(function (c) { yaElegidos[String(c.productoId)] = true; });
+
+    var res = productos.filter(function (p) {
+      if (!p || _esPesable(p)) return false;         /* promos solo unidades */
+      if (yaElegidos[String(p.id)]) return false;
+      var nombre = String(p.nombre || '').toLowerCase();
+      var codigo = String(p.codigo || p.codigo_barras || '').toLowerCase();
+      return nombre.indexOf(texto) !== -1 || (!!codigo && codigo.indexOf(texto) !== -1);
+    }).slice(0, 12);
+
+    if (!res.length) {
+      cont.innerHTML = '<div class="p06-result-item" style="cursor:default;color:var(--m2-text-mid,#4a5160);">Sin resultados…</div>';
+      cont.style.display = 'block';
+      return;
+    }
+    cont.innerHTML = res.map(function (p) {
+      return '<button type="button" class="p06-result-item" data-p06-pid="' + esc(p.id) + '">' +
+        '<span>' + esc(p.nombre || 'Producto') + '</span>' +
+        '<span class="p06-precio">' + fmt(_precioVenta(p)) + '</span>' +
+        '</button>';
+    }).join('');
+    cont.style.display = 'block';
+    cont.querySelectorAll('[data-p06-pid]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        PromosCore.agregarSeleccion(btn.dataset.p06Pid);
+        cont.style.display = 'none';
+        var inp = $('p06-promo-buscar');
+        inp.value = '';
+        inp.focus();
+      });
+    });
+  };
+
+  PromosCore.agregarSeleccion = function (productoId) {
+    var p = this._obtenerProductos().find(function (x) {
+      return String(x.id) === String(productoId);
+    });
+    if (!p) { toast('Producto no encontrado en el catálogo', 'error'); return; }
+    if (this._seleccion.some(function (c) {
+      return String(c.productoId) === String(productoId);
+    })) return;
+    this._seleccion.push({
+      productoId: String(p.id),
+      nombre: p.nombre || 'Producto',
+      precioUnitario: _precioVenta(p),
+      cantidad: 1
+    });
+    this.renderSeleccion();
+  };
+
+  PromosCore.cambiarCantidadSel = function (productoId, delta) {
+    var c = this._seleccion.find(function (x) {
+      return String(x.productoId) === String(productoId);
+    });
+    if (!c) return;
+    var nueva = _redQty(parseFloat(c.cantidad) + (parseFloat(delta) || 0));
+    if (nueva <= 0) { this.quitarSel(productoId); return; }
+    c.cantidad = nueva;
+    this.renderSeleccion();
+  };
+
+  PromosCore.fijarCantidadSel = function (productoId, valor) {
+    var c = this._seleccion.find(function (x) {
+      return String(x.productoId) === String(productoId);
+    });
+    if (!c) return;
+    var nueva = _redQty(parseFloat(String(valor).replace(',', '.')));
+    if (!isFinite(nueva) || nueva <= 0) { this.renderSeleccion(); return; }
+    c.cantidad = nueva;
+    this.renderSeleccion();
+  };
+
+  PromosCore.quitarSel = function (productoId) {
+    this._seleccion = this._seleccion.filter(function (c) {
+      return String(c.productoId) !== String(productoId);
+    });
+    this.renderSeleccion();
+  };
+
+  function _redQty (n) { return Math.round(n * 100) / 100; }
+
+  PromosCore.renderSeleccion = function () {
+    var cont = $('p06-promo-seleccion');
+    if (!cont) return;
+    var self = this;
+    if (!this._seleccion.length) {
+      cont.innerHTML = '<p class="text-muted text-small" style="margin:4px 2px;">' +
+        'Sin productos elegidos todavía. Buscá arriba y tocá un resultado.</p>';
+      this.actualizarResumen();
+      return;
+    }
+    cont.innerHTML = this._seleccion.map(function (c) {
+      var cant = parseFloat(c.cantidad) || 0;
+      return '<div class="p06-sel-item" data-p06-sel="' + esc(c.productoId) + '">' +
+        '<span class="p06-sel-nombre">' + esc(c.nombre) + '</span>' +
+        '<span class="p06-sel-precio">' + fmt(c.precioUnitario) + '</span>' +
+        '<span class="p06-qty">' +
+          '<button type="button" data-p06-qty="-1" aria-label="Menos">−</button>' +
+          '<input type="number" min="0.01" step="0.01" value="' + cant + '" aria-label="Cantidad">' +
+          '<button type="button" data-p06-qty="1" aria-label="Más">+</button>' +
+        '</span>' +
+        '<button type="button" class="p06-sel-quitar" title="Quitar de la promo">✕</button>' +
+        '</div>';
+    }).join('');
+
+    cont.querySelectorAll('.p06-sel-item').forEach(function (row) {
+      var pid = row.dataset.p06Sel;
+      row.querySelectorAll('[data-p06-qty]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          PromosCore.cambiarCantidadSel(pid, parseFloat(btn.dataset.p06Qty));
+        });
+      });
+      var input = row.querySelector('input[type="number"]');
+      if (input) {
+        input.addEventListener('change', function () {
+          PromosCore.fijarCantidadSel(pid, input.value);
+        });
+      }
+      row.querySelector('.p06-sel-quitar').addEventListener('click', function () {
+        PromosCore.quitarSel(pid);
+      });
+    });
+    self.actualizarResumen();
+  };
+
+  /* Resumen: suma de precios normales vs. precio de la promo. */
+  PromosCore.actualizarResumen = function () {
+    var elResumen = $('p06-promo-resumen');
+    if (!elResumen) return;
+    var normal = this._seleccion.reduce(function (acc, c) {
+      return acc + (parseFloat(c.precioUnitario) || 0) * (parseFloat(c.cantidad) || 0);
+    }, 0);
+    var elPrecioNormal = $('p06-promo-precio-normal');
+    if (elPrecioNormal) elPrecioNormal.value = fmt(normal);
+
+    var precio = parseFloat(String(($('p06-promo-precio') || {}).value || '').replace(',', '.'));
+    if (!isFinite(precio) || precio <= 0) {
+      elResumen.innerHTML = 'Precio normal de los productos elegidos: <strong>' +
+        fmt(normal) + '</strong>. ' + (this._seleccion.length
+          ? 'Ingresá el precio total de la promo para ver el ahorro.'
+          : 'Elegí productos y el precio total de la promo para ver el ahorro.');
+      return;
+    }
+    var ahorro = normal - precio;
+    if (ahorro > 0) {
+      var pct = Math.round(ahorro * 100 / Math.max(1, normal));
+      elResumen.innerHTML = 'Precio normal: <strong>' + fmt(normal) + '</strong> → Promo: <strong>' +
+        fmt(precio) + '</strong> · <span class="p06-ahorro">El cliente ahorra ' +
+        fmt(ahorro) + ' (−' + pct + '%)</span>';
+    } else if (ahorro === 0) {
+      elResumen.innerHTML = 'La promo cuesta lo mismo que los productos por separado (' +
+        fmt(normal) + ').';
+    } else {
+      elResumen.innerHTML = '⚠️ La promo sale <strong>' + fmt(precio) + '</strong>, más cara que los ' +
+        'productos por separado (' + fmt(normal) + '). Revisá el precio.';
+    }
+  };
+
+  /* ── Wiring único del modal + popup del POS + arranque ── */
+  function _wire () {
+    var btnCerrar = $('p06-close-promo');
+    var btnCancelar = $('p06-btn-cancelar-promo');
+    var btnGuardar = $('p06-btn-guardar-promo');
+    var inputBuscar = $('p06-promo-buscar');
+    var inputPrecio = $('p06-promo-precio');
+    var btnSi = $('p03-btn-promo-si');
+    var btnNo = $('p03-btn-promo-no');
+    var btnCloseSug = $('p03-close-promo-sug');
+
+    if (btnCerrar) btnCerrar.addEventListener('click', function () { cerrarModal('modal-p06-promo'); });
+    if (btnCancelar) btnCancelar.addEventListener('click', function () { cerrarModal('modal-p06-promo'); });
+    if (btnGuardar) btnGuardar.addEventListener('click', function () { PromosCore.guardarDesdeModal(); });
+
+    if (inputBuscar) {
+      inputBuscar.addEventListener('input', function (e) {
+        PromosCore.buscarProductos(e.target.value);
+      });
+      /* El buscador NO está dentro de un form de submit: Enter busca. */
+      inputBuscar.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          PromosCore.buscarProductos(inputBuscar.value);
+        }
+      });
+    }
+    if (inputPrecio) {
+      inputPrecio.addEventListener('input', function () { PromosCore.actualizarResumen(); });
+    }
+
+    /* Chips de días: resaltado al tildar. */
+    var diasWrap = $('p06-promo-dias');
+    if (diasWrap) {
+      diasWrap.querySelectorAll('input[type="checkbox"]').forEach(function (ch) {
+        ch.addEventListener('change', function () {
+          var chip = ch.closest('.p06-chip');
+          if (chip) chip.classList.toggle('on', ch.checked);
+        });
+      });
+    }
+
+    /* Cerrar el dropdown de resultados al clickar afuera. */
+    document.addEventListener('mousedown', function (e) {
+      var cont = $('p06-promo-resultados');
+      var inp = $('p06-promo-buscar');
+      if (!cont || cont.style.display === 'none') return;
+      if (cont.contains(e.target) || (inp && inp.contains(e.target))) return;
+      cont.style.display = 'none';
+    });
+
+    /* ── Popup del POS (B7): aceptar / rechazar la promo ── */
+    function _aceptarPromo () {
+      var pos = window.POS;
+      if (!pos || !pos._promoSugerida) { cerrarModal('modal-p03-promo'); return; }
+      var promo = pos._promoSugerida;
+      cerrarModal('modal-p03-promo');
+      pos._aplicarPromoAlTicket(promo);
+    }
+    function _rechazarPromo () {
+      if (window.POS && typeof POS._rechazarPromoSugerida === 'function') {
+        POS._rechazarPromoSugerida();
+      } else {
+        cerrarModal('modal-p03-promo');
+      }
+    }
+    if (btnSi) btnSi.addEventListener('click', _aceptarPromo);
+    if (btnNo) btnNo.addEventListener('click', _rechazarPromo);
+    if (btnCloseSug) btnCloseSug.addEventListener('click', _rechazarPromo);
+
+    /* Cerrar el popup tocando fuera / ESC lo maneja App, pero el
+     * estado _promoSugerida hay que limpiarlo igual. */
+    var modalSug = $('modal-p03-promo');
+    if (modalSug) {
+      modalSug.addEventListener('mousedown', function (e) {
+        if (e.target === modalSug) _rechazarPromo();
+      });
+    }
+
+    /* ── Refrescar el tab cuando se hace click en "Promociones" ── */
+    var btnTabPromos = $('p04-tab-btn-promos');
+    if (btnTabPromos) {
+      btnTabPromos.addEventListener('click', function () {
+        if (!PromosCore.inicializado) PromosCore.cargar();
+        else PromosCore.renderLista();
+      });
+    }
+
+    /* ── Multi-pestaña: otra pestaña cambió las promos ── */
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key !== PROMOS_LOCAL_KEY) return;
+      var lista = lsGet(PROMOS_LOCAL_KEY, []);
+      PromosCore.promos = (Array.isArray(lista) ? lista : []).map(_normalizarPromo).filter(Boolean);
+      PromosCore.renderLista();
+      PromosCore._sincronizarPOS();
+    });
+  }
+
+  function _arrancar () {
+    _wire();
+    /* Carga inicial: para que el POS tenga promos ni bien arranca,
+     * incluso antes de abrir el tab Promociones. */
+    PromosCore.cargar().catch(function (e) {
+      console.warn('[Promos] carga inicial falló:', e);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _arrancar);
+  } else {
+    _arrancar();
+  }
+})();
 </script>
 </body>
 </html>
