@@ -1,0 +1,1875 @@
+rules_version = '2';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FIRESTORE SECURITY RULES — Mejora 2
+// v1.13 — 17/12/2026 — agrega la subcolección promos (B6/B7, anticipada)
+// Base textual: v1.12 (12/12/2026, impresiones) — nada previo se modifica
+// Proyecto: mejora2-9eec7
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// 🔵 CHANGELOG DE v1.13 (17/12/2026) — SUBCOLECCIÓN /PROMOS (B6/B7, ANTICIPADA)
+// (Plan de Acción v2, bloques B6 PROMOS-PANEL y B7 PROMOS-POS. ÚNICO cambio
+// funcional: la subcolección promos. NINGÚN camino, allowlist o guard
+// existente se modifica NI reordena: el resto del archivo es la v1.12
+// TEXTUAL. Esta versión es además la que cierra N1/N5 de la auditoría del
+// 17/12/2026 (PASOS-FALTANTES-Mejora2): el repo quedó atrasado en v1.2 y
+// la consola quedó sin verificar — con este archivo, repo = consola =
+// local. Validar en el simulador el CASO 33 nuevo + regresión de los
+// casos 1, 2, 5, 6, 10, 13 y 32.)
+//
+//   ⚠️ DEPLOY (mismo ritual que v1.12): ANTES de publicar, guardá copia de
+//   la versión vigente (consola → Firestore → Reglas → historial, o CLI:
+//   firebase firestore rules get — ese diff confirma además qué versión
+//   tenía REALMENTE la consola, paso N5 de la auditoría). Después:
+//   Playground (caso 33 + regresión) → publicar → prueba real en dos
+//   dispositivos (la cola de impresiones de FIX-R39 sigue sincronizando
+//   y la app no registra NINGÚN permission-denied nuevo).
+//
+//   📌 CONTEXTO: B6/B7 están PENDIENTES en el código (0 ocurrencias de
+//     PromosCore y de agregarPromoAlTicket, verificado por grep el
+//     17/12/2026). Esta versión ANTICIPA la regla para que la
+//     sincronización de reglas ya viaje completa y el código de B6/B7 no
+//     necesite un segundo deploy de reglas después.
+//
+//   📌 DECISIONES DE DISEÑO (documentadas para la próxima auditoría):
+//     · UBICACIÓN — subcolección de comercio: comercios/{cid}/promos/
+//       {promoId}. Las promos son dato de NEGOCIO del comercio (como
+//       productos, proveedores o pedidos), no catálogo global del
+//       sistema. Si el PanelAdmin necesitara algún día un catálogo
+//       GLOBAL de promos, es una DECISIÓN nueva de diseño (colección
+//       raíz + super-admin, patrón programas), no un fix.
+//     · ESCRITURA SOLO ADMIN del comercio (patrón proveedores/pedidos):
+//       el admin define y mantiene las promos; el CAJERO solo las LEE
+//       para aplicarlas al ticket (B7). Delete solo admin.
+//     · SIN validación de forma (hasOnly): MISMA lección que v1.12 con
+//       impresiones — el payload real de PromosCore NO EXISTE todavía
+//       (B6 pendiente): inventar campos ahora sería validar contra
+//       SUPUESTOS, exactamente el error que FIX-R33 cometió con
+//       Mi Cuenta (allowlist escrita con campos supuestos →
+//       permission-denied silencioso). Cuando B6 exista: inventariar el
+//       payload real, agregar hasOnly + validaciones de valores y
+//       documentar en el changelog (endurecer después es trivial).
+//     · La regla de read NO usa resource.data: las queries del POS
+//       (listado de promos con orderBy/where sobre campos de la promo)
+//       validan sin filtros extra sobre el llamante (igual que
+//       impresiones; a diferencia de turnos).
+//     · SUPER-ADMIN explícitamente FUERA de promos: dato de negocio del
+//       comercio (decisión de diseño v1.8 mantenida: el super-admin no
+//       accede a ventas/turnos/historico_compras/impresiones).
+//     · RIESGO mientras B6 no exista: queda abierta la puerta para que
+//       un ADMIN de comercio escriba docs en promos/ sin shape. Riesgo
+//       ACOTADO (solo admins de SU comercio; ninguna app lee todavía la
+//       colección) y es el mismo trade-off que la v1.12 aceptó con
+//       impresiones para no reproducir el failure mode mudo.
+//
+// 🔵 CHANGELOG DE v1.12 (12/12/2026) — SUBCOLECCIÓN /IMPRESIONES (paso 5.2)
+// (FRENTE 1 del CHAT 2 del Plan de Acción v4. ÚNICO cambio funcional: la
+// subcolección impresiones. NINGÚN camino, allowlist o guard existente se
+// modifica NI reordena. Validar en el simulador el CASO 32 nuevo + regresión
+// de los casos 1, 2, 5, 6, 10 y 13.)
+//
+//   ⚠️ DEPLOY: ANTES de publicar, guardá copia de la versión vigente
+//   (consola → Firestore → Reglas → historial, o CLI: firebase firestore
+//   rules get) — ese diff confirma además la nota de numeración de abajo.
+//   Después: Playground (caso 32 + regresión) → publicar → prueba real en
+//   dos dispositivos. Criterio de cierre: la cola de impresiones sincroniza
+//   entre DOS dispositivos del mismo comercio y la app no registra NINGÚN
+//   permission-denied.
+//
+//   🔴 FIX-R39 (FUNCIONAL — cierra [FIX-COLA-REGISTRO]): la cola de
+//     impresiones nunca sincronizaba entre dispositivos. Causa verificada
+//     el 12/12/2026 sobre Mejora2 v1.0.83: el cliente escribe en
+//     comercios/{cid}/impresiones/{id} con set + merge (catch silencioso,
+//     _syncImpresionFirestore ~L39614) y lee con orderBy('creado','desc')
+//     .limit(60) (sincronizarColaRemota ~L39656), pero la palabra
+//     "impresiones" NO aparecía NI UNA vez en este archivo (grep = 0): el
+//     default-deny final denegaba TODO y la app lo tragaba sin ruido — la
+//     cola solo mostraba lo local.
+//     FIX: match /impresiones/{impId} junto a sus hermanas de negocio, con
+//     el MISMO patrón que historico_compras (FIX-R17): read/create/update
+//     para miembros del comercio con licencia efectivamente activa
+//     (belongsToComercio — un usuario DESACTIVADO pierde el acceso a la
+//     cola, coherente con el resto de los datos del comercio); delete solo
+//     admin del comercio (isAdminOf — por higiene: el cliente nunca borra
+//     impresiones hoy, igual que el delete admin de historico_compras).
+//
+//   📌 DECISIONES DE DISEÑO (documentadas para la próxima auditoría):
+//     · SIN validación de forma (hasOnly): las hermanas de negocio
+//       (productos, ventas, devoluciones, historico_compras) tampoco la
+//       tienen, y una allowlist cerrada + el catch silencioso del cliente
+//       reproduciría el failure mode mudo que FIX-R33 ya sufrió con
+//       Mi Cuenta (lección v1.10). Inventario de campos VERIFICADO contra
+//       el código real (_syncImpresionFirestore): tipo, estado, usuario,
+//       rol, dispositivo, titulo, total, creado, intentos, actualizado.
+//       Endurecer después es trivial; desenredar un permission-denied
+//       silencioso en producción, no.
+//     · SUPER-ADMIN explícitamente FUERA de impresiones: es dato de
+//       negocio del comercio (decisión de diseño v1.8 mantenida: el
+//       super-admin no accede a ventas/turnos/historico_compras). Si el
+//       panel necesitara barrerlo globalmente algún día, es una DECISIÓN
+//       nueva de diseño, no un fix.
+//     · La regla de read NO usa resource.data: la query
+//       orderBy('creado','desc').limit(60) del cliente valida SIN filtros
+//       extra (a diferencia de turnos, que exige
+//       where('usuario_uid','==',uid()) en el código).
+//     · set + merge cubierto: con el doc inexistente el write es CREATE,
+//       con doc existente es UPDATE; el bloque permite ambos con la misma
+//       condición, sin hueco entre ellos.
+//     · Numeración reparada: la cabecera interna decía «v1.10 —
+//       26/11/2026» mientras el archivo se llamaba v1.11, sin changelog
+//       propio entre medio (18 match reales contados por grep, no 21).
+//       v1.11 = renombrado sin cambios funcionales documentados
+//       (confirmar contra el historial de reglas de la consola al hacer
+//       el backup); v1.12 = impresiones.
+//
+// 🔴🔴🔴 CHANGELOG DE v1.10 (26/11/2026) — HARDENING CON SHAPES VERIFICADOS
+// (auditoría sobre el código real de Mejora2.html v1.0.71; NINGÚN flujo
+// documentado cambia. Validar en el simulador: CASOS 1, 2, 6, 11, 12, 17,
+// 19-26 y los nuevos 27-31.)
+//
+//   ⚠️ DEPLOY: publicar ESTE archivo hace TODO lo que la v1.9 hacía
+//   (nienpedox@gmail.com ya figura en SUPER_ADMIN_EMAILS) MÁS los fixes
+//   de abajo. Reemplaza a la v1.9 en Firebase Console → Reglas.
+//
+//   🔴 FIX-R33 (CRÍTICO — bugfix de la v1.9): Camino A denegaba el
+//     guardado de perfil de Mi Cuenta. El payload real (Mejora2
+//     37619-37623) es {nombre_display, caja, fecha_actualizacion_perfil}:
+//     NINGUNO de los tres estaba en la allowlist FIX-R29 (escrita con
+//     nombre/apellido/negocio SUPUESTOS, nunca verificados contra el
+//     código). Resultado en v1.9: permission-denied silencioso (catch
+//     → warn + toast "se sincronizará cuando haya conexión" que jamás
+//     sincroniza). FIX: los 3 campos entran a la allowlist. Inventario
+//     verificado: es el ÚNICO self-update fuera de activación,
+//     renovación, device_id y ultimo_login.
+//
+//   🟠 FIX-R34 (MEDIO): Caso A — hasOnly de forma CERRADO. Shape real
+//     verificado en Auth.registrar (Mejora2 21970-21989): 17 campos
+//     (email, nombre, apellido, negocio, fecha_nacimiento, rol,
+//     comercioId, dispositivos, licencia_activa, licencia_tipo,
+//     fecha_expiracion, device_id, pagador_uid, fecha_registro,
+//     ultimo_login, terminos_version, terminos_aceptados). Se agregan
+//     fecha_registro == request.time y terminos_version is string
+//     (ambos garantizados por el código). Cierra el riesgo residual
+//     [NUEVO v1.8]: un self-signup ya NO puede colar campos extra.
+//
+//   🟠 FIX-R35 (MEDIO): logs_errores create — hasOnly del payload real
+//     (Mejora2 20896-20920): 14 campos (codigo, titulo, timestamp,
+//     contexto, estado, contador, nivel, detalles, stack,
+//     enviado_por_usuario, _device, _creado, version_app, firma). La
+//     «Vía 2» Data.set('logs_errores') ya no existe: todo pasa por ese
+//     payload único. Las validaciones BUG-R7 se mantienen.
+//
+//   🟠 FIX-R36 (MEDIO): Camino B (admin edita usuarios de su comercio)
+//     gana onlyTouches de campos de GESTIÓN (nombre, apellido, negocio,
+//     licencia_activa, dispositivos, device_id, fecha_expiracion,
+//     ultimo_login). Inventario verificado: NINGÚN flujo de app usa
+//     Camino B hoy (los writes de admin a usuarios ajenos son create
+//     B-1/B-2, Camino E y delete, con caminos propios). La
+//     desactivación manual por consola (MEJ-12-3: licencia_activa false
+//     sin tocar dispositivos) sigue PASS. rol/licencia_tipo quedan
+//     FUERA a propósito: no dan poder real (FIX-R24/R27).
+//
+//   ⚪ FIX-R37 (BAJO): admins self-update gana onlyTouches(['activo']):
+//     nivel y activo ya estaban protegidos; ahora tampoco se pueden
+//     colar campos arbitrarios al propio doc. Inventario verificado:
+//     ningún flujo de app hace update de admins (solo el bootstrap
+//     CREATE, Mejora2 22983-22987: activo, email, fecha_alta).
+//
+//   ⚪ FIX-R38 (BAJO): configuracion read deja de ser público
+//     genérico: LISTA CERRADA — documentos_legales (login anónimo,
+//     Mejora2 23471) y tutorial_arca (tutorial ARCA [T-B16-02],
+//     Mejora2 38556) — o super-admin. Inventario verificado: no hay
+//     ningún otro doc de configuracion leído por la app ni por el
+//     panel. Doc nuevo → AGREGARLO A LA LISTA (no abrir read: if true).
+//
+//   📌 SIN CAMBIO FUNCIONAL (documentación de auditoría actualizada en
+//   riesgos residuales):
+//     · Vector self-service (H1): alcance REAL más amplio que lo
+//       documentado — Camino F/A aceptan el comercioId de un comercio
+//       AJENO conocido al transitar null→valor. Cierre real: F3.
+//     · Desactivación del panel NO durable (H3): re-activación por
+//       Camino F es garantía intencional desde FIX-R22.
+//     · device_id/dispositivos sin forma interna en Camino F (H5):
+//       aceptado; endurecerlo arriesga sin cerrar nada.
+//     · SUPER_ADMIN_EMAILS() hardcodeada (H8): punto único de falla
+//       operativo (incidentes gemelos v1.5 y v1.9); migrar dueños al
+//       camino autoritativo y congelar la lista.
+//
+// 🔴🔴🔴 CHANGELOG DE v1.9 (25/11/2026) — LA SESIÓN DEL PANEL CAMBIÓ DE
+// CUENTA Y QUEDÓ FUERA DE LA LISTA:
+//
+//   El Panel Admin se opera ahora con nienpedox@gmail.com
+//   (UID zc8FUK7w3yND1qhHKKLRnHRtLD03), que NO figuraba en
+//   SUPER_ADMIN_EMAILS(). Resultado idéntico al de la v1.5 con
+//   potroenlasangreadmin: isSuperAdmin() daba FALSO para esa sesión
+//   (camino por EMAIL fuera de la lista Y camino por DOC sin doc) y
+//   TODAS las lecturas globales del panel quedaban denegadas
+//   ("Missing or insufficient permissions" en Dashboard, Usuarios,
+//   Clientes, Programas, contador de errores, seed de programas y
+//   check de super-admin de PanelAdmin_v3.5.html).
+//   El botón "Reparar ahora" tampoco podía crear admins/{uid}: el
+//   bootstrap del CREATE de /admins (v1.7-BOOTSTRAP, Caso 20) solo
+//   habilita crear el doc PROPIO a los emails DE LA LISTA
+//   (esSuperAdminPorEmail(), línea ~1216) → cerrojo circular otra vez,
+//   ahora para esta cuenta.
+//
+//   FIX (v1.9): se agrega nienpedox@gmail.com a SUPER_ADMIN_EMAILS().
+//   Con publicar ESTE archivo en Firebase Console → Firestore → Reglas:
+//     · isSuperAdmin() por EMAIL → TRUE para esa sesión: se
+//       desbloquean TODAS las lecturas y la gestión global del panel
+//       (usuarios, comercios, logs_errores, clientes, programas,
+//       historial_errores, configuracion) SIN crear documentos a mano
+//       y sin depender del email verificado (v1.7 FIX-A se mantiene).
+//     · El "Reparar ahora" del panel vuelve a funcionar (Caso 20:
+//       dueño por email crea SU PROPIO doc admins/{uid} con nivel
+//       'super' → PASS). Sin validación de forma en ese camino, los
+//       campos extra que el panel escribe (email, creado_desde, fecha)
+//       son aceptados sin problema.
+//   ⚠️ NINGUNA regla funcional cambia respecto a la v1.8 endurecida:
+//   FIX-R27/R28 (escalación y entre pares), FIX-R29 (allowlist Camino A),
+//   FIX-R30 (valores de logs), FIX-R31 (configuracion) y FIX-R32
+//   (higiene) quedan EXACTAMENTE igual. Validar con los CASOS 17, 19-26
+//   del simulador (el Caso 20 pasa ahora también con nienpedox@gmail.com).
+//
+// ───────────────────────────────────────────────────────────────────────────
+// 🔴🔴🔴 CHANGELOG DE v1.8 (22/11/2026) — ENDURECIMIENTO DE /admins + HIGIENE
+// (auditoría de seguridad completa sobre la v1.7; NO cambia ningún flujo
+// documentado de la app: Caminos A-F, Casos A/B-1/B-2 y los poderes del
+// super-admin se conservan tal cual. Validar con los CASOS 19-26.)
+//
+//   🔴 FIX-R27 (CRÍTICO) — /admins: cerrar la ESCALACIÓN A SUPER-ADMIN.
+//     La v1.7 tenía en CREATE la rama `(isAdmin() && activo == true)` SIN
+//     scoping de userId NI validación de forma, y en UPDATE el guard
+//     `(isAdmin() && activo == true)` NO protegía el campo `nivel`.
+//     Cadena de escalación que quedaba abierta:
+//       registro (Caso A) → Camino F: el usuario se auto-activa admin de
+//       SU PROPIO comercio (riesgo ya documentado desde v1.2) → camino
+//       legado de isAdmin() (FIX-R23) → CREATE admins/{uid}
+//       {activo: true, nivel: 'super'} (o UPDATE de su doc seteando nivel)
+//       → isSuperAdmin() por camino AUTORITATIVO = poder total del sistema:
+//       update de usuarios de CUALQUIER comercio sin blocklist (incluido
+//       pagador_uid), delete de usuarios ajenos, CRUD de clientes/programas/
+//       historial_errores y alta/baja de docs de admins.
+//     FIX: ver la sección /admins. Solo el super-admin (o el dueño por
+//     email) puede crear docs de admins o setear `nivel`; el admin
+//     ordinario mantiene/borra SOLO su propio doc y `nivel` le es
+//     INMUTABLE.
+//
+//   🟠 FIX-R28 (ALTO) — /admins: scoping de update/delete entre pares.
+//     Un admin ordinario ya NO puede actualizar ni borrar el doc
+//     admins/{otroUid} (antes podía clavarle nivel a un tercero o
+//     BORRARLE el doc a otro dueño, dejándolo sin camino autoritativo:
+//     DoS cruzado entre comercios).
+//
+//   🟠 FIX-R29 (MEDIO) — Camino A acotado por allowlist (onlyTouches): el
+//     self-update ya no puede AGREGAR campos arbitrarios al doc usuario.
+//     Lista = campos de autorización con sus transiciones guardadas + los
+//     self-writes documentados (device_id 20913, ultimo_login 20312,
+//     activación 20647/20863 = los 7 de Camino F) + perfil
+//     (nombre/apellido/negocio) por si Mi Cuenta edita el propio perfil.
+//     ⚠️ Si la app escribe en self un campo fuera de la lista, el write
+//     dará permission-denied: AGREGAR el campo a la lista (no quitar el
+//     guard) y documentarlo. El Caso A (create del registro) sigue SIN
+//     hasOnly: ver riesgos residuales [NUEVO v1.8].
+//
+//   🟠 FIX-R30 (MEDIO) — logs_errores: el update de MIEMBRO (allowlist
+//     FIX-R14) valida ahora VALORES de los campos que el create garantiza:
+//     estado string 1-50, contador number >= 1, timestamp number. El
+//     allowlist anterior acotaba campos pero no valores (un miembro podía
+//     poner estado numérico o contador negativo en logs de su comercio).
+//     Admin y super-admin siguen sin límites.
+//
+//   🟠 FIX-R31 (MEDIO) — configuracion: escritura SOLO super-admin.
+//     Antes `isAdmin()` (GLOBAL): un admin de cualquier comercio podía
+//     reescribir los documentos legales GLOBALES que el login muestra sin
+//     autenticar → vector de contenido. ⚠️ ASUNCIÓN a validar: no hay
+//     evidencia de una vista de admin por comercio que escriba
+//     configuracion (la escribe el dueño del sistema); si aparece ese
+//     flujo, revertir a isAdmin() y documentarlo.
+//
+//   ⚪ FIX-R32 (HIGIENE) — isSignedIn() explícito donde se usa uid() sin
+//     guard (usuarios DELETE, admins create/update/delete, isSuperAdmin):
+//     para requests anónimos ahora evalúa a false limpio en vez de
+//     error→falso (mismo resultado, evaluación más limpia). Y limpieza:
+//     el Caso B ya no repite licenciaActivaEfectiva() (isAdmin() ya la
+//     incluye) y isActivacionInicialCompleta() documenta su dependencia
+//     del ORDEN de evaluación de los caminos.
+//
+//   ⚠️ CAMBIOS INTENCIONALES QUE ROMPEN COMPORTAMIENTO v1.7 (sin flujo de
+//     app documentado que los use, quedan como LIMITACIONES en riesgos
+//     residuales): alta de co-admin por un admin ordinario (CREATE
+//     admins/{otroUid}), update/delete de admins/{otroUid} por admin
+//     ordinario, escritura de configuracion por admin ordinario, y
+//     self-updates de usuarios con campos fuera de la allowlist FIX-R29.
+//
+// ───────────────────────────────────────────────────────────────────────────
+// 🔴🔴🔴 CHANGELOG DE v1.7 (21/11/2026) — POR QUÉ EL PANEL SIGUIÓ BLOQUEADO
+// CON LA v1.6 PUBLICADA (banner del panel: "email NO verificado"):
+//
+//   La v1.6 dejaba DOS cerrojos encadenados para la cuenta del panel
+//   (potroenlasangreadmin@gmail.com):
+//     1) Camino por EMAIL de isSuperAdmin(): exigía email_verified == true
+//        en el token. La cuenta NO tiene el email verificado → denegado.
+//     2) Camino por DOC admins/{uid}: el doc no existe, y el botón
+//        "Reparar ahora" no podía crearlo porque TODAS las ramas del
+//        CREATE de /admins exigían isAdmin(), isBootstrappingAdmin() o
+//        isSuperAdmin() — las tres FALSAS para esta cuenta → CERROJO
+//        CIRCULAR: para ser super-admin necesitas el doc, y para crear
+//        el doc necesitas ya ser super-admin.
+//
+//   FIX-A (v1.7): el camino por EMAIL ya NO exige email verificado.
+//   Hacer login con la contraseña de un Gmail de la lista YA prueba la
+//   identidad. Publicar la v1.7 basta para desbloquear TODAS las
+//   lecturas del panel, sin verificar el email y sin crear documentos.
+//
+//   FIX-B (v1.7): BOOTSTRAP de /admins — quien esté en
+//   SUPER_ADMIN_EMAILS() puede crear SU PROPIO doc admins/{uid}
+//   (activo == true). El botón "Reparar ahora" del panel pasa a
+//   funcionar de verdad.
+//
+// ───────────────────────────────────────────────────────────────────────────
+// 🔴 CHANGELOG DE v1.6 (20/11/2026) — LA CAUSA DE LOS 7 ERRORES DEL PANEL:
+//
+//   SÍNTOMAS con las reglas v1.5 publicadas:
+//     · PanelAdmin.html: "Missing or insufficient permissions" en TODAS
+//       las lecturas globales (Dashboard, Usuarios, Clientes, Programas,
+//       contador de errores, verificación del programa M2, check de
+//       super-admin). Las listas quedan VACÍAS.
+//
+//   CAUSA RAÍZ: la v1.5 hardcodeó el email del dueño del sistema en
+//   SUPER_ADMIN_EMAIL() como UN SOLO valor: 'walkydeadok@gmail.com'.
+//   Pero la cuenta con la que se entra al Panel Admin es
+//   potroenlasangreadmin@gmail.com (UID BSShatgnpKSmFrQHCY1D7iiWyfA2).
+//   Resultado: el camino legado de isSuperAdmin() da falso para esa
+//   cuenta, el camino autoritativo da falso porque el doc
+//   admins/{uid} con nivel 'super' no existe todavía, y TODA lectura
+//   global del panel queda denegada. Publicar la v1.5 no arreglaba
+//   nada para esta cuenta: el panel seguía bloqueado.
+//
+//   FIX-R26 — SUPER_ADMIN_EMAILS: la constante pasa de email único a
+//   LISTA. Incluye la cuenta del dueño actual del panel
+//   (potroenlasangreadmin@gmail.com) Y la original
+//   (walkydeadok@gmail.com, migración). Con publicar ESTE archivo en
+//   Firebase Console → Firestore → Reglas → Publicar, el Panel Admin
+//   vuelve a funcionar SIN crear ningún documento a mano.
+//   Requisitos que se mantienen: email verificado
+//   (email_verified == true en el token de Auth). El camino
+//   autoritativo (doc admins/{uid} con activo: true y nivel: 'super')
+//   sigue disponible y NO exige email verificado.
+//
+// ───────────────────────────────────────────────────────────────────────────
+// CHANGELOG RESPECTO A v1.4 (20/11/2026):
+//
+// SÍNTOMAS REPORTADOS con la v1.4 desplegada:
+//   1. Panel Admin: 6 errores "Missing or insufficient permissions"
+//      (PanelAdmin.html 754, 899, 945, 924, 1441, 1705): programa M2,
+//      Dashboard, Usuarios, contador de errores, Clientes, Programas.
+//      Las listas de usuarios y errores quedan VACÍAS.
+//   2. Mejora2: login de cuenta válida rechazado con reporte
+//      E-DATA-001 {"mensaje": "Missing or insufficient permissions."}
+//      — es el catch de Licencia.activar (Mejora2 20872-20875) sobre
+//      el update de usuarios/{uid} de 7 campos (líneas 20863-20871).
+//   3. Consola de Mejora2: la v1.0.70 NO muestra errores de Firestore,
+//      solo el aviso de deprecación de enableMultiTabIndexedDbPersistence
+//      (inofensivo) y "[Auth] Sin sesión activa" (sin sesión al capturar).
+//
+// CAUSA RAÍZ (dos piezas):
+//   a) La v1.4 compara licencia_activa EN FRÍO en isAdmin() y
+//      belongsToComercio() (userDoc().data.licencia_activa == true).
+//      En un doc LEGADO que no tiene el campo, la comparación da
+//      ERROR dentro del evaluador de reglas → rama falsa → TODO
+//      denegado. En un doc con false explícito, isAdmin() cae y el
+//      Panel Admin pierde usuarios y logs. Y el update que arreglaría
+//      ese estado queda atrapado: el Camino A también accede en frío
+//      a licencia_activa/dispositivos/rol del doc VIEJO (y el Camino C
+//      exige licencia_activa == true), así que con campos ausentes,
+//      comercioId null con licencia ya activa, o rol del token
+//      distinto al del doc, la activación da permission-denied →
+//      E-DATA-001. La v1.2 tenía el mismo Camino A, pero los docs
+//      afectados nunca pasaron por esa transición con ese estado
+//      hasta ahora.
+//   b) isAdmin() exige el doc admins/{uid}: si nunca se creó (el
+//      bootstrap de la app solo corre dentro de Licencia.activar,
+//      Mejora2 20938-20956, y falla en silencio), el Panel Admin
+//      queda muerto aunque el llamante sea el dueño.
+//
+// 🔴 FIX-R21 — licenciaActivaEfectiva(): campo ausente = activo;
+//    false EXPLÍCITO = bloqueado. La app solo corta sesión con
+//    `=== false` (CASO 3.5, Mejora2 20479), así que las reglas
+//    replican esa semántica. Aplica a isAdmin(), belongsToComercio(),
+//    isBootstrappingAdmin(), isBootstrappingComercio() y Caso B.
+//    Restaura el acceso a datos (ventas, productos, logs, config) de
+//    los docs legados y los permisos de admin, sin reabrir la puerta
+//    a un usuario desactivado a propósito.
+//
+// 🔴 FIX-R22 — Camino F: isActivacionSelfService(), activación
+//    self-service UNIVERSAL. Acepta el payload REAL de
+//    Licencia.activar (comercioId, rol, dispositivos, licencia_activa,
+//    licencia_tipo, device_id, fecha_expiracion) sobre CUALQUIER
+//    estado previo del doc: primera activación, re-activación tras
+//    desactivación, renovación con token nuevo u otro dispositivo,
+//    docs legados con campos faltantes y rol del token distinto al
+//    del doc. Garantías intactas: identidad (email, fecha_registro,
+//    términos) y pagador_uid inmutables; solo se tocan los 7 campos
+//    del payload; el doc queda SIEMPRE con licencia_activa true,
+//    rol admin|cajero, licencia_tipo == rol y comercioId no vacío;
+//    comercioId solo null/ausente/'' → valor (nunca salta de
+//    comercio). Se evalúa PRIMERO en el update para que los docs
+//    legados nunca lleguen a las comparaciones en frío del Camino A.
+//    Resuelve el E-DATA-001 de Activar Licencia.
+//
+// 🔴 FIX-R23 — isAdmin() resiliente: además del camino autoritativo
+//    (admins/{uid} con activo == true), camino LEGADO de migración:
+//    rol 'admin' + licencia_tipo 'admin' + pagador_uid null en el doc
+//    del usuario. Los cajeros NO pueden usarlo (su pagador_uid está
+//    seteado por el shape de creación B-1/B-2 y es inmutable en los
+//    self-updates). Restaura el Panel Admin aunque el doc
+//    admins/{uid} no exista todavía.
+//
+// 🔴 FIX-R24 — isBootstrappingAdmin() exige pagador_uid == null: el
+//    Camino F permite cambiar rol/licencia_tipo en la re-activación;
+//    sin este guard, un cajero podría auto-promoverse y crearse el
+//    doc admins/{uid}. Con el guard, solo el dueño (pagador_uid null
+//    desde el Caso A) bootstrapea.
+//
+// 🔴 FIX-R25 — SUPER-ADMIN global para PanelAdmin.html. CAUSA RAÍZ de
+//    los 6 errores del Panel Admin y de las listas vacías:
+//    PanelAdmin.html NO es una vista por comercio: es la consola del
+//    dueño del SISTEMA y opera sobre TODA la base:
+//      · db.collection('usuarios').get() SIN filtro (líneas 869, 933,
+//        1415 y backup/restore 2695-2703) → una query global necesita
+//        que la regla cumpla para TODO doc candidato: la v1.4 exigía
+//        resource.data.comercioId == myComercioId() → DENEGADA.
+//      · db.collection('comercios').get() global (906, 1810) y
+//        comercios/{cid}.get() de cualquier comercio (1350).
+//      · barrido de logs_errores de TODOS los comercios (910, 1817)
+//        con update (2399), delete (2444) y archivo a
+//        historial_errores (2421).
+//      · colecciones raíz que las reglas v1.2/v1.3/v1.4 NUNCA
+//        declararon (FIX-R18 las quitó): programas (744/746/1697/
+//        1767/1785), clientes (1318/1403/1434/1653/1657/1671/1683)
+//        e historial_errores (2421/2500/2564/2577) → default-deny.
+//      · activación/extensión/desactivación/eliminación de licencias
+//        de CUALQUIER usuario (1169, 1194, 1217, 1268, 1317): cambia
+//        pagador_uid, tipo_licencia, fecha_activacion, dias_offline,
+//        hash_ultimo_token — campos que los caminos A-F no aceptan.
+//    Solución en dos capas (defensa en profundidad):
+//      · Camino autoritativo: admins/{uid} con activo == true Y
+//        nivel == 'super' (alta manual en la consola de Firebase).
+//      · Camino legado INMEDIATO: request.auth.token.email igual al
+//        email del dueño del sistema (walkydeadok@gmail.com) con
+//        email_verified == true. Cero pasos de consola: al aplicar
+//        estas reglas el Panel Admin vuelve a funcionar.
+//    Con isSuperAdmin() se permite: read/create/update/delete de
+//    usuarios de cualquier comercio, read de comercios raíz,
+//    read/update/delete de logs_errores de cualquier comercio, y
+//    CRUD completo de clientes/programas/historial_errores. El resto
+//    del sistema (cajeros y admins por comercio) NO cambia.
+//
+// ───────────────────────────────────────────────────────────────────────────
+// CHANGELOG DE v1.4 (20/11/2026) respecto a v1.3 (19/11/2026):
+//
+// 🔴 FIX-R19 — Caso B-2: shape de creación de cajero del modal P10 de
+//    B16 (Cuenta.crearCajero, rama "CREAR CUENTA NUEVA"; Mejora v2,
+//    líneas 35771-35786). La v1.3 solo aceptaba el shape de B05
+//    crearCajero (12 campos, con 'terminos'). El modal de B16 escribe
+//    14 campos: agrega ultimo_login, terminos_version y
+//    terminos_aceptados (server timestamp) y NO escribe 'terminos'.
+//    Con v1.3, crear un cajero desde ese modal daba permission-denied
+//    y el código borraba la cuenta Auth recién creada. El create ahora
+//    acepta ambos shapes (B-1 y B-2) con las MISMAS garantías: admin
+//    con licencia activa, rol 'cajero', pagador_uid == admin llamante,
+//    comercioId del admin, dispositivos [], timestamps de servidor.
+//
+// 🔴 FIX-R20 — Camino E: re-vinculación de un cajero EXISTENTE del
+//    PROPIO comercio (Cuenta.crearCajero, rama "VINCULAR CUENTA
+//    EXISTENTE"; Mejora v2, líneas 35740-35748). Ese update repite
+//    pagador_uid y comercioId con el MISMO valor, re-escribe
+//    fecha_registro con serverTimestamp y resetea dispositivos a []
+//    para forzar la auto-activación (Camino D). La v1.3 lo bloqueaba
+//    por la inmutabilidad de fecha_registro en el Camino B. Camino E
+//    exige que el cajero YA pertenezca al comercio del admin Y que
+//    su pagador_uid YA sea el del admin llamante: no permite cruzar
+//    comercios ni tomar cajeros de otro pagador; identidad, rol y
+//    licencia_tipo quedan inmutables. Para funcionar de punta a punta
+//    requiere además el fix de CÓDIGO de la query de email (ver
+//    riesgos residuales), que hoy deniega la lectura previa.
+//
+// CHANGELOG HISTÓRICO — v1.3 respecto a v1.2 (10/10/2026, repo):
+//
+// 🔴 FIX-R11 (D3) — Renovación de licencia con token nuevo (Camino C).
+//    La v1.2 bloqueaba la renovación: Licencia.activar repite el update
+//    de la primera activación y toca dispositivos[] con licencia_activa
+//    ya en true (Mejora2.html v1.0.64, líneas 20647-20655), y BUG-R3
+//    solo permitía cambiar dispositivos en la transición false → true.
+//    Nuevo Camino C: self-update que NO cambia la identidad del usuario
+//    (email, fecha_registro, términos, rol, comercioId, licencia_tipo,
+//    pagador_uid, licencia_activa quedan inmutables) y solo toca
+//    dispositivos, device_id y fecha_expiracion.
+//
+// 🔴 FIX-R12 (D4) — Auto-activación del dispositivo del cajero (Camino D).
+//    El cajero se crea con licencia_activa true y dispositivos []; al
+//    entrar por primera vez, B12 hace update({dispositivos:[device]})
+//    (líneas 20196-20216, rama BUG-16-D). La v1.2 lo bloqueaba por la
+//    misma razón. Nuevo Camino D: self-update que SOLO cambia
+//    dispositivos, con array 0 → 1, rol 'cajero' y pagador_uid presente.
+//
+// 🔴 FIX-R13 (D6) — logs_errores: lectura para TODOS los miembros.
+//    B11 registra un snapshot global de logs para todos los roles
+//    (líneas 18194-18229 y 19011-19040) y la migración, el auto-cierre
+//    y la rotación hacen barridos completos (19249, 19311, 19361).
+//    La v1.2 (y las desplegadas) solo permitían leer al admin: cada
+//    sesión de cajero generaba permission-denied. Ahora cualquier
+//    miembro del comercio puede LEER los logs de su comercio.
+//
+// 🟠 FIX-R14 (D7) — logs_errores: allowlist de update ampliada.
+//    Se agregan version_app, firma (migración de logs, líneas 19263-19267),
+//    estado y _actualizado (cambio de estado, líneas 18987-18990) a los
+//    campos que un miembro puede actualizar. Delete sigue solo admin:
+//    el auto-cierre y la rotación de un cajero fallan y quedan
+//    documentados (comportamiento tolerado por el código).
+//
+// 🟠 FIX-R15 (D2) — belongsToComercio exige licencia_activa == true.
+//    Las reglas desplegadas lo exigían; la v1.2 lo había dejado caer.
+//    Un usuario desactivado (licencia_activa false) pierde el acceso a
+//    los datos de su comercio hasta reactivarse con token nuevo. La
+//    renovación (Camino C) no pasa por belongsToComercio, así que el
+//    flujo de reactivación funciona.
+//
+// 🟠 FIX-R16 (D9) — Caso B (creación de cajeros) endurecido.
+//    · El admin debe tener licencia_activa == true (un admin vencido
+//      no suma cajeros; coherente con el plan, Bloque 3).
+//    · hasOnly del shape EXACTO que escribe el panel P10 (línea 7560):
+//      email, nombre, apellido, negocio, comercioId, rol, licencia_activa,
+//      licencia_tipo, pagador_uid, dispositivos, fecha_registro, terminos.
+//    · fecha_registro y terminos deben ser serverTimestamp (request.time).
+//
+// 🟠 FIX-R17 (D10) — devoluciones e historico_compras: los miembros
+//    pueden crear/actualizar (el código lo hace: saveHistorico 25197,
+//    devoluciones 31786; las reglas desplegadas lo permitían). Delete
+//    pasa a ser solo admin: el rollback de devolución de un cajero
+//    (línea 31793) queda degradado y documentado.
+//
+// 🟡 FIX-R18 (D12) — Limpieza: sin comodín permisivo de subcolecciones,
+//    sin colecciones legacy raíz (productos, ventas, historial_errores,
+//    clientes, programas), doc raíz comercios/{cid} con write false,
+//    default-deny documental al final.
+//
+// ⚠️ RIESGOS RESIDUALES DOCUMENTADOS (no se cierran en esta versión):
+//    · fecha_expiracion la escribe el cliente: quien tenga licencia
+//      activa podría extenderla arbitrariamente con Camino C o F. El cierre
+//      real es F3 (Cloud Function que valide el JWT del token) o el
+//      recorrido server-side del token.
+//    · La autorización de DISPOSITIVOS sigue siendo client-side (las
+//      reglas no pueden conocer el device_id del cliente).
+//    · Las consultas de email sin filtro de comercioId siguen DENEGADAS
+//      para admins por comercio (requieren cambio de CÓDIGO — agregar
+//      where('comercioId','==',cid) —, no de reglas; pertenece al chat
+//      del Bloque 3/4). En Mejora v2 hay TRES sitios: B05 crearCajero
+//      verificación (línea 7634), B16 crearCajero búsqueda para
+//      vincular (línea 35710) y el check on-blur del modal P10
+//      (línea 35969). El SUPER-ADMIN (FIX-R25) sí puede hacerlas:
+//      su regla de lectura de usuarios no depende del doc candidato.
+//      Para el dueño del sistema (walkydeadok@gmail.com), la rama
+//      "VINCULAR CUENTA EXISTENTE" de B16 funciona completa (query
+//      global + Camino E). Para cualquier otro admin, el filtro de
+//      código sigue siendo requisito.
+//    · La re-vinculación de un cajero creado por OTRO admin del mismo
+//      comercio (pagador_uid distinto del llamante) sigue DENEGADA por
+//      diseño (Camino E exige pagador_uid == uid()): el admin que creó
+//      al cajero es quien debe re-vincularlo.
+//    · [NUEVO v1.5] El camino legado de isAdmin() (FIX-R23) y el
+//      tratamiento "campo ausente = activo" (FIX-R21) son de
+//      MIGRACIÓN: un self-signup con pagador_uid null puede declararse
+//      admin de SU PROPIO comercioId — vector ya existente vía
+//      isBootstrappingAdmin y documentado desde v1.2; el cierre real
+//      sigue siendo F3 (validación server-side del token). En cuanto
+//      cada dueño tenga su doc admins/{uid} (bootstrap automático en
+//      la próxima activación de licencia, o alta manual en consola),
+//      se puede evaluar retirar el camino legado.
+//    · [ACTUALIZADO v1.6/v1.9] El camino legado de isSuperAdmin() depende
+//      de los EMAILS del dueño escritos en la lista SUPER_ADMIN_EMAILS
+//      (potroenlasangreadmin@gmail.com, walkydeadok@gmail.com y
+//      nienpedox@gmail.com desde la v1.9).
+//      Si el sistema cambia de dueño: crear admins/{uid} con
+//      {activo: true, nivel: 'super'} en la consola y actualizar la
+//      lista. El update de usuarios
+//      por super-admin es SIN blocklist (el panel activa/extiende/
+//      restaura campos que los caminos A-F no conocen): es un poder
+//      de dueño, equivalente a la consola de Firebase, y así está
+//      documentado.
+//    · [CERRADO v1.10 — FIX-R34] El Caso A valida hasOnly del shape
+//      real verificado (Auth.registrar, Mejora2 21970-21989, 17 campos)
+//      más fecha_registro == request.time y terminos_version is string.
+//      La mitigación v1.8 (campos no confiables validados en
+//      null/false/[]) se mantiene.
+//    · [NUEVO v1.8] El Camino A (FIX-R29) y el update del propio doc
+//      admins (FIX-R27) dependen de allowlists CERRADAS: si la app empieza
+//      a escribir un campo nuevo en self, el write dará permission-denied.
+//      Procedimiento: agregar el campo a la lista correspondiente y
+//      documentarlo en el changelog; NUNCA quitar el guard.
+//    · [NUEVO v1.8] Alta de CO-ADMIN de un mismo comercio: no hay flujo de
+//      app que cree admins/{otroUid} y v1.8 lo deniega para admins
+//      ordinarios (cerraba la escalación FIX-R27). Si algún día se
+//      necesita, nuevo camino con validación de forma, nivel != 'super' y
+//      misma comercioId (resolverla vía usuarios/{userId}: el doc admins
+//      no conoce comercioId).
+//    · [NUEVO v1.8] El super-admin NO tiene acceso a los datos de negocio
+//      de los comercios (config/, productos, proveedores, ventas, pedidos,
+//      devoluciones, turnos, historico_compras): decisión de diseño
+//      mantenida. El backup/restore del PanelAdmin cubre usuarios, no
+//      operaciones. Habilitarlo sería una DECISIÓN nueva de diseño (costo
+//      de privacidad), no un fix.
+//    · [NUEVO v1.8] Los estados de logs_errores no tienen enum validado
+//      para miembros (solo tipo y longitud, FIX-R30): un miembro puede
+//      marcar estados arbitrarios cortos en logs de SU comercio. Cerrarlo
+//      requiere conocer el enum real del cliente (B11 18987-18990).
+//    · [ACTUALIZADO v1.10] El vector self-service de isAdmin() legado NO
+//      está limitado a "SU PROPIO comercioId": Camino F/A aceptan el
+//      comercioId de un comercio AJENO conocido al transitar
+//      null/''/ausente → valor (no se verifica propiedad del comercio).
+//      Cadena completa: Caso A → Camino F → isAdmin() legado → bootstrap
+//      admins/{uid} → admin ordinario del comercio ajeno (sin llegar a
+//      super: el bootstrap prohíbe nivel 'super'). Mitigaciones actuales:
+//      comercioId con sufijo aleatorio no enumerable vía queries y
+//      reglas que exigen match por doc. Cierre real: F3.
+//    · [NUEVO v1.10] La desactivación de licencia desde el panel NO es
+//      durable: el usuario con token puede re-activarse por Camino F
+//      (garantía intencional de FIX-R22 desde v1.5). Bloqueo punitivo
+//      real = revocar la credencial o F3.
+//    · [NUEVO v1.10] Camino F no valida forma interna de dispositivos[]
+//      ni tipo de device_id (solo is list): el device real es string;
+//      endurecerlo arriesga sin cerrar ningún vector real.
+//    · [NUEVO v1.10] SUPER_ADMIN_EMAILS() hardcodeada sigue siendo punto
+//      único de falla operativa (incidentes gemelos v1.5 y v1.9):
+//      migrar cada dueño al camino autoritativo (admins/{uid} con nivel
+//      'super' creado por consola) y congelar la lista.
+//
+// ESTRUCTURA DE LA BASE DE DATOS
+// ─────────────────────────────
+//   usuarios/{uid}                    ← perfil del usuario
+//   admins/{uid}                      ← flag de admin (doc separado;
+//                                        nivel=='super' = super-admin)
+//   comercios/{comercioId}/
+//     config/comercio                 ← configuración única del comercio
+//     config/cierre_logs              ← flags de migración/cierre de logs
+//     productos/{productoId}
+//     proveedores/{proveedorId}
+//     ventas/{ventaId}
+//     pedidos/{pedidoId}
+//     devoluciones/{devId}
+//     turnos/{turnoId}
+//     historico_compras/{compraId}
+//     promos/{promoId}                ← promociones del comercio [v1.13]
+//     impresiones/{impId}             ← registro de tickets impresos [v1.12]
+//     logs_errores/{logId}
+//   configuracion/
+//     documentos_legales              ← términos y privacidad globales
+//     tutorial_arca                   ← tutorial ARCA [T-B16-02] (v1.10)
+//   [FIX-R25] Colecciones raíz del Panel Admin (solo super-admin):
+//   clientes/{uid}                    ← fichas CRM sincronizadas (1403)
+//   programas/{programaId}            ← catálogo de programas (M2)
+//   historial_errores/{logId}         ← errores resueltos archivados
+//
+// PRINCIPIOS DE DISEÑO
+// ────────────────────
+//   1. El rol admin se determina por `admins/{uid}.activo == true`, NO
+//      por `usuarios/{uid}.rol` (que el propio usuario escribe).
+//   2. `usuarios/{uid}` tiene blocklist estricta en update: identidad
+//      y términos inmutables; rol/comercioId/licencia solo transicionan
+//      de null/false a valor UNA VEZ (activación atómica completa);
+//      dispositivos[] cambia SOLO en esa activación, en la renovación
+//      (Camino C) o en la auto-activación del cajero (Camino D).
+//   3. Cada acceso a comercios/{cid}/* valida pertenencia al comercio
+//      Y licencia_activa del llamante (FIX-R15).
+//   4. Sin wildcard permisivo. Colección por colección. Default-deny.
+//   5. Logs de errores: cualquier miembro crea y lee; update acotado a
+//      allowlist; delete solo admin.
+//   6. Bootstrap del config/comercio: una vez, por el dueño activado.
+//   7. Bootstrap del doc admins/{uid}: una vez, con identidad completa.
+//   8. terminos_aceptados (registro) y terminos (cajero) deben ser
+//      server timestamp.
+//   9. [FIX-R25] El super-admin (admins/{uid}.nivel=='super' o el
+//      email del dueño verificado) tiene poder de dueño sobre usuarios,
+//      comercios raíz, logs de cualquier comercio y las colecciones
+//      raíz clientes/programas/historial_errores: es el único camino
+//      de acceso global, y NO depende de resource.data para permitir
+//      las queries sin filtro del PanelAdmin.html.
+//  10. [FIX-R27/R28] El doc admins/{uid} es de acceso PAR-RESTRINGIDO:
+//      un admin ordinario solo ve y mantiene SU doc (activo en true,
+//      nivel INMUTABLE) y puede borrarlo (auto-baja). Crear docs de
+//      admins, tocar docs ajenos o setear nivel (incluido 'super') es
+//      poder EXCLUSIVO del super-admin; el dueño por email crea SOLO su
+//      propio doc ([v1.7-BOOTSTRAP] se mantiene).
+//
+// CASOS DE SIMULADOR (validar antes del deploy)
+// ─────────────────────────────────────────────
+//   1.  Registro: create usuarios/{uid} (Caso A) → PASS.
+//   2.  Primera activación admin: update usuarios (BUG-R4 completo)
+//       + create config/comercio (bootstrap) + create admins/{uid}
+//       (bootstrap) → PASS.
+//   3.  RENOVACIÓN con token nuevo (licencia ya activa): update usuarios
+//       {dispositivos, device_id, fecha_expiracion} → PASS (FIX-R11).
+//   4.  Auto-activación del cajero: update usuarios {dispositivos} 0→1
+//       → PASS (FIX-R12).
+//   5.  Crear cajero (admin con licencia activa): create usuarios Caso B
+//       → PASS (FIX-R16). Con licencia vencida → FAIL (intencional).
+//   6.  Cajero crea log E-LIC-001 / admin lee logs / listener de logs de
+//       un cajero → PASS (FIX-R13).
+//   7.  Cajero actualiza version_app/firma de un log (migración) → PASS
+//       (FIX-R14). Cajero BORRA un log → FAIL (tolerado por el código).
+//   8.  Cajero escribe config o cierre_logs → FAIL (solo admin).
+//   9.  Usuario con licencia_activa false lee/escribe datos del comercio
+//       → FAIL (FIX-R15).
+//   10. Query de cajeros por comercioId+rol (panel P10) → PASS.
+//       Query por email sin filtro comercioId → FAIL (bug de código;
+//       tres sitios en v2: 7634, 35710, 35969).
+//   11. Crear cajero desde el modal P10 de B16 (cuenta nueva): create
+//       usuarios Caso B-2 → PASS (FIX-R19).
+//   12. Re-vincular un cajero propio revocado (misma query de email CON
+//       filtro comercioId, una vez corregido el código): update Camino E
+//       → PASS (FIX-R20). Cajero de otro comercio o de otro pagador →
+//       FAIL (intencional). Con la query global sin filtro → FAIL en la
+//       lectura (bug de código pendiente, no de reglas).
+//   13. Activación self-service sobre doc LEGADO (sin licencia_activa,
+//       sin dispositivos, comercioId null/'' o rol del token distinto
+//       al del doc): update usuarios con los 7 campos → PASS (FIX-R22,
+//       Camino F). Tocar email/fecha_registro/términos/pagador_uid →
+//       FAIL. Salto de comercioId a otro valor seteado → FAIL.
+//   14. Dueño SIN doc admins/{uid} (rol 'admin' + licencia_tipo 'admin'
+//       + pagador_uid null): lista usuarios y logs del panel → PASS
+//       (FIX-R23). Cajero con pagador_uid seteado → FAIL.
+//   15. Doc legado sin licencia_activa: lee datos de su comercio →
+//       PASS (FIX-R21). licencia_activa == false explícito → FAIL
+//       (FIX-R15 se mantiene).
+//   16. Cajero al que Camino F le cambió rol a 'admin' intenta
+//       bootstrapear admins/{uid} → FAIL (FIX-R24: pagador_uid null
+//       exigido). El dueño real (pagador_uid null) → PASS.
+//   17. [FIX-R25] Dueño del sistema (walkydeadok@gmail.com, verificado)
+//       en PanelAdmin.html: list usuarios global, list comercios
+//       global, logs_errores de cualquier comercio, clientes/programas/
+//       historial_errores, activar/extender/eliminar licencia de un
+//       usuario cualquiera → PASS.
+//   18. [FIX-R25] Un admin por comercio (o un cajero) intenta leer
+//       usuarios de OTRO comercio o la colección raíz clientes/
+//       programas/historial_errores → FAIL. Un usuario autenticado con
+//       email distinto al del dueño y sin doc admins/{uid}.nivel
+//       'super' → sin poderes de super-admin.
+//   19. [FIX-R27] Admin ordinario (legado FIX-R23 o autoritativo) intenta
+//       CREATE admins/{suUid} con {activo: true, nivel: 'super'} → FAIL.
+//       Con {activo: true} sin nivel (o nivel 'admin') → PASS (bootstrap
+//       v1.2 se mantiene). UPDATE de su doc cambiando nivel (a cualquier
+//       valor) → FAIL.
+//   20. [FIX-R27] Dueño por email (SUPER_ADMIN_EMAILS) crea SU PROPIO doc
+//       {activo: true, nivel: 'super'} → PASS (v1.7-BOOTSTRAP intacto:
+//       "Reparar ahora" sigue funcionando). Super-admin crea
+//       admins/{otroUid} → PASS.
+//   21. [FIX-R28] Admin ordinario intenta CREATE admins/{otroUid},
+//       UPDATE admins/{otroUid} o DELETE admins/{otroUid} → FAIL.
+//       UPDATE de SU doc con activo true y nivel sin cambios → PASS.
+//       DELETE de SU doc → PASS (auto-baja).
+//   22. [FIX-R29] Self-update tocando solo device_id / ultimo_login /
+//       los 7 campos de activación → PASS (casos 2, 3 y 13 siguen PASS).
+//       Mismo update agregando un campo extra (p. ej. hash_ultimo_token)
+//       → FAIL. Self-update de perfil (nombre/apellido/negocio) → PASS.
+//   23. [FIX-R30] Miembro actualiza un log de su comercio: contador+1,
+//       estado string corto, timestamp number → PASS. estado numérico o
+//       contador 0 → FAIL. Admin del comercio cambia estado sin límites
+//       → PASS. Super-admin en logs de cualquier comercio → PASS.
+//   24. [FIX-R31] Admin de un comercio escribe
+//       configuracion/documentos_legales → FAIL. Super-admin escribe →
+//       PASS. Read SIN autenticar → PASS (se mantiene: lo usa el login).
+//   25. [REGRESIÓN v1.8] Caso 1 (registro Caso A), Caso 2 (bootstrap
+//       admin + config), Caso 11 (create cajero B-2) y Caso 12 (Camino E)
+//       → deben seguir PASS: los fixes de v1.8 no tocan esos flujos.
+//   26. [REGRESIÓN v1.8] Caso 17 (poderes del dueño en PanelAdmin,
+//       update de usuarios sin blocklist incluido pagador_uid) → PASS.
+//   27. [FIX-R34] Registro Caso A con shape exacto (17 campos,
+//       fecha_registro serverTimestamp) → PASS (regresión Caso 1).
+//       Mismo create con un campo extra (p. ej. hash_ultimo_token) →
+//       FAIL. Con fecha_registro no serverTimestamp → FAIL.
+//   28. [FIX-R35] Log create con el shape exacto de 14 campos → PASS
+//       (regresión Caso 6). Con campo extra → FAIL. estado != 'nuevo'
+//       o contador 0 → FAIL (BUG-R7 se mantiene).
+//   29. [FIX-R36] Admin ordinario update de un usuario de su comercio
+//       tocando solo licencia_activa (desactivación MEJ-12-3) → PASS.
+//       Tocando rol/licencia_tipo o agregando un campo arbitrario →
+//       FAIL. Camino E (Caso 12) → sigue PASS.
+//   30. [FIX-R37] Admin update de SU doc admins agregando un campo
+//       extra → FAIL. Update solo activo: true con nivel sin cambios
+//       → PASS (regresión Caso 21).
+//   31. [FIX-R38] Read anónimo de configuracion/documentos_legales y
+//       configuracion/tutorial_arca → PASS. Read de otro doc de
+//       configuracion → FAIL. Write por admin de comercio → FAIL
+//       (regresión Caso 24).
+//   32. [FIX-R39] Cajero LEE/CREA una impresión de SU comercio → PASS.
+//       Usuario de OTRO comercio sobre esa ruta → FAIL. Sin auth → FAIL.
+//       Miembro BORRA una impresión → FAIL. Admin del comercio borra →
+//       PASS (higiene). Super-admin lee impresiones → FAIL (decisión
+//       v1.8: dato de negocio). Regresión: lectura orderBy desc limit 60
+//       sin filtros → PASS (la regla no usa resource.data).
+//   33. [v1.13] Admin de un comercio CREA, EDITA y BORRA una promo de SU
+//       comercio → PASS. Cajero del mismo comercio LEE promos → PASS.
+//       Cajero CREA/EDITA/BORRA una promo → FAIL (escritura solo admin).
+//       Usuario de OTRO comercio sobre esa ruta → FAIL. Sin auth → FAIL.
+//       Super-admin lee promos → FAIL (decisión v1.8: dato de negocio).
+//       Regresión: query del POS sobre promos (orderBy/where) → PASS
+//       (la regla de read no usa resource.data).
+//
+// ═══════════════════════════════════════════════════════════════════════════
+
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // HELPERS
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/usuarios/$(uid()));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/usuarios/$(uid()));
+    }
+
+    function myComercioId() {
+      return userExists() ? userDoc().data.comercioId : null;
+    }
+
+    // Admin = doc en admins/{uid} con activo == true (fuente autoritativa).
+    function adminExists() {
+      return exists(/databases/$(database)/documents/admins/$(uid()));
+    }
+
+    // [FIX-R21] Licencia "efectivamente activa" del llamante.
+    // La v1.4 exigía userDoc().data.licencia_activa == true en frío:
+    // en un doc legado SIN el campo, la comparación da ERROR en el
+    // evaluador de reglas y TODO quedaba denegado (Panel Admin sin
+    // usuarios ni errores; permission-denied masivo en la app).
+    // El código solo corta sesión con false EXPLÍCITO (CASO 3.5,
+    // `data.licencia_activa === false`, Mejora2 20479), así que las
+    // reglas replican esa semántica: campo ausente = activo;
+    // false explícito = bloqueado (FIX-R15 se mantiene).
+    function licenciaActivaEfectiva() {
+      return userExists() &&
+             (!('licencia_activa' in userDoc().data) ||
+              userDoc().data.licencia_activa == true);
+    }
+
+    // [FIX-R23] isAdmin resiliente para la migración:
+    //   · Camino autoritativo: admins/{uid} existe con activo == true.
+    //   · Camino legado (transitorio): el doc del usuario ya declara
+    //     rol 'admin' + licencia_tipo 'admin' + pagador_uid null.
+    //     Los cajeros NO pueden usarlo: su pagador_uid fue seteado por
+    //     el admin en la creación (shapes B-1/B-2) y es inmutable en
+    //     todos los self-updates (Camino A no lo cambia salvo
+    //     null → valor, Camino F no lo toca). Un self-signup (pagador
+    //     null) solo puede apuntar su propio comercioId: mismo vector
+    //     ya documentado del bootstrap (ver riesgos residuales).
+    // Esto restaura el Panel Admin (listas de usuarios y de logs)
+    // aunque el doc admins/{uid} no exista; cuando la app haga el
+    // bootstrap (Licencia.activar, Mejora2 20938-20956) o se cree el
+    // doc a mano, el camino autoritativo manda.
+    function isAdmin() {
+      return isSignedIn() &&
+             userExists() &&
+             licenciaActivaEfectiva() &&
+             (
+               (adminExists() &&
+                get(/databases/$(database)/documents/admins/$(uid())).data.activo == true) ||
+               (
+                 ('rol' in userDoc().data) &&
+                 userDoc().data.rol == 'admin' &&
+                 ('licencia_tipo' in userDoc().data) &&
+                 userDoc().data.licencia_tipo == 'admin' &&
+                 (!('pagador_uid' in userDoc().data) ||
+                  userDoc().data.pagador_uid == null)
+               )
+             );
+    }
+
+    function isAdminOf(comercioId) {
+      return isAdmin() && myComercioId() == comercioId;
+    }
+
+    // [FIX-R25 + FIX-R26 + v1.9] Emails del dueño del sistema (camino
+    // legado de isSuperAdmin). La v1.5 tenía UN solo email hardcoded
+    // (walkydeadok@gmail.com): la cuenta real del panel
+    // (potroenlasangreadmin@gmail.com) quedaba afuera y TODA la consola
+    // se bloqueaba. La v1.6 lo convierte en LISTA. La v1.9 agrega
+    // nienpedox@gmail.com: es la cuenta con la que se opera el panel
+    // actualmente (UID zc8FUK7w3yND1qhHKKLRnHRtLD03) y sin ella el
+    // panel entero quedaba bloqueado (misma sintomatología que la
+    // v1.5 con potroenlasangreadmin).
+    // Si cambia el dueño: crear admins/{uid} con {activo: true,
+    // nivel: 'super'} en la consola de Firebase y actualizar esta lista.
+    function SUPER_ADMIN_EMAILS() {
+      return [
+        'potroenlasangreadmin@gmail.com',  // ← cuenta del dueño (Panel Admin)
+        'walkydeadok@gmail.com',           // ← email original del sistema (migración)
+        'nienpedox@gmail.com'              // ← [v1.9] cuenta operativa actual del Panel Admin
+      ];
+    }
+
+    // [FIX-R25] Super-admin del SISTEMA: el dueño que opera
+    // PanelAdmin.html (consola global, no por comercio).
+    //   · Camino autoritativo: admins/{uid} con activo == true Y
+    //     nivel == 'super' (alta manual en la consola de Firebase).
+    //   · Camino INMEDIATO: el email del dueño del sistema presente en
+    //     la LISTA SUPER_ADMIN_EMAILS ([FIX-R26 + v1.9]
+    //     potroenlasangreadmin@gmail.com, walkydeadok@gmail.com y
+    //     nienpedox@gmail.com).
+    //     [v1.7] Ya NO exige email_verified: entrar con la contraseña
+    //     de la cuenta ya prueba la identidad (el requisito de
+    //     verificación bloqueaba TODO con el email sin verificar).
+    //     No depende del doc del usuario NI de
+    //     licenciaActivaEfectiva(): el panel gestiona licencias, así
+    //     que no puede exigir la suya para arrancar.
+    // ⚠️ NO accede a resource.data: debe poder usarse en queries
+    // GLOBALES (list de usuarios/comercios/logs), donde la regla se
+    // evalúa contra TODO doc candidato.
+    function isSuperAdmin() {
+      // [v1.7] Camino por EMAIL PRIMERO (sin email_verified y sin
+      // accesos a docs): desbloquea el panel con el email sin verificar
+      // y evita get() innecesarios en las queries globales.
+      // [FIX-R32] isSignedIn() explícito: para requests anónimos evalúa a
+      // false limpio (antes uid() sobre null daba error que se propagaba
+      // como falso: mismo resultado, evaluación más limpia).
+      return isSignedIn() &&
+             (
+               esSuperAdminPorEmail() ||
+               (
+                 adminExists() &&
+                 get(/databases/$(database)/documents/admins/$(uid())).data.activo == true &&
+                 'nivel' in get(/databases/$(database)/documents/admins/$(uid())).data &&
+                 get(/databases/$(database)/documents/admins/$(uid())).data.nivel == 'super'
+               )
+             );
+    }
+
+    // [v1.7] Dueño del sistema por EMAIL, SIN exigir email_verified.
+    // Usada por isSuperAdmin() y por el BOOTSTRAP del CREATE de /admins
+    // (isSuperAdmin() sería circular ahí: para crear el doc hay que
+    // poder autorizarse SIN depender del doc).
+    function esSuperAdminPorEmail() {
+      return isSignedIn() &&
+             'email' in request.auth.token &&
+             request.auth.token.email in SUPER_ADMIN_EMAILS();
+    }
+
+    // [FIX-R15 + FIX-R21] Miembro del comercio con licencia
+    // efectivamente activa. Un usuario DESACTIVADO (false explícito)
+    // pierde el acceso a los datos hasta reactivarse; un doc legado
+    // sin el campo deja de quedar bloqueado en falso (era la causa de
+    // los permission-denied masivos de la v1.4 en la consola).
+    function belongsToComercio(comercioId) {
+      return isSignedIn() &&
+             userExists() &&
+             userDoc().data.comercioId == comercioId &&
+             licenciaActivaEfectiva();
+    }
+
+    // ¿Alguno de estos campos cambió en el update?
+    function changedAny(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ¿Ninguno de estos campos cambió?
+    function unchangedAll(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ¿El update solo toca estos campos? (lista vacía de cambios = true)
+    function onlyTouches(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // [BUG-R4] ¿El update es una activación inicial COMPLETA?
+    // Todos los campos de identidad se activan en el MISMO write.
+    // [v1.8-nota] Los accesos "en frío" a campos ausentes (docs legados)
+    // dan ERROR→falso en el evaluador: es seguro SOLO porque Camino F
+    // (FIX-R22, evaluado PRIMERO en el update de usuarios) cubre esas
+    // activaciones antes de llegar aquí. NO reordenar los caminos.
+    function isActivacionInicialCompleta() {
+      return resource.data.rol == null &&
+             request.resource.data.rol != null &&
+             resource.data.comercioId == null &&
+             request.resource.data.comercioId != null &&
+             resource.data.licencia_activa == false &&
+             request.resource.data.licencia_activa == true &&
+             resource.data.licencia_tipo == null &&
+             request.resource.data.licencia_tipo != null &&
+             resource.data.dispositivos.size() == 0 &&
+             request.resource.data.dispositivos.size() >= 1;
+    }
+
+    // [FIX-R22 / Camino F] Activación self-service UNIVERSAL: cubre el
+    // update de 7 campos que Licencia.activar (Mejora2 20863-20871)
+    // envía sobre CUALQUIER estado previo del doc:
+    //   · primera activación (doc Caso A: todo null/false/[]),
+    //   · re-activación de un usuario desactivado (false → true),
+    //   · renovación con token nuevo / otro dispositivo (true → true),
+    //   · docs LEGADOS con campos ausentes (licencia_activa,
+    //     dispositivos o licencia_tipo faltantes; comercioId null o ''),
+    //   · rol del token distinto al rol guardado (el JWT manda; rol
+    //     solo alimenta la UI y el bootstrap de admins, que FIX-R24
+    //     blindó con pagador_uid null).
+    // Garantías que NO ceden:
+    //   · identidad (email, fecha_registro, terminos_aceptados,
+    //     terminos_version) y pagador_uid INMUTABLES;
+    //   · onlyTouches: SOLO los 7 campos del payload real;
+    //   · estado final validado: licencia_activa true, rol
+    //     admin|cajero, licencia_tipo == rol, comercioId string no
+    //     vacío, dispositivos list;
+    //   · comercioId solo transita de null/ausente/'' a valor: NUNCA
+    //     salta de un comercio seteado a otro.
+    // ⚠️ targetUserId es OBLIGATORIO (mismo motivo que
+    // isRenovacionLicencia): sin él, cualquiera podría activar el doc
+    // de otro. Se evalúa PRIMERO en el update (ver Camino F allí).
+    function isActivacionSelfService(targetUserId) {
+      return targetUserId == uid() &&
+             unchangedAll([
+               'email',
+               'fecha_registro',
+               'terminos_aceptados',
+               'terminos_version',
+               'pagador_uid'
+             ]) &&
+             onlyTouches([
+               'rol',
+               'comercioId',
+               'dispositivos',
+               'licencia_activa',
+               'licencia_tipo',
+               'device_id',
+               'fecha_expiracion'
+             ]) &&
+             request.resource.data.licencia_activa == true &&
+             request.resource.data.rol is string &&
+             (request.resource.data.rol == 'admin' ||
+              request.resource.data.rol == 'cajero') &&
+             request.resource.data.licencia_tipo == request.resource.data.rol &&
+             request.resource.data.comercioId is string &&
+             request.resource.data.comercioId.size() > 0 &&
+             request.resource.data.dispositivos is list &&
+             (
+               !changedAny(['comercioId']) ||
+               !('comercioId' in resource.data) ||
+               resource.data.comercioId == null ||
+               resource.data.comercioId == ''
+             );
+    }
+
+    // [FIX-R11 / D3] Camino C: renovación de licencia con token nuevo.
+    // El update de Licencia.activar (líneas 20647-20655) envía 7 campos;
+    // en una renovación solo cambian dispositivos, device_id y
+    // fecha_expiracion (los demás llegan con el mismo valor y no figuran
+    // en affectedKeys). La identidad queda inmutable y licencia_activa
+    // debe seguir en true (ni desactivar ni reactivar por este camino).
+    // ⚠️ El parámetro targetUserId es OBLIGATORIO: las funciones no ven
+    // las variables del match, sin él cualquier usuario podría renovar
+    // el doc de otro.
+    function isRenovacionLicencia(targetUserId) {
+      return targetUserId == uid() &&
+             resource.data.licencia_activa == true &&
+             !changedAny(['licencia_activa']) &&
+             unchangedAll([
+               'email',
+               'fecha_registro',
+               'terminos_aceptados',
+               'terminos_version',
+               'rol',
+               'comercioId',
+               'licencia_tipo',
+               'pagador_uid'
+             ]) &&
+             onlyTouches(['dispositivos', 'device_id', 'fecha_expiracion']);
+    }
+
+    // [FIX-R12 / D4] Camino D: auto-activación del device del cajero
+    // (rama BUG-16-D, líneas 20196-20216). Reemplazo exacto:
+    // dispositivos pasa de tamaño 0 a tamaño 1 y nada más cambia.
+    function isAutoActivacionCajero(targetUserId) {
+      return targetUserId == uid() &&
+             resource.data.licencia_activa == true &&
+             resource.data.rol == 'cajero' &&
+             resource.data.pagador_uid != null &&
+             resource.data.dispositivos.size() == 0 &&
+             request.resource.data.dispositivos.size() == 1 &&
+             request.resource.data.dispositivos[0].device_id is string &&
+             request.resource.data.dispositivos[0].device_id.size() > 0 &&
+             unchangedAll([
+               'email',
+               'fecha_registro',
+               'terminos_aceptados',
+               'terminos_version',
+               'rol',
+               'comercioId',
+               'licencia_tipo',
+               'pagador_uid',
+               'licencia_activa'
+             ]) &&
+             onlyTouches(['dispositivos']);
+    }
+
+    // [FIX-R20 / Camino E] Re-vinculación de un cajero EXISTENTE del
+    // propio comercio (Cuenta.crearCajero, rama "VINCULAR CUENTA
+    // EXISTENTE", líneas 35740-35748). El payload repite pagador_uid y
+    // comercioId con el MISMO valor (no aparecen en affectedKeys) y
+    // cambia nombre, apellido, dispositivos (reset a [] para forzar el
+    // Camino D al volver a entrar), licencia_activa y fecha_registro
+    // (serverTimestamp). Condiciones duras: el cajero YA pertenece al
+    // comercio del admin llamante y YA fue creado por ESTE admin
+    // (pagador_uid == uid()). Con eso es imposible cruzar comercios o
+    // tomar cajeros de otro pagador. rol y licencia_tipo inmutables.
+    function isRevinculacionCajero() {
+      return isAdmin() &&
+             resource.data.comercioId == myComercioId() &&
+             resource.data.rol == 'cajero' &&
+             resource.data.pagador_uid == uid() &&
+             unchangedAll([
+               'email',
+               'comercioId',
+               'pagador_uid',
+               'rol',
+               'licencia_tipo',
+               'terminos_aceptados',
+               'terminos_version'
+             ]) &&
+             (
+               !changedAny(['fecha_registro']) ||
+               request.resource.data.fecha_registro == request.time
+             ) &&
+             onlyTouches([
+               'nombre',
+               'apellido',
+               'negocio',
+               'dispositivos',
+               'licencia_activa',
+               'device_id',
+               'fecha_registro'
+             ]);
+    }
+
+    // [BUG-R2] Bootstrap del primer config/comercio: el dueño activado
+    // crea el config inicial de su comercio UNA VEZ, si no existe.
+    // [FIX-R21] licencia vía licenciaActivaEfectiva() (docs legados).
+    function isBootstrappingComercio(comercioId, configId) {
+      return isSignedIn() &&
+             userExists() &&
+             userDoc().data.rol == 'admin' &&
+             userDoc().data.comercioId == comercioId &&
+             licenciaActivaEfectiva() &&
+             configId == 'comercio' &&
+             !exists(/databases/$(database)/documents/comercios/$(comercioId)/config/comercio);
+    }
+
+    // [BUG-R1 / OBS-B] Bootstrap del doc admins/{uid}: UNA VEZ, con
+    // identidad completa de admin ya activada en usuarios/{uid}.
+    // [FIX-R21] licencia vía licenciaActivaEfectiva() (docs legados).
+    // [FIX-R24] pagador_uid null EXIGIDO: el Camino F (FIX-R22)
+    // permite cambiar rol/licencia_tipo en la re-activación; sin este
+    // guard, un cajero podría auto-promoverse a admin y auto-crearse
+    // el doc admins/{uid}. Con el guard, solo el dueño (pagador_uid
+    // null desde el Caso A) bootstrapea. Los checks con 'in' evitan
+    // errores con docs legados a los que les falte el campo.
+    function isBootstrappingAdmin() {
+      return isSignedIn() &&
+             !adminExists() &&
+             userExists() &&
+             licenciaActivaEfectiva() &&
+             ('rol' in userDoc().data) &&
+             userDoc().data.rol == 'admin' &&
+             ('licencia_tipo' in userDoc().data) &&
+             userDoc().data.licencia_tipo == 'admin' &&
+             (!('pagador_uid' in userDoc().data) ||
+              userDoc().data.pagador_uid == null) &&
+             userDoc().data.comercioId != null &&
+             ('dispositivos' in userDoc().data) &&
+             userDoc().data.dispositivos.size() > 0;
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // USUARIOS
+    // ═══════════════════════════════════════════════════════════════════════
+    //
+    // READ:    uno mismo, o admin del mismo comercio.
+    // CREATE:  Caso A (self-signup en blanco) o Caso B-1/B-2 (cajero
+    //          creado por un admin con licencia activa; shape de B05 o
+    //          del modal P10 de B16 — FIX-R16 + FIX-R19). Caso A con
+    //          hasOnly del shape real (FIX-R34).
+    // UPDATE:  Camino F: activación self-service universal (FIX-R22).
+    //          Camino A: self con blocklist + allowlist de campos (FIX-R29)
+    //          + activación atómica (BUG-R4).
+    //          Camino C: renovación de licencia (FIX-R11).
+    //          Camino D: auto-activación del cajero (FIX-R12).
+    //          Camino E: re-vinculación de cajero propio (FIX-R20).
+    //          Camino B: admin del mismo comercio (FIX-R36: solo campos
+    //          de gestión; rol/licencia_tipo excluidos).
+    //          Super-admin: gestión global de licencias y backup/restore
+    //          (FIX-R25, sin blocklist: poder de dueño).
+    // DELETE:  admin del mismo comercio, o super-admin (FIX-R25).
+    //
+    // ═══════════════════════════════════════════════════════════════════════
+    match /usuarios/{userId} {
+
+      // ─── READ ─────────────────────────────────────────────────────────
+      allow read: if isSignedIn() && (
+        userId == uid() ||
+        (isAdmin() && resource.data.comercioId == myComercioId()) ||
+        isSuperAdmin()
+      );
+
+      // ─── CREATE ───────────────────────────────────────────────────────
+      allow create: if isSignedIn() && (
+
+        // Caso A: el propio usuario se registra. El doc debe venir
+        // "en blanco": rol y comercioId null, sin dispositivos,
+        // licencia inactiva, términos con server timestamp.
+        // [FIX-R34] hasOnly del shape REAL verificado (Auth.registrar,
+        // Mejora2 21970-21989, 17 campos): un self-signup ya no puede
+        // colar campos extra. Si el registro legítimo agrega un campo
+        // nuevo, AGREGARLO A LA LISTA (no quitar el hasOnly).
+        (
+          userId == uid() &&
+          request.resource.data.keys().hasOnly([
+            'email', 'nombre', 'apellido', 'negocio',
+            'fecha_nacimiento',
+            'rol', 'comercioId', 'dispositivos',
+            'licencia_activa', 'licencia_tipo',
+            'fecha_expiracion', 'device_id', 'pagador_uid',
+            'fecha_registro', 'ultimo_login',
+            'terminos_version', 'terminos_aceptados'
+          ]) &&
+          request.resource.data.email == request.auth.token.email &&
+          request.resource.data.rol == null &&
+          request.resource.data.comercioId == null &&
+          request.resource.data.dispositivos == [] &&
+          request.resource.data.licencia_activa == false &&
+          request.resource.data.licencia_tipo == null &&
+          request.resource.data.pagador_uid == null &&
+          request.resource.data.terminos_aceptados == request.time &&
+          request.resource.data.fecha_registro == request.time &&
+          request.resource.data.terminos_version is string
+        ) ||
+
+        // Caso B (FIX-R16 + FIX-R19): admin del comercio, con licencia
+        // efectivamente activa (FIX-R21), crea el perfil del cajero. El
+        // email del cajero es derivado (alias +cajeroN), por eso NO se
+        // compara con el token del admin. DOS shapes según el panel que
+        // lo cree:
+        //   · B-1: alta rápida de B05 crearCajero (v2, líneas 7600-7613):
+        //     12 campos, con 'terminos' (server timestamp).
+        //   · B-2: modal P10 de B16 Cuenta.crearCajero, rama "CREAR
+        //     CUENTA NUEVA" (v2, líneas 35771-35786): 14 campos, con
+        //     terminos_aceptados + terminos_version + ultimo_login y
+        //     SIN 'terminos'.
+        (
+          // [FIX-R32] licenciaActivaEfectiva() eliminado de aquí: isAdmin()
+          // ya la incluye (misma semántica, un get() menos por evaluación).
+          isAdmin() &&
+
+          // ── Caso B-1 (FIX-R16): shape de B05 crearCajero. ──
+          (
+            request.resource.data.keys().hasOnly([
+              'email', 'nombre', 'apellido', 'negocio', 'comercioId',
+              'rol', 'licencia_activa', 'licencia_tipo', 'pagador_uid',
+              'dispositivos', 'fecha_registro', 'terminos'
+            ]) &&
+            request.resource.data.rol == 'cajero' &&
+            request.resource.data.licencia_activa == true &&
+            request.resource.data.licencia_tipo == 'cajero' &&
+            request.resource.data.pagador_uid == uid() &&
+            request.resource.data.comercioId == myComercioId() &&
+            request.resource.data.dispositivos == [] &&
+            request.resource.data.email is string &&
+            request.resource.data.email.size() > 0 &&
+            request.resource.data.fecha_registro == request.time &&
+            request.resource.data.terminos == request.time
+          ) ||
+
+          // ── Caso B-2 (FIX-R19): shape del modal P10 de B16. ──
+          (
+            request.resource.data.keys().hasOnly([
+              'email', 'nombre', 'apellido', 'negocio', 'rol',
+              'comercioId', 'dispositivos', 'licencia_activa',
+              'licencia_tipo', 'pagador_uid', 'fecha_registro',
+              'ultimo_login', 'terminos_version', 'terminos_aceptados'
+            ]) &&
+            request.resource.data.rol == 'cajero' &&
+            request.resource.data.licencia_activa == true &&
+            request.resource.data.licencia_tipo == 'cajero' &&
+            request.resource.data.pagador_uid == uid() &&
+            request.resource.data.comercioId == myComercioId() &&
+            request.resource.data.dispositivos == [] &&
+            request.resource.data.email is string &&
+            request.resource.data.email.size() > 0 &&
+            request.resource.data.fecha_registro == request.time &&
+            request.resource.data.terminos_aceptados == request.time &&
+            request.resource.data.terminos_version is string &&
+            request.resource.data.ultimo_login == null
+          )
+        ) ||
+
+        // ── [FIX-R25] Super-admin: backup/restore de PanelAdmin.html
+        // (restaurar(), líneas 2695-2703) hace set() sobre docs de
+        // usuarios que no existan. Poder de dueño, sin blocklist.
+        isSuperAdmin()
+      );
+
+      // ─── UPDATE ───────────────────────────────────────────────────────
+      allow update: if isSignedIn() && (
+
+        // ═══ Camino F (FIX-R22): activación self-service universal ═══
+        // PRIMERO en la cadena: acepta el payload real de
+        // Licencia.activar sobre cualquier estado previo del doc
+        // (primera activación, re-activación, renovación, docs legados
+        // con campos faltantes, rol del token distinto). Los docs
+        // legados NUNCA llegan a las comparaciones en frío del Camino
+        // A (que con campos ausentes dan error y denegaban la
+        // activación → E-DATA-001 "Missing or insufficient
+        // permissions" en la pantalla Activar Licencia).
+        isActivacionSelfService(userId) ||
+
+        // ═══ Camino A: el propio usuario con blocklist ═══
+        // Cubre: device_id (20913), ultimo_login (20312) y la PRIMERA
+        // activación completa con token (20647).
+        (
+          userId == uid() &&
+
+          // Campos inmutables: nunca cambian.
+          unchangedAll([
+            'email',
+            'fecha_registro',
+            'terminos_aceptados',
+            'terminos_version'
+          ]) &&
+
+          // [FIX-R29 + FIX-R33] Allowlist de campos tocables en self:
+          // solo los que el cliente escribe, VERIFICADOS en el código
+          // real (activación 22903-22911 = los 7 de Camino F,
+          // device_id 23170, ultimo_login 22560, pagador_uid
+          // null→valor, y perfil REAL de Mi Cuenta 37619-37623 =
+          // nombre_display, caja, fecha_actualizacion_perfil — los 3
+          // causaban permission-denied silencioso en v1.9). Si un
+          // self-update legítimo toca un campo NUEVO, AGREGARLO AQUÍ
+          // (no quitar el onlyTouches): el write dará permission-denied
+          // hasta que la lista lo incluya.
+          onlyTouches([
+            'rol', 'comercioId', 'pagador_uid',
+            'licencia_activa', 'licencia_tipo', 'dispositivos',
+            'device_id', 'fecha_expiracion', 'ultimo_login',
+            'nombre', 'apellido', 'negocio',
+            'nombre_display', 'caja', 'fecha_actualizacion_perfil'
+          ]) &&
+
+          // [BUG-R4] rol: null → valor, SOLO si es activación
+          // atómica completa (comercioId + licencia_activa +
+          // licencia_tipo + dispositivos en el mismo write).
+          (
+            !changedAny(['rol']) ||
+            isActivacionInicialCompleta()
+          ) &&
+
+          // comercioId: solo null → valor (una sola vez).
+          (
+            !changedAny(['comercioId']) ||
+            (resource.data.comercioId == null &&
+             request.resource.data.comercioId != null)
+          ) &&
+
+          // licencia_activa: solo false → true.
+          (
+            !changedAny(['licencia_activa']) ||
+            (resource.data.licencia_activa == false &&
+             request.resource.data.licencia_activa == true)
+          ) &&
+
+          // licencia_tipo: solo null → valor.
+          (
+            !changedAny(['licencia_tipo']) ||
+            (resource.data.licencia_tipo == null &&
+             request.resource.data.licencia_tipo != null)
+          ) &&
+
+          // pagador_uid: solo null → valor (una sola vez).
+          (
+            !changedAny(['pagador_uid']) ||
+            (resource.data.pagador_uid == null &&
+             request.resource.data.pagador_uid != null)
+          ) &&
+
+          // [BUG-R3] dispositivos[]: solo cambia si licencia_activa
+          // pasó de false → true (activación única). La renovación y
+          // la auto-activación tienen sus propios caminos (C y D).
+          (
+            !changedAny(['dispositivos']) ||
+            (resource.data.licencia_activa == false &&
+             request.resource.data.licencia_activa == true)
+          )
+        ) ||
+
+        // ═══ Camino C (FIX-R11): renovación de licencia ═══
+        // Token nuevo sobre licencia ya activa. Identidad inmutable;
+        // solo cambian dispositivos, device_id y fecha_expiracion.
+        isRenovacionLicencia(userId) ||
+
+        // ═══ Camino D (FIX-R12): auto-activación del cajero ═══
+        // Array de dispositivos 0 → 1, sin tocar ningún otro campo.
+        isAutoActivacionCajero(userId) ||
+
+        // ═══ Camino E (FIX-R20): re-vinculación de un cajero propio ═══
+        // Mismo comercio + mismo pagador; fecha_registro solo aceptable
+        // como serverTimestamp. No puede cruzar comercios ni pagadores.
+        isRevinculacionCajero() ||
+
+        // ═══ Camino B: admin del mismo comercio ═══
+        // Puede editar el doc de un usuario de su comercio, pero NO
+        // puede moverlo a otro comercio, cambiar el email, el pagador,
+        // el rol/licencia_tipo, ni tocar los términos.
+        // [FIX-R36] onlyTouches de campos de GESTIÓN. Inventario del
+        // código: NINGÚN flujo de app usa Camino B hoy (los writes de
+        // admin a usuarios ajenos son create B-1/B-2, Camino E y
+        // delete, con caminos propios). La lista cubre arreglos de
+        // consola (p. ej. la desactivación MEJ-12-3: licencia_activa
+        // false sin tocar dispositivos → PASS). Si un flujo nuevo
+        // necesita otro campo, AGREGARLO AQUÍ y documentarlo.
+        (
+          isAdmin() &&
+          resource.data.comercioId == myComercioId() &&
+          unchangedAll([
+            'email',
+            'comercioId',
+            'fecha_registro',
+            'terminos_aceptados',
+            'terminos_version',
+            'pagador_uid'
+          ]) &&
+          onlyTouches([
+            'nombre', 'apellido', 'negocio',
+            'licencia_activa', 'dispositivos',
+            'device_id', 'fecha_expiracion', 'ultimo_login'
+          ])
+        ) ||
+
+        // ═══ [FIX-R25] Super-admin: gestión global de licencias ═══
+        // PanelAdmin.html activa (1169: rol, pagador_uid,
+        // licencia_activa, fecha_activacion, fecha_expiracion,
+        // dias_offline, tipo_licencia, dispositivos), genera el hash
+        // del token (1194), desactiva (1217), extiende (1268) y
+        // restaura backups (2695-2703) de CUALQUIER usuario. Cambia
+        // pagador_uid y campos que los caminos A-F no conocen: es un
+        // poder de dueño, equivalente a la consola de Firebase.
+        isSuperAdmin()
+      );
+
+      // ─── DELETE ───────────────────────────────────────────────────────
+      // [FIX-R25] El super-admin puede eliminar cualquier usuario
+      // (confirmarEliminarUsuario, PanelAdmin 1317).
+      // [FIX-R32] isSignedIn() explícito (higiene: uid() sobre request.auth
+      // null daba error→falso; ahora false limpio).
+      allow delete: if isSignedIn() &&
+        ((isAdmin() &&
+          resource.data.comercioId == myComercioId()) ||
+         isSuperAdmin());
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // ADMINS
+    // ═══════════════════════════════════════════════════════════════════════
+    //
+    // Fuente autoritativa de "es admin". Cierra la escalación crítica de
+    // las reglas desplegadas (que permitían a cualquiera crearse el doc).
+    // El primer doc se crea vía isBootstrappingAdmin() o manualmente
+    // desde la consola de Firebase.
+    //
+    // [v1.8 FIX-R27/R28] Endurecido contra escalación y manipulación entre
+    // pares: un admin ORDINARIO solo puede crear SU PROPIO doc (bootstrap,
+    // SIN nivel 'super'), mantenerlo (activo en true, nivel INMUTABLE) o
+    // borrarlo (auto-baja). Crear docs de OTRO uid, cambiar nivel o tocar
+    // docs ajenos es EXCLUSIVO del super-admin — y del dueño por email
+    // creando SU PROPIO doc ([v1.7-BOOTSTRAP] intacto: es el camino del
+    // botón "Reparar ahora" del panel).
+    //
+    // ═══════════════════════════════════════════════════════════════════════
+    match /admins/{userId} {
+
+      // READ: solo el propio admin, o el super-admin (FIX-R25).
+      allow read: if isSignedIn() && (userId == uid() || isSuperAdmin());
+
+      // CREATE [FIX-R27]: `activo == true` exigido en TODOS los caminos.
+      //   1. Bootstrap de la app: el propio usuario con identidad completa
+      //      (isBootstrappingAdmin, FIX-R24). nivel 'super' PROHIBIDO aquí.
+      //   2. DUEÑO POR EMAIL creando SU PROPIO doc ([v1.7-BOOTSTRAP]):
+      //      único camino no-super que puede setear nivel (incluido
+      //      'super': el doc del dueño nace 'super' si el panel lo escribe).
+      //   3. Super-admin: alta de docs de admins de cualquier uid.
+      //   [ELIMINADO v1.8] la rama `(isAdmin() && activo == true)` sin
+      //   scoping NI shape: permitía a CUALQUIER admin crear
+      //   admins/{otroUid} y auto-crearse SU PROPIO doc con nivel 'super'
+      //   → escalación a super-admin del sistema (vía el camino
+      //   autoritativo de isSuperAdmin). El alta de CO-ADMINs queda como
+      //   LIMITACIÓN documentada (riesgos residuales v1.8).
+      allow create: if isSignedIn() &&
+        request.resource.data.activo == true &&
+        (
+          (userId == uid() &&
+           isBootstrappingAdmin() &&
+           (!('nivel' in request.resource.data) ||
+            request.resource.data.nivel != 'super')) ||
+          (userId == uid() && esSuperAdminPorEmail()) ||
+          (isSuperAdmin() &&
+           (!('nivel' in request.resource.data) ||
+            request.resource.data.nivel is string))
+        );
+
+      // UPDATE [FIX-R27 + FIX-R28]:
+      //   · Admin ordinario: SOLO su propio doc, activo sigue en true y
+      //     nivel INMUTABLE (el viejo guard cuidaba `activo` pero NO
+      //     protegía `nivel`: vector de auto-promoción a 'super').
+      //   · Super-admin: cualquier doc, cualquier campo (poder de dueño:
+      //     setear nivel 'super', desactivar docs).
+      //   [ELIMINADO v1.8] update de admins/{otroUid} por admin ordinario
+      //   (sin flujo de app que lo use; era manipulación entre dueños).
+      allow update: if isSignedIn() && (
+        (userId == uid() &&
+         isAdmin() &&
+         request.resource.data.activo == true &&
+         unchangedAll(['nivel']) &&
+         // [FIX-R37] tampoco se colan campos arbitrarios al propio doc.
+         onlyTouches(['activo'])) ||
+        isSuperAdmin()
+      );
+
+      // DELETE [FIX-R28]: el propio admin (auto-baja, inofensiva: pierde el
+      // camino autoritativo pero conserva el legado mientras cumpla) o el
+      // super-admin. [ELIMINADO v1.8] delete de admins/{otroUid} por un
+      // admin ordinario (DoS cruzado: le borraba el doc a otro dueño).
+      allow delete: if isSignedIn() &&
+        ((userId == uid() && isAdmin()) || isSuperAdmin());
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // COMERCIOS Y SUBSCOLECCIONES
+    // ═══════════════════════════════════════════════════════════════════════
+    match /comercios/{comercioId} {
+
+      // El doc raíz del comercio NO se usa desde el cliente de Mejora2.
+      // [FIX-R25] El Panel Admin lo lee: lista global (906/1810) para
+      // el contador de errores y el módulo de errores, y get() de
+      // cualquier comercio para sincronizarClienteDesdeUsuario (1350).
+      allow read: if belongsToComercio(comercioId) || isSuperAdmin();
+      allow write: if false;
+
+      // ─────────────────────────────────────────────────────────────────
+      // CONFIG — comercios/{cid}/config/{configId}
+      //   · comercio    → configuración del comercio
+      //   · cierre_logs → flags de migración/auto-cierre (FIX-R18/D8:
+      //     lectura a miembros vía regla general; escritura solo admin,
+      //     el flag migrado_v1 queda escrito por el primer admin que
+      //     abre la app y los demás lo leen para saltar el barrido).
+      // ─────────────────────────────────────────────────────────────────
+      match /config/{configId} {
+
+        allow read: if belongsToComercio(comercioId);
+
+        // [BUG-R5] create separado de update/delete: el bootstrap solo
+        // aplica a la primera escritura del config 'comercio'.
+        allow create: if isAdminOf(comercioId) ||
+                         isBootstrappingComercio(comercioId, configId);
+
+        allow update, delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // PRODUCTOS — el cajero crea productos rápidos desde el POS y
+      // descuenta stock al vender. Delete solo admin.
+      // ─────────────────────────────────────────────────────────────────
+      match /productos/{productoId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update: if belongsToComercio(comercioId);
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // PROVEEDORES — solo admin escribe; el cajero lee.
+      // ─────────────────────────────────────────────────────────────────
+      match /proveedores/{proveedorId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update, delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // VENTAS — el cajero crea y actualiza (facturación ARCA). El
+      // código no borra ventas; delete solo admin por si acaso.
+      // ─────────────────────────────────────────────────────────────────
+      match /ventas/{ventaId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update: if belongsToComercio(comercioId);
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // PEDIDOS — solo admin escribe (como en producción).
+      // ─────────────────────────────────────────────────────────────────
+      match /pedidos/{pedidoId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update, delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // DEVOLUCIONES (FIX-R17) — el módulo crea y actualiza desde el
+      // mismo comercio; delete solo admin. El rollback de una devolución
+      // hecho por un cajero (línea 31793) quedará denegado: el código lo
+      // tolera con un warn y la devolución queda registrada.
+      // ─────────────────────────────────────────────────────────────────
+      match /devoluciones/{devId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update: if belongsToComercio(comercioId);
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // TURNOS — [Bloque 4 del plan] Cajas independientes por usuario.
+      //   · read:    el dueño del turno (usuario_uid == uid()) o un admin
+      //              del comercio. Turnos legados (sin usuario_uid): solo
+      //              admin.
+      //   · create:  solo con usuario_uid == uid() (el turno se crea para
+      //              el usuario autenticado que abre la caja).
+      //   · update:  el dueño del turno (sin poder reasignar usuario_uid)
+      //              o un admin del comercio.
+      //   · delete:  solo admin.
+      //   NOTA: las reglas no filtran listas por sí solas. Las queries de
+      //   los cajeros DEBEN incluir where('usuario_uid','==',uid()) para
+      //   que Firestore valide la regla contra la query (B07 v12 ya lo
+      //   hace). El admin consulta sin filtro (isAdminOf lo permite).
+      // ─────────────────────────────────────────────────────────────────
+      match /turnos/{turnoId} {
+        allow read: if belongsToComercio(comercioId)
+                    && (resource.data.usuario_uid == uid()
+                        || isAdminOf(comercioId));
+        allow create: if belongsToComercio(comercioId)
+                      && request.resource.data.usuario_uid == uid();
+        allow update: if belongsToComercio(comercioId)
+                      && ((resource.data.usuario_uid == uid()
+                           && request.resource.data.usuario_uid == resource.data.usuario_uid)
+                          || isAdminOf(comercioId));
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // HISTÓRICO DE COMPRAS (FIX-R17) — los miembros registran compras
+      // (saveHistorico, línea 25197, sin guard en el código); delete
+      // solo admin.
+      // ─────────────────────────────────────────────────────────────────
+      match /historico_compras/{compraId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update: if belongsToComercio(comercioId);
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // PROMOS [v1.13 — B6/B7 ANTICIPADA] — promociones del comercio.
+      // El admin las define y mantiene; el POS solo las LEE para aplicar
+      // al ticket (B7 agregará agregarPromoAlTicket). Patrón
+      // proveedores/pedidos:
+      //   · read:    cualquier miembro del comercio (la regla NO usa
+      //              resource.data: las queries del POS con orderBy/where
+      //              validan sin filtros extra sobre el llamante).
+      //   · write:   SOLO admin del comercio (create/update/delete); el
+      //              cajero no define promos.
+      //   · SIN hasOnly a propósito: el payload real de PromosCore no
+      //     existe todavía (B6 pendiente). Cuando exista, inventariar
+      //     campos y endurecer (lección FIX-R33: nunca validar contra
+      //     supuestos).
+      //   · Super-admin FUERA (dato de negocio del comercio, decisión
+      //     v1.8 mantenida).
+      // ─────────────────────────────────────────────────────────────────
+      match /promos/{promoId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update, delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // IMPRESIONES [FIX-R39 / v1.12 — FIX-COLA-REGISTRO] — registro
+      // completo de tickets del comercio (cola de impresiones).
+      //   · Escritura: set + merge desde el dueño y los cajeros
+      //     (_syncImpresionFirestore: create si el doc no existe, update
+      //     si re-escribe con merge; ambos con la misma condición).
+      //   · Lectura: sync orderBy('creado','desc').limit(60) — la regla
+      //     NO usa resource.data, así que la query valida sin filtros.
+      //   · Delete solo admin (higiene: el cliente nunca borra hoy).
+      //   · Campos del doc (inventario verificado, SIN validación de
+      //     forma — ver changelog v1.12): tipo, estado, usuario, rol,
+      //     dispositivo, titulo, total, creado, intentos, actualizado.
+      // ─────────────────────────────────────────────────────────────────
+      match /impresiones/{impId} {
+        allow read: if belongsToComercio(comercioId);
+        allow create, update: if belongsToComercio(comercioId);
+        allow delete: if isAdminOf(comercioId);
+      }
+
+      // ─────────────────────────────────────────────────────────────────
+      // LOGS DE ERRORES (FIX-R13 y FIX-R14)
+      //   read:   cualquier miembro (snapshot global de B11 corre para
+      //           todos los roles; barridos de migración/auto-cierre).
+      //   create: cualquier miembro, con hasOnly del payload real
+      //           (FIX-R35, Mejora2 20896-20920) + validación BUG-R7.
+      //   update: admin sin restricción, o miembro con allowlist (FIX-R14)
+      //           + validación de valores de estado/contador/timestamp
+      //           (FIX-R30):
+      //             · contador, timestamp, _creado, _ts → re-subida en
+      //               loop (hook de B11)
+      //             · enviado_por_usuario, fecha_envio → marcar enviado
+      //               (líneas 18969-18971)
+      //             · version_app, firma → migración de logs antiguos
+      //               (líneas 19263-19267)
+      //             · estado, _actualizado → cambio de estado
+      //               (líneas 18987-18990)
+      //   delete: solo admin (auto-cierre y rotación de un cajero quedan
+      //           degradados; el código lo tolera).
+      // ─────────────────────────────────────────────────────────────────
+      match /logs_errores/{logId} {
+
+        // [FIX-R25] read: miembros del comercio, o super-admin con el
+        // barrido GLOBAL de todos los comercios (PanelAdmin 910/1817).
+        allow read: if belongsToComercio(comercioId) || isSuperAdmin();
+        // [FIX-R35] hasOnly del payload REAL de creación (Mejora2
+        // 20896-20920, 14 campos; la «Vía 2» Data.set('logs_errores')
+        // ya no existe: todo pasa por este payload único). Las
+        // validaciones BUG-R7 se mantienen. Campo nuevo en el payload
+        // → agregarlo a la lista y documentar.
+        allow create: if belongsToComercio(comercioId) &&
+                        request.resource.data.keys().hasOnly([
+                          'codigo', 'titulo', 'timestamp', 'contexto',
+                          'estado', 'contador', 'nivel', 'detalles',
+                          'stack', 'enviado_por_usuario', '_device',
+                          '_creado', 'version_app', 'firma'
+                        ]) &&
+                        request.resource.data.codigo is string &&
+                        request.resource.data.codigo.size() > 0 &&
+                        request.resource.data.timestamp is number &&
+                        request.resource.data.estado == 'nuevo' &&
+                        request.resource.data.contador is number &&
+                        request.resource.data.contador >= 1;
+
+        // [BUG-R8 + FIX-R14 + FIX-R25 + FIX-R30] Update acotado por
+        // allowlist para miembros; sin límites para el super-admin
+        // (PanelAdmin marca estado 'revisando'/'resuelto' en logs de
+        // cualquier comercio, línea 2399). [FIX-R30] El miembro valida
+        // además VALORES de los campos que el create garantiza (estado
+        // string 1-50, contador number >= 1, timestamp number): el
+        // allowlist FIX-R14 acotaba CAMPOS pero no VALORES. Admin y
+        // super-admin siguen sin límites.
+        allow update: if isAdminOf(comercioId) ||
+                        isSuperAdmin() ||
+                        (belongsToComercio(comercioId) &&
+                         onlyTouches([
+                           'contador', 'timestamp', '_creado', '_ts',
+                           'enviado_por_usuario', 'fecha_envio',
+                           'version_app', 'firma',
+                           'estado', '_actualizado'
+                         ]) &&
+                         request.resource.data.estado is string &&
+                         request.resource.data.estado.size() > 0 &&
+                         request.resource.data.estado.size() <= 50 &&
+                         request.resource.data.contador is number &&
+                         request.resource.data.contador >= 1 &&
+                         request.resource.data.timestamp is number);
+
+        // [FIX-R25] El super-admin elimina logs de cualquier comercio
+        // (marcarErrorResuelto/eliminarError, PanelAdmin 2444).
+        allow delete: if isAdminOf(comercioId) || isSuperAdmin();
+      }
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // COLECCIONES RAÍZ DEL PANEL ADMIN [FIX-R25]
+    // ═══════════════════════════════════════════════════════════════════════
+    //
+    // Colecciones que SOLO usa PanelAdmin.html. Las reglas v1.2/v1.3/
+    // v1.4 nunca las declararon (FIX-R18 las limpió) y quedaban en
+    // default-deny: era la causa directa de los errores "Missing or
+    // insufficient permissions" en Programas (754/1705), Clientes (1441)
+    // y el archivo de errores resueltos (2421/2500/2564/2577).
+    // Acceso exclusivo del super-admin; para cualquier otro usuario
+    // siguen denegadas.
+    //
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // CLIENTES — fichas CRM sincronizadas desde usuarios
+    // (sincronizarClienteDesdeUsuario 1403, CRUD 1653-1690,
+    // backup/restore 2695-2703, borrado junto al usuario 1318).
+    match /clientes/{clienteId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // PROGRAMAS — catálogo de programas del sistema (seed M2 en
+    // autoSeedProgramaMejora2 744-752, listado 1697, alta 1767,
+    // baja 1785).
+    match /programas/{programaId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // HISTORIAL DE ERRORES — logs resueltos archivados desde
+    // comercios/{cid}/logs_errores (marcarErrorResuelto 2421,
+    // listado 2500/2577, borrado 2564).
+    match /historial_errores/{logId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // CONFIGURACIÓN GLOBAL
+    // ═══════════════════════════════════════════════════════════════════════
+    //
+    // configuracion/documentos_legales se lee desde el login SIN
+    // autenticar (Mejora2 23471). configuracion/tutorial_arca se lee
+    // desde la app para el tutorial ARCA (Mejora2 38556, T-B16-02).
+    // [FIX-R38] El read público deja de ser genérico: LISTA CERRADA
+    // de docs (no hay ningún otro doc de configuracion leído por la
+    // app ni por el panel — inventario verificado). Doc nuevo →
+    // agregarlo a la lista y documentar (fail-loud a propósito).
+    // [FIX-R31] Escritura SOLO super-admin: isAdmin() era GLOBAL (un admin
+    // de cualquier comercio podía reescribir los documentos legales
+    // GLOBALES que todo el mundo ve en el login → vector de contenido).
+    // ⚠️ ASUNCIÓN a validar: no hay evidencia de ninguna vista de admin
+    // por comercio que escriba configuracion (la escribe el dueño del
+    // sistema). Si aparece ese flujo, revertir a isAdmin() y documentarlo.
+    //
+    // ═══════════════════════════════════════════════════════════════════════
+    match /configuracion/{docId} {
+      allow read: if docId in ['documentos_legales', 'tutorial_arca'] ||
+                     isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // DEFAULT-DENY
+    // ═══════════════════════════════════════════════════════════════════════
+    //
+    // Firestore rules son ADITIVAS: una operación se concede si cualquier
+    // regla allow matchea. Esta regla es documental: todo lo no declarado
+    // arriba ya está bloqueado implícitamente.
+    //
+    // ═══════════════════════════════════════════════════════════════════════
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
