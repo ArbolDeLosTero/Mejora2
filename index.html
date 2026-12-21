@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.100">
+  <meta name="app-version" content="1.0.99">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -6820,6 +6820,20 @@
    * deslizarse con el resto de la página. FIX: se mantiene el estilo
    * de tarjeta (fondo, borde, sombra, padding) pero SIN sticky: todo
    * scrollea en flujo normal. */
+  /* [R3-PREVIEW] Tarjeta contenedora en TODOS los anchos: en móvil
+   * claro la «Vista previa» quedaba directa sobre el fondo violeta.
+   * Dark mode intacto (solo sobreescribe color/sombra). */
+  .p08-preview-wrap,
+  .p08-sticky-cola,
+  .p08-sticky-etiquetas {
+    background: var(--m2-card-bg-soft, #f8f9fa);
+    border: 1px solid var(--m2-border, #e0e0e0);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    margin-top: 10px;
+  }
+
   @media (min-width: 1024px) {
     .p08-preview-wrap,
     .p08-sticky-cola,
@@ -7788,7 +7802,12 @@
         <small class="text-muted text-small" id="p08-factura-hint"
                style="display:block;margin-top:-2px;"></small>
 
-        <div class="input-group" style="margin-top:12px;">
+
+        <!-- [F2-LEYENDA] Leyenda fiscal configurable (P1). -->
+        <label class="checkbox-label" style="margin-top:6px;">
+          <input type="checkbox" id="p08-mostrar-leyenda">
+          <span>Imprimir «DOCUMENTO NO VÁLIDO COMO FACTURA»</span>
+        </label>        <div class="input-group" style="margin-top:12px;">
           <label for="p08-mensaje-pie">Mensaje al pie</label>
           <textarea id="p08-mensaje-pie" rows="2"
                     placeholder="Ej: ¡Gracias por su compra!"></textarea>
@@ -7808,12 +7827,13 @@
         </button>
         <div id="p08-horarios-wrap" style="display:none;">
           <div id="p08-horarios-container"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-            <button type="button" class="btn btn-secondary btn-small" id="p08-btn-agrupar"
-                    style="width:auto;">Agrupar días iguales</button>
-            <button type="button" class="btn btn-secondary btn-small" id="p08-btn-desagrupar"
-                    style="width:auto;">Desagrupar</button>
-          </div>
+          <!-- [R2-HORARIOS] Switch exclusivo de 2 posiciones: la
+               agrupación real vive en _formatearHorarios (preview e
+               impresión pasan por ahí). -->
+          <label class="checkbox-label" style="margin-top:8px;">
+            <input type="checkbox" id="p08-horarios-agrupados-switch">
+            <span>Agrupar días iguales</span>
+          </label>
         </div>
       </div>
 
@@ -7973,14 +7993,33 @@
     var btn = document.getElementById('p08-horarios-toggle');
     if (!btn || btn.dataset.fixHorariosBound === '1') return;
     btn.dataset.fixHorariosBound = '1';
+    /* [R2-HORARIOS] Sync acordeón ↔ preview: colapsar la sección
+     * oculta los horarios del preview (mostrar_horarios = false +
+     * checkbox desmarcado + actualizarPreview); desplegar los vuelve
+     * a mostrar. Un solo modelo mental. */
+    function _syncPreview(abierto) {
+      try {
+        if (window.Impresora && Impresora.config && typeof Impresora.config === 'object') {
+          Impresora.config.mostrar_horarios = abierto;
+          var chkSync = document.getElementById('p08-mostrar-horarios');
+          if (chkSync) chkSync.checked = abierto;
+          if (typeof Impresora.actualizarPreview === 'function') {
+            Impresora.actualizarPreview();
+          }
+        }
+      } catch (eSync) { /* Impresora aún no cargada: solo acordeón */ }
+    }
     btn.addEventListener('click', function () {
       var wrap = document.getElementById('p08-horarios-wrap');
-      _aplicar(wrap && wrap.style.display === 'none');
+      var abierto = !!(wrap && wrap.style.display === 'none');
+      _aplicar(abierto);
+      _syncPreview(abierto);
     });
     var chk = document.getElementById('p08-mostrar-horarios');
     if (chk) {
       chk.addEventListener('change', function () {
         if (chk.checked) _aplicar(true);
+        _syncPreview(chk.checked);
       });
     }
     _aplicar(_get());
@@ -8885,6 +8924,80 @@
 </div>
 
 
+<style id="b19-pesables-css">
+/* [R4-PESABLES] CSS de las sugerencias de pesables (antes no existía:
+ * renderizaban sin estilo, ilegibles sobre el modal). */
+#p08-pesables-sugerencias {
+  border: 1px solid var(--m2-border, #e0e0e0);
+  border-radius: 10px;
+  overflow: hidden;
+  max-height: 210px;
+  overflow-y: auto;
+  margin-top: 6px;
+  background: var(--m2-card-bg, #fff);
+}
+.p08-pes-sug-item {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  width: 100%; padding: 10px 12px; min-height: 44px; box-sizing: border-box;
+  border: none; border-bottom: 1px solid var(--m2-border-soft, #f0f0f0);
+  background: var(--m2-card-bg, #fff); cursor: pointer; text-align: left;
+  font-size: 13.5px; color: var(--m2-text-dark, #1f2430);
+}
+.p08-pes-sug-item:last-child { border-bottom: none; }
+.p08-pes-sug-item:hover, .p08-pes-sug-item:active { background: rgba(102,126,234,.08); }
+.p08-pes-sug-item .sug-meta { color: var(--m2-text-mid, #4a5160); font-size: 12px; }
+body.dark-mode #p08-pesables-sugerencias { background: var(--m2-card-bg); }
+body.dark-mode .p08-pes-sug-item { background: var(--m2-card-bg); color: var(--m2-text-dark, #e5e7eb); }
+body.dark-mode .p08-pes-sug-item .sug-meta { color: var(--m2-text-mid, #9ca3af); }
+</style>
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- [T2-B15] MODAL P07: CONFIRMACIÓN DE ENTREGA                -->
+<!-- Un solo componente para Pedidos (recepción de mercadería)   -->
+<!-- y Devoluciones (entrega al proveedor): modo PED / modo DEV. -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<style id="b15-recepcion-css">
+.p07-rec-item { border: 1px solid var(--m2-border,#e0e0e0); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: var(--m2-card-bg-soft,#f8f9fa); }
+.p07-rec-item.rechazado { opacity: .6; border-style: dashed; }
+.p07-rec-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.p07-rec-nombre { font-weight: 600; font-size: 13.5px; min-width: 0; overflow-wrap: break-word; }
+.p07-rec-sub { font-size: 11.5px; color: var(--m2-text-mid,#4a5160); }
+.p07-rec-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.p07-rec-row .input-group { flex: 1 1 130px; min-width: 120px; margin: 0; }
+.p07-rec-row input[type="number"] { width: 100%; }
+.p07-rec-check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.p07-rec-venc { margin-top: 8px; border-top: 1px dashed var(--m2-border,#e0e0e0); padding-top: 8px; }
+.p07-rec-venc-fila { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.p07-rec-venc-fila input[type="date"] { flex: 1 1 auto; min-width: 0; }
+.p07-rec-venc-fila input[type="number"] { width: 90px; flex: 0 0 auto; }
+.p07-rec-suma { font-size: 12px; margin-top: 4px; }
+.p07-rec-suma.ok { color: #2a9d4a; font-weight: 700; }
+.p07-rec-suma.error { color: #dc2626; font-weight: 700; }
+body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
+</style>
+<div id="modal-p07-recepcion" class="modal" role="dialog" aria-modal="true"
+     aria-labelledby="p07-recepcion-titulo">
+  <div class="modal-content modal-grande">
+    <div class="modal-header">
+      <h3 id="p07-recepcion-titulo">📦 Confirmar entrega</h3>
+      <button type="button" class="modal-close" data-p07-rec-cerrar
+              aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="p07-rec-meta" class="text-small text-muted" style="margin-top:0;">-</p>
+      <div id="p07-rec-lista"></div>
+      <div class="input-group" style="margin-top:10px;">
+        <label for="p07-rec-notas">Notas de la entrega (opcional)</label>
+        <textarea id="p07-rec-notas" rows="2"
+                  placeholder="Ej: llegó de más 1 bulto; se acredita parcial"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-p07-rec-cerrar>Cancelar</button>
+      <button type="button" class="btn btn-primary" id="p07-btn-rec-confirmar">Confirmar entrega</button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════════════════════════════════════════════════════════ -->
 <!-- MODAL P08: PESABLES                                        -->
 <!-- ═══════════════════════════════════════════════════════════ -->
@@ -8899,15 +9012,12 @@
     <div class="modal-body">
       <div class="input-group">
         <label for="p08-pesable-buscar">Agregar producto (solo pesables)</label>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="p08-pesable-buscar" list="p08-pesables-datalist"
-                 placeholder="Código o nombre…" autocomplete="off" style="flex:1;">
-          <button type="button" class="btn btn-secondary btn-small" id="p08-btn-agregar-pesable"
-                  style="width:auto;">+ Agregar</button>
-        </div>
-        <!-- [B05-C7] Desplegable nativo con TODOS los pesables +
-             sugerencias en vivo filtradas mientras se escribe. -->
-        <datalist id="p08-pesables-datalist"></datalist>
+        <!-- [R4-PESABLES] Un solo mecanismo de sugerencias (dropdown
+             custom, patrón Stock/POS): el datalist nativo en Android
+             tapaba el custom. «Agregar» queda por toque en la
+             sugerencia y por Enter. -->
+        <input type="text" id="p08-pesable-buscar"
+               placeholder="Código o nombre…" autocomplete="off" style="width:100%;">
         <div id="p08-pesables-sugerencias"></div>
       </div>
       <div id="p08-pesables-lista" style="margin-top:12px;">
@@ -12007,6 +12117,10 @@
         ok = await App.confirmar('¿Cerrar sesión?');
       }
       if (!ok) return;
+      /* [F4-SESION] Marca el logout como explícito: el branch
+       * user==null de onAuthStateChanged distingue signOut manual de
+       * una restauración fallida. */
+      try { sessionStorage.setItem('logout_manual_v1', '1'); } catch (eFlag) {}
 
       if (window.Auth && typeof Auth.cerrarSesion === 'function') {
         try { await Auth.cerrarSesion(); }
@@ -14881,6 +14995,23 @@
     return _papelDesdeImpresora() || PAPEL_DEFAULT;
   }
 
+  /* [F3A-PAGE] @page dinámico para la impresión fallback del POS
+   * (window.print + print-mode): alto auto según papel, sin página
+   * en blanco al final. Un solo <style> que se actualiza. */
+  function _aplicarPageSizePrint(papel) {
+    try {
+      var t = (PAPELES_VALIDOS.indexOf(String(papel)) !== -1) ? String(papel) : PAPEL_DEFAULT;
+      var size = (t === 'A4') ? 'A4' : (t + 'mm auto');
+      var style = document.getElementById('p03-page-size-dinamico');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'p03-page-size-dinamico';
+        document.head.appendChild(style);
+      }
+      style.textContent = '@page { size: ' + size + '; margin: 3mm; }';
+    } catch (e) { /* head no listo: el fallback usa el @page estático */ }
+  }
+
   /* Espeja el tamaño en el selector (UI) y en <body> (CSS print). */
   function _aplicarPapel(papel) {
     if (PAPELES_VALIDOS.indexOf(String(papel)) === -1) papel = PAPEL_DEFAULT;
@@ -14891,6 +15022,7 @@
     if (document.body) {
       document.body.setAttribute('data-papel-ticket', papel);
     }
+    _aplicarPageSizePrint(papel);
   }
 
   function _bindSelectorPapel() {
@@ -14904,11 +15036,9 @@
       if (PAPELES_VALIDOS.indexOf(v) === -1) v = PAPEL_DEFAULT;
       /* Persistir la elección (sobrevive recargas y sesiones). */
       try { localStorage.setItem(PAPEL_KEY, v); } catch (e) {}
-      /* Espejar de inmediato: si imprime sin cerrar el modal,
-       * el @media print ya usa el tamaño recién elegido. */
-      if (document.body) {
-        document.body.setAttribute('data-papel-ticket', v);
-      }
+      /* Espejar de inmediato (atributo + @page dinámico): si imprime
+       * sin cerrar el modal, ya usa el tamaño recién elegido. */
+      _aplicarPapel(v);
     });
   }
 
@@ -17929,7 +18059,13 @@
       return '10mm'; /* A4 */
     }
 
-    function _b07PaddingBody (tamano) {
+
+    /* [F3A-PAGE] @page con alto auto: recorta la hoja al contenido
+     * en térmicas (sin hoja gigante ni página en blanco). A4 fijo. */
+    function _b07CssPageSize (tamano) {
+      var t = _b07PapelSeguro(tamano);
+      return (t === 'A4') ? 'A4' : t + 'mm auto';
+    }    function _b07PaddingBody (tamano) {
       return (_b07PapelSeguro(tamano) === 'A4') ? '5mm' : '2mm';
     }
 
@@ -18021,7 +18157,7 @@
       return '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
         '<title>Detalle del Turno</title>' +
         '<style>' +
-        '@page { margin: ' + _b07MargenPage(c.tamano_papel) + '; }' +
+        '@page { size: ' + _b07CssPageSize(c.tamano_papel) + '; margin: ' + _b07MargenPage(c.tamano_papel) + '; }' +
         'body { font-family: "' + fuente + '", monospace; font-size: ' + letra + 'px;' +
         ' width: ' + _b07AnchoPapel(c.tamano_papel) + 'px;' +
         ' padding: ' + _b07PaddingBody(c.tamano_papel) + '; margin: 0 auto;' +
@@ -18090,6 +18226,17 @@
       var turno = _turnoDetalleActual;
       var prods = null;
       try { prods = await _fetchProductosTurno(turno.id); } catch (e) { prods = null; }
+      var htmlTurno = _generarHTMLCierreTurno(turno, prods);
+      /* [F3B-IFRAME] Sin pestaña nueva; ventana como respaldo. */
+      var okTurno = false;
+      try {
+        if (typeof window.__impresoraIframeComun === 'function') {
+          okTurno = await window.__impresoraIframeComun(htmlTurno, _b07ConfigImpresion().tamano_papel);
+        }
+      } catch (eIframe) {
+        console.warn('[Caja-B07] iframe de impresión falló:', eIframe);
+      }
+      if (okTurno) return;
       try {
         var w = window.open('', '_blank',
           'width=' + _b07PopupAncho(_b07ConfigImpresion().tamano_papel) + ',height=800');
@@ -18097,7 +18244,7 @@
           toast('Permitir ventanas emergentes para imprimir', 'warning', 5000);
           return;
         }
-        w.document.write(_generarHTMLCierreTurno(turno, prods));
+        w.document.write(htmlTurno);
         w.document.close();
         setTimeout(function () {
           try { w.focus(); w.print(); } catch (e) {}
@@ -21029,7 +21176,7 @@
       <i class="fa fa-list" aria-hidden="true"></i>
       Catálogo de Productos
     </button>
-    <!-- [B6-PROMOS] Nueva sección Promociones (entre Catálogo y Lotes). -->
+    <!-- [B6-PROMOS] Nueva sección Promociones y Ofertas (entre Catálogo y Lotes). -->
     <button type="button"
             class="p04-tab"
             id="p04-tab-btn-promos"
@@ -21038,7 +21185,7 @@
             aria-controls="tab-p04-promos"
             onclick="p04CambiarTab(event, 'tab-p04-promos')">
       <i class="fa fa-tags" aria-hidden="true"></i>
-      Promociones
+      Promociones y Ofertas
     </button>
     <button type="button"
             class="p04-tab"
@@ -21147,14 +21294,12 @@
             <option value="Panadería">Panadería</option>
             <option value="Limpieza">Limpieza</option>
             <!-- [08-v6.3-F] +7 categorías (S4). Mantener sincronizado con
-                 el select #p04-prod-categoria del modal de producto. -->
+                 el select #p04-prod-categoria del modal de producto.
+                 [CAT-OTROS] Rubros retirados → alias a «Otros» (_P04_CAT_ALIAS). -->
             <option value="Refrigerados">Refrigerados</option>
             <option value="Farmacia">Farmacia</option>
             <option value="Higiene y Perfumería">Higiene y Perfumería</option>
-            <option value="Cigarrillos">Cigarrillos</option>
-            <option value="Preservativos">Preservativos</option>
-            <option value="Telefonía y SIM">Telefonía y SIM</option>
-            <option value="Extras">Extras</option>
+            <option value="Otros">Otros</option>
           </select>
         </div>
 
@@ -21166,7 +21311,7 @@
             <option value="todos">Todos los estados</option>
             <option value="normal">Stock Normal</option>
             <option value="bajo">Stock Bajo / Crítico</option>
-            <option value="sin_stock">Sin Stock (0)</option>
+            <option value="sin_stock">Sin Stock (0 o negativo)</option>
           </select>
         </div>
 
@@ -21268,14 +21413,14 @@
       <div class="table-responsive">
         <table class="data-table" id="p04-tabla-promos">
           <caption class="sr-only">
-            Promociones del comercio: nombre, productos, precio, días y vigencia.
+            Promociones y ofertas del comercio: nombre, productos, precio, días y vigencia.
           </caption>
           <thead>
             <tr>
               <th scope="col">Promoción</th>
               <th scope="col">Productos</th>
               <th scope="col">Precio Promo</th>
-              <th scope="col">Precio Normal</th>
+              <th scope="col">Precio Regular</th>
               <th scope="col">Ahorro</th>
               <th scope="col">Días</th>
               <th scope="col">Vigencia</th>
@@ -21914,74 +22059,12 @@
     });
   }
 
-  /* ── [08-v6.3-E] Modal oferta: estado + Quitar Oferta ──────────────── */
-
-  function _ofertaEstadoPost() {
-    var prod = _prodDe(_val('p04-oferta-prod-id'));
-    var estado = _el('p04-oferta-estado');
-    var btn = _el('p04-btn-quitar-oferta');
-    if (!estado || !btn) return;
-
-    var tiene = !!(prod &&
-                   prod.precio_oferta !== null &&
-                   prod.precio_oferta !== undefined);
-    if (tiene) {
-      var porc = parseFloat(prod.porcentaje_oferta);
-      var precio = (parseFloat(prod.precio_oferta) || 0).toFixed(2);
-      estado.textContent = 'Oferta activa: ' +
-        (prod.porcentaje_oferta !== null && isFinite(porc) ? porc + '% · ' : '') +
-        '$' + precio;
-      estado.style.display = '';
-      btn.style.display = '';
-    } else {
-      estado.textContent = 'Este producto no tiene oferta activa.';
-      estado.style.display = '';
-      btn.style.display = 'none';
-    }
-  }
-
-  window.p08QuitarOferta = async function () {
-    var prod = _prodDe(_val('p04-oferta-prod-id'));
-    if (!prod) {
-      _toast08('No se encontró el producto', 'error');
-      return;
-    }
-
-    /* NULL, no 0: el render del catálogo y la normalización del POS
-     * testean !== null / !== undefined para decidir si hay oferta. */
-    prod.precio_oferta = null;
-    prod.porcentaje_oferta = null;
-    prod.fecha_actualizacion = Date.now();
-
-    if (window.Data && typeof window.Data.update === 'function') {
-      try {
-        await Promise.resolve(window.Data.update('productos', prod.id, {
-          precio_oferta: null,
-          porcentaje_oferta: null,
-          fecha_actualizacion: prod.fecha_actualizacion
-        }));
-      } catch (e) { /* offline: la capa Data encola; el estado local ya cambió */ }
-    }
-
-    if (typeof window.p04CerrarModalOferta === 'function') {
-      window.p04CerrarModalOferta();
-    }
-    if (typeof window.p04Filtrar === 'function') {
-      window.p04Filtrar(); /* re-render del catálogo (B14, contrato) */
-    }
-    _toast08('Oferta quitada: ' + prod.nombre, 'info');
-  };
-
-  function _initOferta() {
-    _envolverCuandoExista('p04AbrirModalOferta', function () { _ofertaEstadoPost(); });
-  }
 
   function _init() {
     _bindBuscador();
     _bindMenu();
     _initLote();
     _initDetalleLotes();
-    _initOferta();
   }
 
   if (document.readyState === 'loading') {
@@ -22079,14 +22162,12 @@
                 <option value="Panadería">Panadería</option>
                 <option value="Limpieza">Limpieza</option>
                 <!-- [08-v6.3-F] +7 categorías (S4). Mantener sincronizado
-                     con el select #p04-filtro-categoria del catálogo. -->
+                     con el select #p04-filtro-categoria del catálogo.
+                     [CAT-OTROS] Rubros retirados → alias a «Otros» (_P04_CAT_ALIAS). -->
                 <option value="Refrigerados">Refrigerados</option>
                 <option value="Farmacia">Farmacia</option>
                 <option value="Higiene y Perfumería">Higiene y Perfumería</option>
-                <option value="Cigarrillos">Cigarrillos</option>
-                <option value="Preservativos">Preservativos</option>
-                <option value="Telefonía y SIM">Telefonía y SIM</option>
-                <option value="Extras">Extras</option>
+                <option value="Otros">Otros</option>
               </select>
             </div>
 
@@ -22252,16 +22333,18 @@
             <span id="p04-lote-cantidad-label">Cantidad a Ingresar</span>
             <span class="p04-required" aria-hidden="true">*</span>
           </label>
+          <!-- [MULTI-VENC] Total calculado como suma de las filas
+               de vencimiento (readonly). El recálculo dual de precio
+               lo invoca p04LoteRecalcFilas() programáticamente. -->
           <input type="number"
                  id="p04-lote-cantidad"
                  min="0.001"
                  step="any"
-                 required
-                 placeholder="Ej: 50"
+                 readonly
+                 placeholder="Se calcula de las filas"
                  inputmode="decimal"
                  autocomplete="off"
-                 oninput="p08LoteRecalcCantidad()"
-                 aria-label="Cantidad a ingresar en el lote">
+                 aria-label="Cantidad total a ingresar (suma de las filas)">
         </div>
 
         <!-- [08-v6.3-A] MODO DUAL DE PRECIO: escribir en uno recalcula el
@@ -22306,13 +22389,15 @@
         </small>
 
         <div class="input-group">
-          <label for="p04-lote-vencimiento">Fecha de Vencimiento (opcional)</label>
-          <!-- [v3-D] aria-describedby vincula el helper text al input -->
-          <input type="date"
-                 id="p04-lote-vencimiento"
-                 aria-describedby="p04-lote-vencimiento-hint">
-          <small id="p04-lote-vencimiento-hint" class="text-muted text-small">
-            Dejar en blanco si el lote no vence.
+          <label>Vencimiento y cantidad por fecha <span class="p04-required" aria-hidden="true">*</span></label>
+          <!-- [MULTI-VENC] Una fila por fecha de vencimiento. -->
+          <div id="p04-lote-filas"></div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="p04LoteAddFila()"
+                  style="margin-top:6px;width:auto;">+ Añadir fecha</button>
+          <input type="hidden" id="p04-lote-vencimiento" value="">
+          <small class="text-muted text-small" style="display:block;margin-top:4px;">
+            Una fila por fecha: indicá cuántas unidades vencen en cada fecha.
+            Dejá la fecha vacía si ese lote no vence.
           </small>
         </div>
 
@@ -22674,6 +22759,7 @@
                 <option value="Fiambrería">Fiambrería</option>
                 <option value="Panadería">Panadería</option>
                 <option value="Limpieza">Limpieza</option>
+                <option value="Otros">Otros</option>
               </select>
             </div>
 
@@ -22799,88 +22885,46 @@
 </div>
 
 
+
+
+
 <!-- ─────────────────────────────────────────────────────────────────── -->
-<!-- MODAL 7: CREAR OFERTA POR VENCIMIENTO PRÓXIMO                       -->
+<!-- [MANUAL-LOTES] SELECTOR MANUAL DE LOTE(S) — usado por la merma      -->
+<!-- (p04GuardarAjusteManual) y por el POS (procesarVenta) cuando el     -->
+<!-- Método de Descuento Activo es MANUAL. Devuelve                     -->
+<!-- [{ loteId, cantidad }] o null si se cancela (→ automático).         -->
 <!-- ─────────────────────────────────────────────────────────────────── -->
-<div id="modal-p04-oferta"
+<div id="modal-p04-lotes-manual"
      class="modal"
      role="dialog"
      aria-modal="true"
-     aria-labelledby="modal-p04-oferta-titulo">
+     aria-labelledby="modal-p04-lotes-manual-titulo">
   <div class="modal-content">
-
     <div class="modal-header">
-      <h3 id="modal-p04-oferta-titulo">Aplicar Descuento / Oferta</h3>
+      <h3 id="modal-p04-lotes-manual-titulo">Elegir lote(s)</h3>
       <button type="button"
               class="modal-close"
-              onclick="p04CerrarModalOferta()"
+              onclick="p04CerrarSeleccionLotes()"
               aria-label="Cerrar">×</button>
     </div>
-
-    <form id="form-p04-oferta" onsubmit="p04GuardarOferta(event)">
-      <input type="hidden" id="p04-oferta-prod-id" value="">
-
-      <div class="modal-body">
-
-        <p id="p04-oferta-prod-info" class="text-bold">-</p>
-
-        <!-- [08-v6.3-E] Estado real de la oferta (lo puebla el wrapper de
-             p04AbrirModalOferta en el script bloque-08-ui). -->
-        <p id="p04-oferta-estado"
-           class="text-muted text-small"
-           style="margin-top:6px; display:none;"></p>
-
-        <div class="input-group">
-          <label for="p04-oferta-porcentaje">Porcentaje de Descuento (%)</label>
-          <input type="number"
-                 id="p04-oferta-porcentaje"
-                 min="1"
-                 max="90"
-                 value="20"
-                 inputmode="numeric"
-                 autocomplete="off"
-                 oninput="p04CalcularPrecioOferta()"
-                 aria-label="Porcentaje de descuento">
-        </div>
-
-        <div class="input-group">
-          <label for="p04-oferta-precio-final">Precio Final en Oferta ($)</label>
-          <input type="number"
-                 id="p04-oferta-precio-final"
-                 min="0"
-                 step="0.01"
-                 inputmode="decimal"
-                 autocomplete="off"
-                 aria-label="Precio final en oferta">
-        </div>
-
-      </div>
-
-      <div class="modal-footer">
-        <button type="button"
-                class="btn btn-secondary"
-                onclick="p04CerrarModalOferta()">
-          Cancelar
-        </button>
-        <!-- [08-v6.3-E] Solo visible si el producto tiene oferta activa.
-             p08QuitarOferta() setea null (no 0) y persiste vía Data. -->
-        <button type="button"
-                id="p04-btn-quitar-oferta"
-                class="btn btn-danger"
-                style="display:none;"
-                onclick="p08QuitarOferta()"
-                title="Devolver el producto a su precio normal">
-          Quitar Oferta
-        </button>
-        <button type="submit" class="btn btn-warning">
-          Aplicar Oferta
-        </button>
-      </div>
-
-    </form>
+    <div class="modal-body">
+      <p id="p04-lm-prod-info" class="text-bold">-</p>
+      <p id="p04-lm-ayuda" class="text-muted text-small" style="margin-top:4px;">-</p>
+      <div id="p04-lm-rows" style="margin-top:10px;"></div>
+      <p class="text-muted text-small" style="margin-top:8px;">
+        Faltan asignar: <strong id="p04-lm-resto">0</strong>
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="p04CancelarSeleccionLotes()">
+        Cancelar (automático)
+      </button>
+      <button type="button" class="btn btn-primary" onclick="p04ConfirmarSeleccionLotes()">
+        Confirmar lotes
+      </button>
+    </div>
   </div>
 </div>
-
 
 <!-- ─────────────────────────────────────────────────────────────────── -->
 <!-- MODAL 8: VINCULAR PROVEEDOR A PRODUCTO                              -->
@@ -25410,6 +25454,13 @@
   /* [FIX-10-G, preservado] Cubre .vista, .panel-view y [id^="vista-"]. */
   App.navegar = function (vista) {
     var v = String(vista || 'login');
+    /* [F4-SESION] Persistir la última vista de negocio para el
+     * arranque optimista (login/verify no se guardan). */
+    try {
+      if (v !== 'login' && v !== 'verify') {
+        localStorage.setItem('ultima_vista_v1', v);
+      }
+    } catch (ePersist) {}
     try {
       var selector = '.vista, .panel-view, [id^="vista-"]';
       var vistas = document.querySelectorAll(selector);
@@ -25967,6 +26018,27 @@
     }
   }
 
+
+    /* [F4-SESION] Arranque optimista: con sesión previa en el
+     * dispositivo se entra directo a la última vista ANTES de
+     * esperar Firebase; _verificarEstadoUsuario corrige el rumbo en
+     * segundo plano (verify/revocado → login) si ya no es válida. */
+    try {
+      var haySesionPrev = !!(localStorage.getItem('usuario_actual_v1') &&
+                             localStorage.getItem('sesion_activa_v1'));
+      if (haySesionPrev) {
+        var ultimaVista = String(localStorage.getItem('ultima_vista_v1') || 'menu');
+        if (!ultimaVista || ultimaVista === 'login' || ultimaVista === 'verify') {
+          ultimaVista = 'menu';
+        }
+        if (document.getElementById('vista-' + ultimaVista)) {
+          App.navegar(ultimaVista);
+          console.info('[F4] Arranque optimista: vista restaurada →', ultimaVista);
+        }
+      }
+    } catch (eOpt) {
+      console.warn('[F4] Arranque optimista falló:', eOpt);
+    }
   function _arrancarCore() {
     _DOMListo = true;
 
@@ -28276,7 +28348,19 @@
             catch (e) { console.error('[Auth] Error en onAuthStateChanged:', e); }
           } else {
             console.info('[Auth] Sin sesión activa');
-            _limpiarSesionLocal();
+            /* [F4-SESION] Logout explícito → limpiar todo. Sin la
+             * marca, pudo ser una recarga mientras Firebase
+             * revalidaba: NO se borran las claves locales para que el
+             * arranque optimista pueda reintentar; la verificación de
+             * fondo (verify/revocado) corregirá el rumbo si toca. */
+            var logoutManual = false;
+            try {
+              logoutManual = sessionStorage.getItem('logout_manual_v1') === '1';
+              if (logoutManual) sessionStorage.removeItem('logout_manual_v1');
+            } catch (eFlag) {}
+            if (logoutManual) {
+              _limpiarSesionLocal();
+            }
             _deviceActual = null;
             App.navegar('login');
           }
@@ -30906,10 +30990,12 @@
     return parseFloat(prod.stock_total) || parseFloat(prod.stock) || 0;
   }
 
-  async function descontarStock (productoId, cantidad) {
+  /* [MANUAL-LOTES] Acepta seleccion opcional ([{loteId, cantidad}])
+   * para el criterio MANUAL; con FIFO/LIFO el núcleo la ignora. */
+  async function descontarStock (productoId, cantidad, seleccion) {
     if (window.Stock && typeof Stock.descontarStock === 'function') {
       try {
-        var r = await Stock.descontarStock(productoId, cantidad);
+        var r = await Stock.descontarStock(productoId, cantidad, seleccion);
         return r !== false;
       } catch (e) {
         console.warn('[POS] Stock.descontarStock lanzó:', e);
@@ -31908,10 +31994,11 @@
       }
 
       var stockDisponible = stockDeProducto(prod);
+      /* [FIX-STOCK-NEGATIVO] Mismo criterio que incrementarCantidad:
+       * permitir superar el stock con aviso; el faltante queda en
+       * negativo hasta la reposición. */
       if (nueva > _redondear2(stockDisponible) + 1e-9) {
-        toast('No podés superar el stock (' + _fmtCantidad(stockDisponible, pesable) + ')', 'warning');
-        nueva = _redondear2(stockDisponible);
-        if (nueva <= 0) { this.eliminarDelTicket(productoId); return; }
+        toast('Superás el stock disponible (' + _fmtCantidad(stockDisponible, pesable) + '). Quedará en negativo.', 'warning', 5000);
       }
 
       item.cantidad = nueva;
@@ -32363,6 +32450,55 @@
 
         /* [13-II] Venta persistida. A partir de acá, el correlativo
          * queda blindado: NO se revierte aunque el resto falle. */
+
+        /* [MANUAL-LOTES] Con criterio MANUAL, preguntar UNA vez por
+         * producto (componentes de promo acumulados) de qué lote(s)
+         * sale la mercadería. Cancelar → descuento automático. */
+        var seleccionPorProducto = Object.create(null);
+        var metodoActivo = (window.Stock && typeof Stock.metodoDescuentoActivo === 'function')
+          ? Stock.metodoDescuentoActivo() : 'FIFO';
+        if (metodoActivo === 'MANUAL' && typeof window.p04PedirSeleccionLotes === 'function') {
+          var necesidades = Object.create(null);
+          for (var ni = 0; ni < venta.items.length; ni++) {
+            var nit = venta.items[ni];
+            var pares = [];
+            if (nit.esPromo && Array.isArray(nit.componentes) && nit.componentes.length > 0) {
+              var multN = parseFloat(nit.cantidad) || 0;
+              for (var nc = 0; nc < nit.componentes.length; nc++) {
+                pares.push({
+                  productoId: nit.componentes[nc].productoId,
+                  nombre: nit.componentes[nc].nombre,
+                  cantidad: (parseFloat(nit.componentes[nc].cantidad) || 0) * multN
+                });
+              }
+            } else {
+              pares.push({
+                productoId: nit.productoId,
+                nombre: nit.productoNombre,
+                cantidad: parseFloat(nit.cantidad) || 0
+              });
+            }
+            for (var np = 0; np < pares.length; np++) {
+              var keyN = String(pares[np].productoId);
+              if (!necesidades[keyN]) {
+                necesidades[keyN] = { nombre: pares[np].nombre, cantidad: 0 };
+              }
+              necesidades[keyN].cantidad += pares[np].cantidad;
+            }
+          }
+          for (var keyS in necesidades) {
+            if (!Object.prototype.hasOwnProperty.call(necesidades, keyS)) continue;
+            var lotesDisp = (window.Stock && typeof Stock.lotesDisponibles === 'function')
+              ? Stock.lotesDisponibles(keyS) : [];
+            if (lotesDisp.length < 2) continue; /* sin elección útil */
+            var selVenta = await window.p04PedirSeleccionLotes({
+              productoId: keyS,
+              nombre: necesidades[keyS].nombre,
+              cantidadTotal: necesidades[keyS].cantidad
+            });
+            if (selVenta && selVenta.length) seleccionPorProducto[keyS] = selVenta;
+          }
+        }
         ventaPersistida = true;
 
         /* Descontar stock (await individual, acumulando errores).
@@ -32380,14 +32516,19 @@
                 var comp = it.componentes[c];
                 var okPromo = await descontarStock(
                   comp.productoId,
-                  (parseFloat(comp.cantidad) || 0) * multPromo
+                  (parseFloat(comp.cantidad) || 0) * multPromo,
+                  seleccionPorProducto[String(comp.productoId)] || null
                 );
                 if (okPromo === false) {
                   erroresStock.push(comp.nombre || comp.productoId);
                 }
               }
             } else {
-              var okStock = await descontarStock(it.productoId, it.cantidad);
+              var okStock = await descontarStock(
+                it.productoId,
+                it.cantidad,
+                seleccionPorProducto[String(it.productoId)] || null
+              );
               if (okStock === false) {
                 erroresStock.push(it.productoNombre || it.productoId);
               }
@@ -32539,7 +32680,8 @@
       var modoFiscal = String(cfg.modo_fiscal || 'particular');
       if (modoFiscal !== 'particular' && modoFiscal !== 'no_fiscal') {
         lineas += _nombreComprobanteLocal(cfg.tipo_comprobante || 'ticket') + '\n';
-      } else {
+      } else if (cfg.mostrar_leyenda_no_valido === true) {
+        /* [F2-LEYENDA] Configurable en p08 (default apagado). */
         lineas += 'DOCUMENTO NO VÁLIDO COMO FACTURA\n';
       }
       lineas += '----------------------------------------\n';
@@ -37129,8 +37271,12 @@ async function _safeLocalStorageRemove(key) {
   function _construirCacheStock() {
     var map = new Map();
     StockState.productos.forEach(function (p) {
-      var s = _sumarLotes(p.lotes);
-      map.set(p.id, s);
+      var sLotes = _sumarLotes(p.lotes);
+      var sTotal = parseFloat(p.stock_total) || 0;
+      /* [FIX-STOCK-NEGATIVO] El déficit vive en stock_total: si las
+       * ventas superaron los lotes, mostrar el negativo, no 0.
+       * Misma lógica que Stock.obtenerStock (contrato B14). */
+      map.set(p.id, (sTotal < 0 && sTotal < sLotes) ? sTotal : sLotes);
     });
     return map;
   }
@@ -37164,7 +37310,7 @@ async function _safeLocalStorageRemove(key) {
         var cod = (prod.codigo || '').toLowerCase();
         if (nom.indexOf(txt) === -1 && cod.indexOf(txt) === -1) return false;
       }
-      if (StockState.filtros.categoria && prod.categoria !== StockState.filtros.categoria) return false;
+      if (StockState.filtros.categoria && _catVisible(prod.categoria) !== StockState.filtros.categoria) return false;
 
       /* Filtro por origen / draft. */
       if (origenFiltro !== 'todos') {
@@ -37218,7 +37364,10 @@ async function _safeLocalStorageRemove(key) {
       var min = prod.stock_minimo || 0;
 
       var badge = '<span class="badge badge-success">Normal</span>';
-      if (stock === 0) badge = '<span class="badge badge-danger">Sin Stock</span>';
+      if (stock < 0) {
+        /* [FIX-STOCK-NEGATIVO] Déficit visible hasta la reposición. */
+        badge = '<span class="badge badge-danger">Negativo (' + stock + ')</span>';
+      } else if (stock === 0) badge = '<span class="badge badge-danger">Sin Stock</span>';
       else if (stock <= min) badge = '<span class="badge badge-warning">Stock Bajo</span>';
 
       var pCompra = (parseFloat(prod.precio_compra) || 0).toFixed(2);
@@ -37262,7 +37411,7 @@ async function _safeLocalStorageRemove(key) {
       return '<tr>' +
         '<td class="font-mono text-small">' + _escapeHtml(prod.codigo || '-') + '</td>' +
         '<td><strong>' + _escapeHtml(prod.nombre) + '</strong>' + enOferta + badgeIncompleto + badgeOrigen + '</td>' +
-        '<td><span class="badge badge-secondary">' + _escapeHtml(prod.categoria || 'General') + '</span></td>' +
+        '<td><span class="badge badge-secondary">' + _escapeHtml(_catVisible(prod.categoria)) + '</span></td>' +
         '<td>' + (esPesable ? '<span class="text-small text-info">Kg (Pesable)</span>' : 'Unidad') + '</td>' +
         '<td>$' + pCompra + '</td>' +
         '<td>' + pVentaTxt + '</td>' +
@@ -37274,7 +37423,6 @@ async function _safeLocalStorageRemove(key) {
             '<button type="button" class="btn btn-sm btn-secondary" data-accion="abrir-lote" data-prod-id="' + _escapeAttr(prod.id) + '" title="Agregar stock / lote" aria-label="Agregar stock al producto ' + _escapeAttr(prod.nombre) + '">+Stock</button>' +
             '<button type="button" class="btn btn-sm btn-secondary" data-accion="ver-lotes" data-prod-id="' + _escapeAttr(prod.id) + '" title="Ver lotes" aria-label="Ver lotes del producto ' + _escapeAttr(prod.nombre) + '">Lotes</button>' +
             '<button type="button" class="btn btn-sm btn-primary" data-accion="editar" data-prod-id="' + _escapeAttr(prod.id) + '" title="Editar" aria-label="Editar producto ' + _escapeAttr(prod.nombre) + '">Editar</button>' +
-            '<button type="button" class="btn btn-sm btn-warning" data-accion="oferta" data-prod-id="' + _escapeAttr(prod.id) + '" title="Oferta" aria-label="Aplicar oferta al producto ' + _escapeAttr(prod.nombre) + '">%</button>' +
             '<button type="button" class="btn btn-sm btn-danger" data-accion="eliminar" data-prod-id="' + _escapeAttr(prod.id) + '" title="Eliminar" aria-label="Eliminar producto ' + _escapeAttr(prod.nombre) + '">&times;</button>' +
           '</div>' +
         '</td>' +
@@ -37320,7 +37468,6 @@ async function _safeLocalStorageRemove(key) {
           case 'ver-lotes':   window.p04AbrirModalDetalleLotes(prodId); break;
           case 'editar':      window.p04AbrirModalProducto(prodId); break;
           case 'completar':   window.p04AbrirModalProducto(prodId); break;  /* NUEVO */
-          case 'oferta':      window.p04AbrirModalOferta(prodId); break;
           case 'eliminar':    window.p04EliminarProducto(prodId); break;
         }
       });
@@ -37384,7 +37531,6 @@ async function _safeLocalStorageRemove(key) {
         '<td>' + cantTxt + '</td>' +
         '<td>Depósito General</td>' +
         '<td class="text-center">' +
-          '<button type="button" class="btn btn-sm btn-warning" data-accion="oferta" data-prod-id="' + _escapeAttr(prod.id) + '" aria-label="Crear oferta para ' + _escapeAttr(prod.nombre) + '">Crear Oferta</button> ' +
           '<button type="button" class="btn btn-sm btn-danger" data-accion="baja-lote" data-prod-id="' + _escapeAttr(prod.id) + '" data-lote-id="' + _escapeAttr(lote.id) + '" aria-label="Dar de baja el lote de ' + _escapeAttr(prod.nombre) + '">Baja Lote</button>' +
         '</td>' +
       '</tr>';
@@ -37393,8 +37539,7 @@ async function _safeLocalStorageRemove(key) {
     tbody.querySelectorAll('[data-accion]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var accion = btn.dataset.accion;
-        if (accion === 'oferta') window.p04AbrirModalOferta(btn.dataset.prodId);
-        else if (accion === 'baja-lote') window.p04EliminarLote(btn.dataset.prodId, btn.dataset.loteId);
+        if (accion === 'baja-lote') window.p04EliminarLote(btn.dataset.prodId, btn.dataset.loteId);
       });
     });
 
@@ -37767,11 +37912,12 @@ async function _safeLocalStorageRemove(key) {
   var _P04_CAT_KEYWORDS = [
     ['yogur bebible', 'Refrigerados'],
     ['salchich', 'Refrigerados'], ['chacinad', 'Refrigerados'],
-    ['preservativo', 'Preservativos'],
-    ['cigarril', 'Cigarrillos'], ['marlboro', 'Cigarrillos'],
+    /* [CAT-OTROS] Los rubros retirados ya no se sugieren: caen a «Otros». */
+    ['preservativo', 'Otros'],
+    ['cigarril', 'Otros'], ['marlboro', 'Otros'],
     ['shampoo', 'Higiene y Perfumería'], ['perfume', 'Higiene y Perfumería'],
-    ['chizito', 'Extras'], ['snack', 'Extras'],
-    ['sim', 'Telefonía y SIM'],
+    ['chizito', 'Otros'], ['snack', 'Otros'],
+    ['sim', 'Otros'],
     /* — tabla histórica (v9) — */
     ['bebida', 'Bebidas'], ['gaseosa', 'Bebidas'], ['cerveza', 'Bebidas'],
     ['vino', 'Bebidas'], ['jugo', 'Bebidas'], ['energizante', 'Bebidas'],
@@ -37792,6 +37938,18 @@ async function _safeLocalStorageRemove(key) {
     ['conserva', 'Almacén'], ['enlatad', 'Almacén']
   ];
 
+
+  /* [CAT-OTROS] Categorías retiradas → «Otros». Sin migrar datos: la
+   * etiqueta y el filtro resuelven el alias al renderizar/filtrar. */
+  var _P04_CAT_ALIAS = {
+    'Cigarrillos': 'Otros',
+    'Preservativos': 'Otros',
+    'Telefonía y SIM': 'Otros',
+    'Extras': 'Otros'
+  };
+  function _catVisible(cat) {
+    return _P04_CAT_ALIAS[cat] || cat || 'General';
+  }
   /* [FIX-AUTOBUSQUEDA-GTIN] Busca el producto por código de barras en
    * bases abiertas (Open Food Facts → Open Products Facts) y
    * autocompleta nombre y categoría del formulario «Nuevo Producto».
@@ -37973,22 +38131,98 @@ async function _safeLocalStorageRemove(key) {
     _setVal('p04-lote-cantidad', '');
     _setVal('p04-lote-precio-compra', prod.precio_compra || '');
     _setVal('p04-lote-vencimiento', '');
+
+    /* [MULTI-VENC] Arranca con una fila vacía. */
+    var wrapFilas = _el('p04-lote-filas');
+    if (wrapFilas) {
+      wrapFilas.innerHTML = '';
+      window.p04LoteAddFila();
+    }
+
     _abrirModal('modal-p04-lote');
   };
 
+
+  /* ── [MULTI-VENC] Filas de vencimiento del modal de lote ───────────── */
+  window.p04LoteAddFila = function () {
+    var wrap = _el('p04-lote-filas');
+    if (!wrap) return;
+    var fila = document.createElement('div');
+    fila.className = 'p04-lote-fila';
+    fila.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+    fila.innerHTML =
+      '<input type="date" class="p04-lote-fila-fecha" ' +
+        'aria-label="Fecha de vencimiento de esta fila">' +
+      '<input type="number" class="p04-lote-fila-cant" min="0.001" step="any" ' +
+        'inputmode="decimal" placeholder="Cant." ' +
+        'aria-label="Cantidad con esta fecha de vencimiento" ' +
+        'oninput="p04LoteRecalcFilas()" style="width:92px;">' +
+      '<button type="button" class="p06-sel-quitar" title="Quitar esta fecha" ' +
+        'onclick="p04LoteQuitarFila(this)">✕</button>';
+    wrap.appendChild(fila);
+  };
+
+  window.p04LoteQuitarFila = function (btn) {
+    var fila = btn && btn.parentNode;
+    if (fila) fila.parentNode.removeChild(fila);
+    var wrap = _el('p04-lote-filas');
+    if (wrap && !wrap.querySelector('.p04-lote-fila')) window.p04LoteAddFila();
+    window.p04LoteRecalcFilas();
+  };
+
+  window.p04LoteRecalcFilas = function () {
+    var total = 0;
+    var cantInps = document.querySelectorAll('#p04-lote-filas .p04-lote-fila-cant');
+    cantInps.forEach(function (inp) { total += parseFloat(inp.value) || 0; });
+    var inpCant = _el('p04-lote-cantidad');
+    if (inpCant) {
+      inpCant.value = total > 0 ? String(Math.round(total * 1000) / 1000) : '';
+      /* Recalcula total/unitario con la suma (precio dual, contrato). */
+      if (typeof window.p08LoteRecalcCantidad === 'function') {
+        window.p08LoteRecalcCantidad();
+      }
+    }
+    return total;
+  };
   window.p04CerrarModalLote = function () { _cerrarModal('modal-p04-lote'); };
 
   window.p04GuardarLote = async function (event) {
     if (event) event.preventDefault();
 
     var prodId = _val('p04-lote-prod-id', '');
-    var cantidad = parseFloat(_val('p04-lote-cantidad', '')) || 0;
     var precioCompraRaw = _val('p04-lote-precio-compra', '');
-    var fechaVenc = _val('p04-lote-vencimiento', '') || null;
 
-    if (cantidad <= 0) { _toast('Ingresá una cantidad mayor a cero', 'error'); return; }
+    /* [MULTI-VENC] Filas fecha + cantidad; cada fila crea su lote.
+     * La absorción del déficit negativo la hace agregarStock solo en
+     * la primera llamada (el resto ya encuentra stock_total >= 0). */
+    var filas = [];
+    var wrap = _el('p04-lote-filas');
+    if (wrap) {
+      wrap.querySelectorAll('.p04-lote-fila').forEach(function (fila) {
+        var inpFecha = fila.querySelector('.p04-lote-fila-fecha');
+        var inpCant = fila.querySelector('.p04-lote-fila-cant');
+        filas.push({
+          fecha: ((inpFecha && inpFecha.value) || '').trim() || null,
+          cant: parseFloat((inpCant && inpCant.value) || '') || 0
+        });
+      });
+    }
+    filas = filas.filter(function (f) { return f.cant > 0; });
 
-    await CoreStockAPI.agregarStock(prodId, cantidad, fechaVenc, precioCompraRaw !== '' ? precioCompraRaw : null);
+    if (!filas.length) {
+      /* Fallback defensivo: sin filas, usa el total del contrato. */
+      var cantTotal = parseFloat(_val('p04-lote-cantidad', '')) || 0;
+      if (cantTotal <= 0) {
+        _toast('Ingresá al menos una fila con cantidad mayor a cero', 'error');
+        return;
+      }
+      filas.push({ fecha: _val('p04-lote-vencimiento', '') || null, cant: cantTotal });
+    }
+
+    for (var i = 0; i < filas.length; i++) {
+      var precio = (i === 0 && precioCompraRaw !== '') ? precioCompraRaw : null;
+      await CoreStockAPI.agregarStock(prodId, filas[i].cant, filas[i].fecha, precio);
+    }
     p04CerrarModalLote();
   };
 
@@ -38122,18 +38356,29 @@ async function _safeLocalStorageRemove(key) {
       ? 'kg' : 'unid.';
 
     if (tipo === 'resta') {
+      /* [FIX-STOCK-NEGATIVO] La merma pasa SIEMPRE por el núcleo:
+       * conserva el déficit en negativo y no purga lotes. */
       if (loteId && Array.isArray(prod.lotes)) {
-        var lote = prod.lotes.find(function (l) { return l.id === loteId; });
-        if (lote) {
-          lote.cantidad = Math.max(0, (parseFloat(lote.cantidad) || 0) - cantidad);
-          prod.lotes = prod.lotes.filter(function (l) { return (parseFloat(l.cantidad) || 0) > 0; });
-          prod.stock_total = _sumarLotes(prod.lotes);
-          await Storage.saveProducto(prod);
-          renderListaProductos();
-          renderTablaVencimientos();
-        }
+        /* Lote puntual: la selección hace que el descuento caiga
+         * exactamente en ese lote (si no cubre, el remanente sigue
+         * el criterio activo). */
+        await CoreStockAPI.descontarStock(prodId, cantidad,
+          [{ loteId: loteId, cantidad: cantidad }]);
       } else {
-        await CoreStockAPI.descontarStock(prodId, cantidad);
+        /* [MANUAL-LOTES] Con criterio MANUAL y 2+ lotes disponibles,
+         * preguntar en qué lote(s) se descarta. Cancelar → automático. */
+        var metodoMerma = (window.Stock && typeof Stock.metodoDescuentoActivo === 'function')
+          ? Stock.metodoDescuentoActivo() : (StockState.metodoDescuento || 'FIFO');
+        var lotesMerma = (metodoMerma === 'MANUAL')
+          ? CoreStockAPI.lotesDisponibles(prodId) : [];
+        var selMerma = (lotesMerma.length >= 2 && typeof window.p04PedirSeleccionLotes === 'function')
+          ? await window.p04PedirSeleccionLotes({
+              productoId: prodId,
+              nombre: prod.nombre,
+              cantidadTotal: cantidad
+            })
+          : null;
+        await CoreStockAPI.descontarStock(prodId, cantidad, selMerma);
       }
       _toast(
         'Merma registrada (-' + cantidad + ' ' + unidadAjuste + ') en ' + prod.nombre +
@@ -38147,6 +38392,102 @@ async function _safeLocalStorageRemove(key) {
     }
 
     p04CerrarModalAjusteManual();
+  };
+
+
+  /* ═══ [MANUAL-LOTES] Selector manual de lote(s) ════════════════════
+   * Modal reutilizable (merma B14 + POS B13). Muestra por lote:
+   * código corto, vencimiento, precio de compra y disponible.
+   * Resuelve [{ loteId, cantidad }] o null si se cancela (el caller
+   * sigue con el descuento automático del criterio activo). */
+  var _selLotesCtx = null;
+
+  window.p04PedirSeleccionLotes = function (opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var prod = CoreStockAPI.obtenerProducto(opts.productoId);
+      var lotes = CoreStockAPI.lotesDisponibles(opts.productoId);
+      if (!prod || !lotes.length) { resolve(null); return; }
+
+      var esKg = (prod.es_pesable === true || prod.tipo === 'pesable');
+      var unidad = esKg ? 'kg' : 'unid.';
+      var total = parseFloat(opts.cantidadTotal) || 0;
+      _selLotesCtx = { resolve: resolve, productoId: opts.productoId, total: total };
+
+      _setText('p04-lm-prod-info',
+        prod.nombre + ' — repartí ' + total + ' ' + unidad + ' entre lotes');
+      _setText('p04-lm-ayuda',
+        'Criterio MANUAL: tocá en qué lote(s) sale la mercadería. ' +
+        'Cada lote muestra su precio de compra y vencimiento.');
+
+      var wrap = _el('p04-lm-rows');
+      wrap.innerHTML = lotes.map(function (l, idx) {
+        var venc = l.fecha_vencimiento || 'S/V';
+        var pc = (parseFloat(l.precio_compra) || 0).toFixed(2);
+        var disp = parseFloat(l.cantidad) || 0;
+        var precarga = (idx === 0 && !esKg && disp > 0)
+          ? Math.min(disp, total) : '';
+        return '<div class="p04-lm-fila" data-lote-id="' + _escapeAttr(l.id) + '" ' +
+          'style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+          '<span style="flex:1 1 auto;min-width:0;font-size:12.5px;">' +
+            'Lote <strong>' + _escapeHtml(_codigoCorto(l.id)) + '</strong> · vence ' +
+            _escapeHtml(venc) + ' · compra $' + pc + ' · disp ' + disp + ' ' + unidad +
+          '</span>' +
+          '<input type="number" class="p04-lm-cant" min="0" step="any" ' +
+            'inputmode="decimal" placeholder="0" style="width:92px;" ' +
+            'aria-label="Cantidad a descontar de este lote" value="' + precarga + '" ' +
+            'oninput="p04LmRecalcResto()">';
+      }).join('');
+      window.p04LmRecalcResto();
+      _abrirModal('modal-p04-lotes-manual');
+    });
+  };
+
+  window.p04LmRecalcResto = function () {
+    if (!_selLotesCtx) return;
+    var suma = 0;
+    var cantInps = document.querySelectorAll('#p04-lm-rows .p04-lm-cant');
+    cantInps.forEach(function (inp) { suma += parseFloat(inp.value) || 0; });
+    _setText('p04-lm-resto',
+      String(Math.round((_selLotesCtx.total - suma) * 1000) / 1000));
+  };
+
+  window.p04CerrarSeleccionLotes = function () {
+    if (_selLotesCtx) {
+      var resolver = _selLotesCtx.resolve;
+      _selLotesCtx = null;
+      resolver(null);
+    }
+    _cerrarModal('modal-p04-lotes-manual');
+  };
+  window.p04CancelarSeleccionLotes = window.p04CerrarSeleccionLotes;
+
+  window.p04ConfirmarSeleccionLotes = function () {
+    if (!_selLotesCtx) { _cerrarModal('modal-p04-lotes-manual'); return; }
+    var ctx = _selLotesCtx;
+    var seleccion = [];
+    var suma = 0;
+    var filas = document.querySelectorAll('#p04-lm-rows .p04-lm-fila');
+    filas.forEach(function (fila) {
+      var loteId = fila.dataset.loteId;
+      var inp = fila.querySelector('.p04-lm-cant');
+      var cant = parseFloat((inp && inp.value) || '') || 0;
+      if (loteId && cant > 0) {
+        seleccion.push({ loteId: loteId, cantidad: cant });
+        suma += cant;
+      }
+    });
+    if (!seleccion.length) {
+      _toast('Asigná al menos un lote, o cancelá para el descuento automático', 'warning');
+      return;
+    }
+    if (ctx.total > 0 && Math.abs(suma - ctx.total) > 0.001) {
+      _toast('La suma asignada (' + suma + ') no cubre lo pedido (' + ctx.total + ')', 'error');
+      return;
+    }
+    _selLotesCtx = null;
+    _cerrarModal('modal-p04-lotes-manual');
+    ctx.resolve(seleccion);
   };
 
   window.p04GuardarMetodoDescuento = async function () {
@@ -38382,63 +38723,6 @@ async function _safeLocalStorageRemove(key) {
   window.p04WizardAtras = function () { ImportWizard.atras(); };
   window.p04WizardConfirmar = function () { ImportWizard.confirmar(); };
 
-  /* ═══════════════════════════════════════════════════════════ */
-  /* OFERTAS                                                     */
-  /* ═══════════════════════════════════════════════════════════ */
-  window.p04AbrirModalOferta = function (prodId) {
-    var prod = CoreStockAPI.obtenerProducto(prodId);
-    if (!prod) return;
-
-    _setVal('p04-oferta-prod-id', prod.id);
-    _setText('p04-oferta-prod-info',
-      prod.nombre + ' - Precio Base: $' + (parseFloat(prod.precio_venta) || 0).toFixed(2));
-    _setVal('p04-oferta-porcentaje', prod.porcentaje_oferta || 20);
-
-    window.p04CalcularPrecioOferta();
-    _abrirModal('modal-p04-oferta');
-  };
-
-  window.p04CerrarModalOferta = function () { _cerrarModal('modal-p04-oferta'); };
-
-  window.p04CalcularPrecioOferta = function () {
-    var prodId = _val('p04-oferta-prod-id', '');
-    var prod = CoreStockAPI.obtenerProducto(prodId);
-    if (!prod) return;
-    var porc = parseFloat(_val('p04-oferta-porcentaje', '0')) || 0;
-    var base = parseFloat(prod.precio_venta) || 0;
-    var final = base - (base * (porc / 100));
-    _setVal('p04-oferta-precio-final', final.toFixed(2));
-  };
-
-  /* [v3-36] Clampea porcentaje y valida precio final. */
-  window.p04GuardarOferta = async function (event) {
-    if (event) event.preventDefault();
-
-    var prodId = _val('p04-oferta-prod-id', '');
-    var prod = CoreStockAPI.obtenerProducto(prodId);
-    if (!prod) return;
-
-    var porc = parseFloat(_val('p04-oferta-porcentaje', '0')) || 0;
-    if (porc < 0) porc = 0;
-    if (porc > 90) porc = 90;
-
-    var base = parseFloat(prod.precio_venta) || 0;
-    var precioOferta = parseFloat(_val('p04-oferta-precio-final', '0')) || 0;
-
-    if (precioOferta < 0) precioOferta = 0;
-    if (precioOferta > base) {
-      _toast('El precio de oferta no puede ser mayor al precio base.', 'error', 4000);
-      return;
-    }
-
-    prod.porcentaje_oferta = porc;
-    prod.precio_oferta = precioOferta;
-
-    await Storage.saveProducto(prod);
-    p04CerrarModalOferta();
-    renderListaProductos();
-    _toast('Oferta del ' + porc + '% aplicada a ' + prod.nombre, 'success');
-  };
 
   /* ═══════════════════════════════════════════════════════════ */
   /* VÍNCULO A PROVEEDOR                                         */
@@ -39784,7 +40068,6 @@ async function _safeLocalStorageRemove(key) {
       'modal-p04-ocr',
       'modal-p04-importar',
       'modal-p04-detalle-lotes',
-      'modal-p04-oferta',
       'modal-p04-proveedor-vinculo',
       'modal-p04-enriquecer',
       'modal-p04-descubrir'
@@ -39816,7 +40099,6 @@ async function _safeLocalStorageRemove(key) {
       'modal-p04-ocr',
       'modal-p04-importar',
       'modal-p04-detalle-lotes',
-      'modal-p04-oferta',
       'modal-p04-proveedor-vinculo',
       'modal-p04-enriquecer',
       'modal-p04-descubrir'
@@ -40223,6 +40505,57 @@ async function _safeLocalStorageRemove(key) {
         }
       } catch (e) {}
       return '58mm';
+    }
+
+    /* [T1-PESABLES-B15] Pesables en pedidos/devoluciones: etiquetas
+       «(kg)», cantidades decimales y «$/kg». Mismo patrón que
+       _syncLoteUI del módulo Stock (chat 08-v6.3-A/B). */
+    function _esPesableB15(prod) {
+      return !!(prod && (prod.es_pesable === true || prod.tipo === 'pesable'));
+    }
+    function _fmtCantB15(n) {
+      var x = parseFloat(n) || 0;
+      if (x % 1 === 0) return String(Math.round(x));
+      return String(Math.round(x * 1000) / 1000).replace('.', ',');
+    }
+    function _unidadDe(it, prod) {
+      if (it && it.es_pesable !== undefined && it.es_pesable !== null) {
+        return it.es_pesable ? 'kg' : 'u';
+      }
+      return _esPesableB15(prod) ? 'kg' : 'u';
+    }
+    /* Sincroniza label/min/step/placeholder del input de cantidad y del
+       precio de un ítem (PED o DEV) según el producto elegido. */
+    function _syncCantidadUnidad(ctx, seq, prod) {
+      var k = ctx + '-' + seq;
+      var div = document.getElementById(_pickerIdContenedor(ctx, seq));
+      if (!div) return;
+      var esKg = _esPesableB15(prod);
+      var lblCant = div.querySelector('[data-campo-cant-label]');
+      var lblPrecio = div.querySelector('[data-campo-precio-label]');
+      var selCant = ctx === 'PED' ? '[data-campo="cantidad"]' : '[data-dev-campo="cantidad"]';
+      var selPrecio = ctx === 'PED' ? '[data-campo="precio"]' : '[data-dev-campo="precio"]';
+      var inpCant = div.querySelector(selCant);
+      var inpPrecio = div.querySelector(selPrecio);
+      if (lblCant) lblCant.textContent = esKg ? 'Cantidad (kg)' : 'Cantidad (unidades)';
+      if (lblPrecio) lblPrecio.textContent = esKg ? 'Precio unitario ($/kg)' : 'Precio unitario ($)';
+      if (inpCant) {
+        if (esKg) {
+          inpCant.setAttribute('min', '0.001');
+          inpCant.setAttribute('step', 'any');
+          inpCant.setAttribute('placeholder', 'Ej: 12,5');
+        } else {
+          inpCant.setAttribute('min', '1');
+          inpCant.setAttribute('step', '1');
+          inpCant.setAttribute('placeholder', 'Ej: 50');
+        }
+      }
+      var estado = _pickerEstado(ctx);
+      var item = estado.items.find(function (x) { return x._seq === seq; });
+      if (item) {
+        item.es_pesable = esKg;
+        item.unidad = esKg ? 'kg' : 'u';
+      }
     }
     let _proveedores = [];
     let _pedidos = [];
@@ -41195,7 +41528,7 @@ async function _safeLocalStorageRemove(key) {
         return '<button type="button" class="b15-result-item" data-b15-pid="' + _escapeHtml(p.id) + '">' +
           '<span class="b15-result-nombre">' + _escapeHtml(p.nombre || 'Producto') + '</span>' +
           '<span class="b15-result-meta">' +
-          (precio > 0 ? _escapeHtml(App.formatearMoneda(precio)) + ' · ' : '') +
+          (precio > 0 ? _escapeHtml(App.formatearMoneda(precio) + (_esPesableB15(p) ? '/kg' : '')) + ' · ' : '') +
           'stock ' + stock + '</span>' +
           '</button>';
       }).join('');
@@ -41230,6 +41563,8 @@ async function _safeLocalStorageRemove(key) {
 
       item.productoId = prod.id;
       item.nombre = prod.nombre || '';
+      /* [T1-PESABLES-B15] Un solo punto cubre pedido y devolución. */
+      _syncCantidadUnidad(ctx, seq, prod);
 
       var selPrecio = ctx === 'PED' ? '[data-campo="precio"]' : '[data-dev-campo="precio"]';
       var inpPrecio = div.querySelector(selPrecio);
@@ -41274,7 +41609,11 @@ async function _safeLocalStorageRemove(key) {
       if (item) {
         item.productoId = null;
         item.nombre = '';
+        item.es_pesable = false;
+        item.unidad = 'u';
       }
+      /* [T1-PESABLES-B15] Vuelve al label genérico y min="1". */
+      _syncCantidadUnidad(ctx, seq, null);
       var k = ctx + '-' + seq;
       var div = document.getElementById(_pickerIdContenedor(ctx, seq));
       if (!div) return;
@@ -41357,6 +41696,9 @@ async function _safeLocalStorageRemove(key) {
       Pedidos.renderLista();
       return pedido.id;
     };
+    /* [T2-B15] Ya no cambia el estado directo: abre el desplegable de
+       confirmación de entrega. La persistencia (estado + snapshot de
+       recepción + altas de stock) ocurre al confirmar. */
     Pedidos.marcarRecibido = async function (id) {
       await _refrescarPedidos();
       var pedido = _pedidos.find(function (p) { return p.id === id; });
@@ -41364,24 +41706,12 @@ async function _safeLocalStorageRemove(key) {
         _toast('El pedido ya no existe', 'warning');
         return;
       }
-      pedido.estado = 'recibido';
-      pedido.fecha_recepcion = Date.now();
-      try {
-        var res = await Data.update('pedidos', id, {
-          estado: 'recibido',
-          fecha_recepcion: pedido.fecha_recepcion
-        });
-        if (!_fuePersistido(res)) {
-          _reportarError('E-DATA-001', { detalles: { contexto: 'marcar_recibido', id: id } });
-          _toast('No se pudo marcar como recibido', 'error');
-          return;
-        }
-        Pedidos.renderLista();
-        _toast('Pedido marcado como recibido', 'success');
-      } catch (e) {
-        console.error('[Pedidos] Error al marcar recibido:', e);
-        _toast('Error al marcar como recibido', 'error');
+      if (pedido.estado !== 'pendiente') {
+        _toast('El pedido ya fue procesado', 'info');
+        return;
       }
+      await _refrescarProductos();
+      _recAbrir('PED', pedido);
     };
 
     Pedidos.eliminar = async function (id) {
@@ -41419,7 +41749,8 @@ async function _safeLocalStorageRemove(key) {
         var items = (p.items || []).map(function (i) {
           return (
             '<div class="p07-pedido-item">' +
-            '<span>' + _escapeHtml(i.productoNombre || 'Producto') + ' × ' + i.cantidad + '</span>' +
+            '<span>' + _escapeHtml(i.productoNombre || 'Producto') + ' × ' +
+            _fmtCantB15(i.cantidad) + ' ' + _unidadDe(i, null) + '</span>' +
             '<span>' + App.formatearMoneda(i.cantidad * i.precioUnitario) + '</span>' +
             '</div>'
           );
@@ -41440,7 +41771,7 @@ async function _safeLocalStorageRemove(key) {
           '<button class="btn btn-secondary btn-small" data-whatsapp="' + _escapeHtml(p.id) + '">💬 WhatsApp</button>' +
           '</div>' +
           (p.estado === 'pendiente'
-            ? '<button class="btn btn-primary mt-sm" data-recibido="' + _escapeHtml(p.id) + '">✓ Marcar Recibido</button>'
+            ? '<button class="btn btn-primary mt-sm" data-recibido="' + _escapeHtml(p.id) + '">📦 Confirmar entrega</button>'
             : '') +
           '<button class="btn btn-danger btn-small mt-sm" data-eliminar-pedido="' + _escapeHtml(p.id) + '">🗑️ Eliminar pedido</button>' +
           '</div>'
@@ -41539,11 +41870,11 @@ async function _safeLocalStorageRemove(key) {
         _pickerHtml('PED', seq) +
         '<div class="p07-item-pedido-row">' +
         '<div class="input-group">' +
-        '<label>Cantidad</label>' +
-        '<input type="number" data-campo="cantidad" data-seq="' + seq + '" min="1" value="1">' +
+        '<label data-campo-cant-label>Cantidad</label>' +
+        '<input type="number" data-campo="cantidad" data-seq="' + seq + '" min="1" step="1" value="1">' +
         '</div>' +
         '<div class="input-group">' +
-        '<label>Precio unitario</label>' +
+        '<label data-campo-precio-label>Precio unitario</label>' +
         '<input type="number" data-campo="precio" data-seq="' + seq + '" min="0" step="0.01" value="0">' +
         '</div>' +
         '</div>';
@@ -41611,6 +41942,11 @@ async function _safeLocalStorageRemove(key) {
           productoNombre: prod ? prod.nombre : (it.nombre || 'Producto'),
 
           cantidad: it.cantidad,
+          /* [T1-PESABLES-B15] Unidad real del ítem para render e
+             impresión («× 3,5 kg»). Pedidos viejos sin el campo:
+             fallback al catálogo actual. */
+          es_pesable: _esPesableB15(prod),
+          unidad: _esPesableB15(prod) ? 'kg' : 'u',
           precioUnitario: it.precio,
           subtotal: it.cantidad * it.precio
         };
@@ -41644,8 +41980,9 @@ async function _safeLocalStorageRemove(key) {
         return '' +
           '<div class="it">' +
           '<div class="it-nombre">' + _escapeHtml(it.productoNombre || 'Producto') + '</div>' +
-          '<div class="it-fila"><span>' + cant + ' × ' +
-          _escapeHtml(App.formatearMoneda(parseFloat(it.precioUnitario) || 0)) + '</span>' +
+          '<div class="it-fila"><span>' + _fmtCantB15(cant) +
+          (it.es_pesable ? ' kg' : '') + ' × ' +
+          _escapeHtml(App.formatearMoneda(parseFloat(it.precioUnitario) || 0) + (it.es_pesable ? '/kg' : '')) + '</span>' +
           '<span>' + _escapeHtml(App.formatearMoneda(sub)) + '</span></div>' +
           '</div>';
       }).join('');
@@ -41694,7 +42031,8 @@ async function _safeLocalStorageRemove(key) {
       var msg = '*PEDIDO - ' + App.formatearFecha(p.fecha) + '*\n';
       msg += 'Proveedor: ' + prov.nombre + '\n\n';
       (p.items || []).forEach(function (it) {
-        msg += '• ' + it.productoNombre + ' × ' + it.cantidad + ' - ' + App.formatearMoneda(it.subtotal) + '\n';
+        msg += '• ' + it.productoNombre + ' × ' + _fmtCantB15(it.cantidad) +
+          ' ' + _unidadDe(it, null) + ' - ' + App.formatearMoneda(it.subtotal) + '\n';
       });
       msg += '\n*TOTAL: ' + App.formatearMoneda(p.total) + '*';
       if (p.notas) msg += '\n\nNotas: ' + p.notas;
@@ -41909,7 +42247,8 @@ async function _safeLocalStorageRemove(key) {
           return (
             '<div class="p07-dev-item">' +
             '<div>' +
-            '<span>' + _escapeHtml(it.nombre || 'Producto') + ' × ' + it.cantidad + '</span>' +
+            '<span>' + _escapeHtml(it.nombre || 'Producto') + ' × ' +
+            _fmtCantB15(it.cantidad) + ' ' + _unidadDe(it, null) + '</span>' +
             (it.motivo ? '<span class="p07-dev-item-motivo">' + _escapeHtml(it.motivo) + '</span>' : '') +
             '</div>' +
             '<span>' + App.formatearMoneda(it.cantidad * (it.precio_compra || 0)) + '</span>' +
@@ -41922,7 +42261,7 @@ async function _safeLocalStorageRemove(key) {
         if (d.estado === 'pendiente') {
           acciones =
             '<div class="p07-dev-acciones">' +
-            '<button class="btn btn-success btn-small" data-dev-acreditar="' + _escapeHtml(d.id) + '">✅ Marcar acreditada</button>' +
+            '<button class="btn btn-success btn-small" data-dev-acreditar="' + _escapeHtml(d.id) + '">📦 Confirmar entrega</button>' +
             '<button class="btn btn-secondary btn-small" data-dev-cancelar="' + _escapeHtml(d.id) + '">🚫 Cancelar</button>' +
             '</div>';
         } else if (d.estado === 'acreditado' && d.fecha_acreditacion) {
@@ -42031,11 +42370,11 @@ async function _safeLocalStorageRemove(key) {
         _pickerHtml('DEV', seq) +
         '<div class="p07-dev-item-nuevo-row">' +
         '<div class="input-group">' +
-        '<label>Cantidad</label>' +
-        '<input type="number" data-dev-campo="cantidad" data-dev-seq="' + seq + '" min="1" value="1">' +
+        '<label data-campo-cant-label>Cantidad</label>' +
+        '<input type="number" data-dev-campo="cantidad" data-dev-seq="' + seq + '" min="1" step="1" value="1">' +
         '</div>' +
         '<div class="input-group">' +
-        '<label>Precio compra</label>' +
+        '<label data-campo-precio-label>Precio compra</label>' +
         '<input type="number" data-dev-campo="precio" data-dev-seq="' + seq + '" min="0" step="0.01" value="0">' +
         '</div>' +
         '</div>' +
@@ -42155,10 +42494,14 @@ async function _safeLocalStorageRemove(key) {
         }
       }
       var itemsFinal = items.map(function (it) {
+        var prodIt = _productos.find(function (p) { return p.id === it.productoId; });
         return {
           productoId: it.productoId,
           nombre: it.nombre || ('Producto ' + String(it.productoId).slice(-6)),
           cantidad: it.cantidad,
+          /* [T1-PESABLES-B15] Unidad real del ítem. */
+          es_pesable: _esPesableB15(prodIt),
+          unidad: _esPesableB15(prodIt) ? 'kg' : 'u',
           precio_compra: it.precio,
           motivo: it.motivo,
           subtotal: it.cantidad * it.precio
@@ -42214,6 +42557,20 @@ async function _safeLocalStorageRemove(key) {
           );
           return;
         }
+        /* [T2-B15] Snapshot de los lotes descontados, por ítem, para
+           el desplegable de entrega (aceptar/reponer por lote). */
+        try {
+          if (stockResult && stockResult.ok && Array.isArray(stockResult.detalle)) {
+            stockResult.detalle.forEach(function (det, idx2) {
+              if (det && det.length && devolucion.items[idx2]) {
+                devolucion.items[idx2].lotes_descontados = det;
+              }
+            });
+            await Data.update('devoluciones', devolucion.id, { items: devolucion.items });
+          }
+        } catch (eSnap) {
+          console.warn('[Devoluciones] No se pudo persistir lotes_descontados:', eSnap);
+        }
         _devoluciones.push(devolucion);
         Devoluciones.renderLista();
         _cerrarModal('modal-p07-devolucion');
@@ -42232,24 +42589,26 @@ async function _safeLocalStorageRemove(key) {
         if (!prod) continue;
         var lotesOriginales = (prod.lotes || []).slice();
         var stockOriginal = prod.stock_total;
-        var lotes = (prod.lotes || []).slice();
-        lotes.sort(function (a, b) {
-          var av = a.fecha_vencimiento
-            ? new Date(a.fecha_vencimiento + 'T00:00:00').getTime()
-            : Infinity;
-          var bv = b.fecha_vencimiento
-            ? new Date(b.fecha_vencimiento + 'T00:00:00').getTime()
-            : Infinity;
-          if (av !== bv) return av - bv;
-          var ai = a.fecha_ingreso ? new Date(a.fecha_ingreso).getTime() : 0;
-          var bi = b.fecha_ingreso ? new Date(b.fecha_ingreso).getTime() : 0;
-          return ai - bi;
-        });
+        /* [T2-B15 · A2] Mismo criterio que el núcleo (FIFO/LIFO/MANUAL)
+           en vez de FIFO fijo. */
+        var lotes = (window.Stock && typeof Stock.ordenarLotesPorMetodo === 'function')
+          ? Stock.ordenarLotesPorMetodo((prod.lotes || []).slice())
+          : (prod.lotes || []).slice();
         var restante = it.cantidad;
+        /* [T2-B15] Snapshot de qué lotes salió la mercadería (para el
+           desplegable de entrega y la reposición de lo rechazado). */
+        var detalleLotes = [];
         for (var j = 0; j < lotes.length && restante > 0; j++) {
           var descontar = Math.min(parseFloat(lotes[j].cantidad) || 0, restante);
+          if (descontar <= 0) continue;
           lotes[j].cantidad = (parseFloat(lotes[j].cantidad) || 0) - descontar;
           restante -= descontar;
+          detalleLotes.push({
+            loteId: lotes[j].id,
+            fecha_vencimiento: lotes[j].fecha_vencimiento || null,
+            precio_compra: parseFloat(lotes[j].precio_compra) || 0,
+            cantidad_descontada: descontar
+          });
         }
         var nuevosLotes = lotes.filter(function (l) {
           return (parseFloat(l.cantidad) || 0) > 0;
@@ -42269,7 +42628,8 @@ async function _safeLocalStorageRemove(key) {
           resultados.push({
             prodId: prod.id,
             lotesOriginales: lotesOriginales,
-            stockOriginal: stockOriginal
+            stockOriginal: stockOriginal,
+            detalle: detalleLotes
           });
         } catch (e) {
           for (var k = 0; k < resultados.length; k++) {
@@ -42289,11 +42649,14 @@ async function _safeLocalStorageRemove(key) {
           prod.stock_total = stockOriginal;
           console.warn('[Devoluciones] Fallo al descontar stock de ' + prod.id + ':', e);
           fallidos.push(prod.id);
-          return { ok: false, fallidos: fallidos };
+          return { ok: false, fallidos: fallidos, detalle: [] };
         }
       }
-      return { ok: true, fallidos: [] };
+      return { ok: true, fallidos: [], detalle: resultados.map(function (r) { return r.detalle; }) };
     };
+    /* [T2-B15] Ya no usa _confirmar simple: abre el desplegable con
+       ítems (aceptados/rechazados), cantidades y precio de compra. Lo
+       rechazado se repone al stock al confirmar. */
     Devoluciones.marcarAcreditada = async function (id) {
       await _refrescarDevoluciones();
       var dev = Devoluciones.obtener(id);
@@ -42301,27 +42664,12 @@ async function _safeLocalStorageRemove(key) {
         _reportarError('E-DEV-003', { detalles: { devolucion_id: id } });
         return;
       }
-      if (!await _confirmar('¿Marcar esta devolución como acreditada por el proveedor?')) return;
-      try {
-        var fecha = Date.now();
-        var res = await Data.update('devoluciones', id, {
-          estado: 'acreditado',
-          fecha_acreditacion: fecha
-        });
-        if (!_fuePersistido(res)) {
-          _reportarError('E-DATA-001', { detalles: { contexto: 'acreditar_devolucion', id: id } });
-          _toast('No se pudo acreditar', 'error');
-          return;
-        }
-        dev.estado = 'acreditado';
-        dev.fecha_acreditacion = fecha;
-        Devoluciones.renderLista();
-        _toast('Devolución acreditada', 'success');
-      } catch (e) {
-        console.error('[Devoluciones] Error al acreditar:', e);
-        _reportarError('E-DATA-001', { detalles: { mensaje: e.message } });
-        _toast('Error al actualizar', 'error');
+      if (dev.estado !== 'pendiente') {
+        _toast('La devolución ya fue procesada', 'info');
+        return;
       }
+      await _refrescarProductos();
+      _recAbrir('DEV', dev);
     };
     Devoluciones.cancelar = async function (id) {
       await _refrescarDevoluciones();
@@ -42344,6 +42692,546 @@ async function _safeLocalStorageRemove(key) {
     };
     Devoluciones.filtrar = function () {
       Devoluciones.renderLista();
+    };
+
+    /* ═══════════════════════════════════════════════════════════════
+       [T2-B15] CONFIRMACIÓN DE ENTREGA — motor único (modo PED/DEV)
+       PED: ítems del pedido con checkbox (entregados), cantidad
+            entregada editable, precio de compra precargado y filas de
+            vencimiento (Σ = entregada). Al confirmar: crea los lotes
+            en Stock (batch, con rollback) y persiste estado +
+            snapshot `recepcion`.
+       DEV: ítems de la devolución con checkbox (aceptados por el
+            proveedor). Lo NO aceptado se repone al stock (lote
+            original si sigue vivo, si no lote nuevo con su vencimiento
+            del snapshot `lotes_descontados`). Persiste
+            `fecha_acreditacion` + snapshot `entrega`.
+       ═══════════════════════════════════════════════════════════════ */
+    var _recCtx = null;
+    var _recBound = false;
+
+    function _recHoyIso() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function _recUnidadTxt(esPesable) {
+      return esPesable ? 'kg' : 'u';
+    }
+
+    function _recAbrir(modo, doc) {
+      var prov = Proveedores.obtener(doc.proveedor_id);
+      _recCtx = {
+        modo: modo,
+        id: doc.id,
+        doc: doc,
+        notas: '',
+        items: (doc.items || []).map(function (it, idx) {
+          var prod = _productos.find(function (p) { return p.id === it.productoId; });
+          var esKg = _esPesableB15(prod);
+          var precio = modo === 'PED'
+            ? (parseFloat(it.precioUnitario) || _precioCompraDe(prod) || 0)
+            : (parseFloat(it.precio_compra) || _precioCompraDe(prod) || 0);
+          return {
+            idx: idx,
+            prodId: it.productoId,
+            nombre: it.productoNombre || it.nombre || 'Producto',
+            esPesable: esKg,
+            cantPedida: parseFloat(it.cantidad) || 0,
+            cantEntregada: parseFloat(it.cantidad) || 0,
+            precio: precio,
+            checked: true,
+            motivo: it.motivo || '',
+            /* Snapshot de devolución: de qué lotes salió la mercadería. */
+            lotesDescontados: Array.isArray(it.lotes_descontados)
+              ? it.lotes_descontados.slice() : [],
+            vencs: modo === 'PED'
+              ? [{ fecha: null, cant: parseFloat(it.cantidad) || 0 }]
+              : []
+          };
+        })
+      };
+      var titulo = document.getElementById('p07-recepcion-titulo');
+      if (titulo) {
+        titulo.textContent = modo === 'PED'
+          ? '📦 Confirmar entrega del pedido'
+          : '📦 Confirmar entrega al proveedor';
+      }
+      var meta = document.getElementById('p07-rec-meta');
+      if (meta) {
+        meta.textContent = (prov ? prov.nombre : 'Proveedor eliminado') +
+          ' · ' + App.formatearFechaHora(doc.fecha || Date.now()) +
+          (modo === 'PED'
+            ? ' · Nº ' + String(doc.id || '').slice(-6)
+            : ' · Devolución');
+      }
+      var notas = document.getElementById('p07-rec-notas');
+      if (notas) notas.value = '';
+      _recRender();
+      _recBindUnaVez();
+      _abrirModal('modal-p07-recepcion');
+    }
+
+    function _recRender() {
+      var cont = document.getElementById('p07-rec-lista');
+      if (!cont || !_recCtx) return;
+      var modo = _recCtx.modo;
+      cont.innerHTML = _recCtx.items.map(function (it, i) {
+        var unidad = _recUnidadTxt(it.esPesable);
+        var head =
+          '<div class="p07-rec-head">' +
+          '<label class="p07-rec-check">' +
+          '<input type="checkbox" data-rec-check="' + i + '"' + (it.checked ? ' checked' : '') + '> ' +
+          (modo === 'PED' ? 'Entregado' : 'Aceptado por el proveedor') +
+          '</label>' +
+          '<span class="p07-rec-nombre">' + _escapeHtml(it.nombre) + '</span>' +
+          '</div>';
+        var sub = '<div class="p07-rec-sub">' +
+          'Pedido: ' + _fmtCantB15(it.cantPedida) + ' ' + unidad +
+          (it.motivo ? ' · Motivo: ' + _escapeHtml(it.motivo) : '') +
+          (it.lotesDescontados.length
+            ? ' · Lotes: ' + it.lotesDescontados.map(function (l) {
+                return _escapeHtml(String(l.fecha_vencimiento || 'S/V')) +
+                  ' (' + _fmtCantB15(l.cantidad_descontada) + ')';
+              }).join(', ')
+            : '') +
+          '</div>';
+        var campos =
+          '<div class="p07-rec-row">' +
+          '<div class="input-group">' +
+          '<label>Cantidad ' + (modo === 'PED' ? 'entregada' : 'devuelta') + ' (' + unidad + ')</label>' +
+          '<input type="number" data-rec-cant="' + i + '" min="0.001" step="any" value="' + it.cantEntregada + '">' +
+          '</div>' +
+          '<div class="input-group">' +
+          '<label>Precio de compra ' + (it.esPesable ? '($/kg)' : '($)') + '</label>' +
+          '<input type="number" data-rec-precio="' + i + '" min="0" step="0.01" value="' + it.precio + '">' +
+          '</div>' +
+          '</div>';
+        var vencHtml = '';
+        if (modo === 'PED') {
+          var suma = it.vencs.reduce(function (s, v) { return s + (parseFloat(v.cant) || 0); }, 0);
+          var clase = Math.abs(suma - it.cantEntregada) < 0.001 ? 'ok' : 'error';
+          vencHtml =
+            '<div class="p07-rec-venc">' +
+            '<div class="p07-rec-sub">Vencimientos: una fila por fecha. Dejá la fecha vacía si ese lote no vence.</div>' +
+            it.vencs.map(function (v, vi) {
+              return '<div class="p07-rec-venc-fila">' +
+                '<input type="date" data-rec-vfecha="' + i + '" data-rec-vidx="' + vi + '" value="' + (v.fecha || '') + '">' +
+                '<input type="number" data-rec-vcant="' + i + '" data-rec-vidx="' + vi + '" min="0.001" step="any" placeholder="Cant." value="' + v.cant + '">' +
+                '<button type="button" class="btn-icon" data-rec-vquitar="' + i + '" data-rec-vidx="' + vi + '" title="Quitar esta fecha">✕</button>' +
+                '</div>';
+            }).join('') +
+            '<button type="button" class="btn btn-secondary btn-small" data-rec-vadd="' + i + '" style="width:auto;">+ Agregar fecha</button>' +
+            '<div class="p07-rec-suma ' + clase + '" data-rec-suma="' + i + '">Σ = ' +
+            _fmtCantB15(suma) + ' de ' + _fmtCantB15(it.cantEntregada) + ' ' + unidad + '</div>' +
+            '</div>';
+        }
+        return '<div class="p07-rec-item' + (it.checked ? '' : ' rechazado') + '" data-rec-item="' + i + '">' +
+          head + sub + campos + vencHtml +
+          '</div>';
+      }).join('');
+    }
+
+    function _recBindUnaVez() {
+      if (_recBound) return;
+      _recBound = true;
+      var modal = document.getElementById('modal-p07-recepcion');
+      if (!modal) return;
+      modal.querySelectorAll('[data-p07-rec-cerrar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          _recCtx = null;
+          _cerrarModal('modal-p07-recepcion');
+        });
+      });
+      var btnOk = document.getElementById('p07-btn-rec-confirmar');
+      if (btnOk) {
+        btnOk.addEventListener('click', function () { _recConfirmar(); });
+      }
+      /* Delegación: checkboxes, cantidades, precios y filas de vencimiento. */
+      modal.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.dataset && t.dataset.recCheck !== undefined) {
+          var i1 = parseInt(t.dataset.recCheck, 10);
+          if (_recCtx && _recCtx.items[i1]) {
+            _recCtx.items[i1].checked = t.checked;
+            var div1 = modal.querySelector('[data-rec-item="' + i1 + '"]');
+            if (div1) div1.classList.toggle('rechazado', !t.checked);
+          }
+        }
+      });
+      modal.addEventListener('input', function (e) {
+        if (!_recCtx) return;
+        var t = e.target;
+        var d = t.dataset || {};
+        if (d.recCant !== undefined) {
+          var i2 = parseInt(d.recCant, 10);
+          if (_recCtx.items[i2]) {
+            _recCtx.items[i2].cantEntregada = parseFloat(t.value) || 0;
+            if (_recCtx.modo === 'PED') _recRecalcSuma(i2);
+          }
+        } else if (d.recPrecio !== undefined) {
+          var i3 = parseInt(d.recPrecio, 10);
+          if (_recCtx.items[i3]) _recCtx.items[i3].precio = parseFloat(t.value) || 0;
+        } else if (d.recVcant !== undefined) {
+          var i4 = parseInt(d.recVcant, 10);
+          var vi4 = parseInt(d.recVidx, 10);
+          if (_recCtx.items[i4] && _recCtx.items[i4].vencs[vi4]) {
+            _recCtx.items[i4].vencs[vi4].cant = parseFloat(t.value) || 0;
+            _recRecalcSuma(i4);
+          }
+        } else if (d.recVfecha !== undefined) {
+          var i5 = parseInt(d.recVfecha, 10);
+          var vi5 = parseInt(d.recVidx, 10);
+          if (_recCtx.items[i5] && _recCtx.items[i5].vencs[vi5]) {
+            _recCtx.items[i5].vencs[vi5].fecha = t.value || null;
+          }
+        }
+      });
+      modal.addEventListener('click', function (e) {
+        if (!_recCtx) return;
+        var t = e.target.closest('[data-rec-vadd],[data-rec-vquitar]');
+        if (!t) return;
+        if (t.dataset.recVadd !== undefined) {
+          var i6 = parseInt(t.dataset.recVadd, 10);
+          if (_recCtx.items[i6]) {
+            _recCtx.items[i6].vencs.push({ fecha: null, cant: 0 });
+            _recRender();
+          }
+        } else if (t.dataset.recVquitar !== undefined) {
+          var i7 = parseInt(t.dataset.recVquitar, 10);
+          var vi7 = parseInt(t.dataset.recVidx, 10);
+          if (_recCtx.items[i7] && _recCtx.items[i7].vencs[vi7]) {
+            _recCtx.items[i7].vencs.splice(vi7, 1);
+            if (_recCtx.items[i7].vencs.length === 0) {
+              _recCtx.items[i7].vencs.push({ fecha: null, cant: 0 });
+            }
+            _recRender();
+          }
+        }
+      });
+    }
+
+    /* [T2-B15] Bindeo desde la carga: los botones de cierre y la
+       delegación de eventos quedan activos aunque el modal se abra
+       por cualquier camino. Idempotente vía _recBound. */
+    _recBindUnaVez();
+
+    function _recRecalcSuma(i) {
+      if (!_recCtx || !_recCtx.items[i]) return;
+      var it = _recCtx.items[i];
+      var suma = it.vencs.reduce(function (s, v) { return s + (parseFloat(v.cant) || 0); }, 0);
+      var el = document.querySelector('[data-rec-suma="' + i + '"]');
+      if (el) {
+        var clase = Math.abs(suma - it.cantEntregada) < 0.001 ? 'ok' : 'error';
+        el.className = 'p07-rec-suma ' + clase;
+        el.textContent = 'Σ = ' + _fmtCantB15(suma) + ' de ' +
+          _fmtCantB15(it.cantEntregada) + ' ' + _recUnidadTxt(it.esPesable);
+      }
+    }
+
+    async function _recConfirmar() {
+      if (!_recCtx) return;
+      var ctx = _recCtx;
+      var notasEl = document.getElementById('p07-rec-notas');
+      var notas = notasEl ? notasEl.value.trim() : '';
+      var btn = document.getElementById('p07-btn-rec-confirmar');
+      var btnTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Confirmando...'; }
+      try {
+        if (ctx.modo === 'PED') await _recConfirmarPED(ctx, notas);
+        else await _recConfirmarDEV(ctx, notas);
+        _recCtx = null;
+        _cerrarModal('modal-p07-recepcion');
+      } catch (e) {
+        console.error('[B15] Error al confirmar entrega:', e);
+        _toast(e && e.message ? e.message : 'Error al confirmar la entrega', 'error', 6000);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = btnTxt; }
+      }
+    }
+
+    async function _recConfirmarPED(ctx, notas) {
+      var entregas = [];
+      for (var i = 0; i < ctx.items.length; i++) {
+        var it = ctx.items[i];
+        if (!it.checked) continue;
+        if (!((parseFloat(it.cantEntregada) || 0) > 0)) {
+          throw new Error('La cantidad entregada de "' + it.nombre + '" debe ser mayor a cero');
+        }
+        if (!((parseFloat(it.precio) || 0) > 0)) {
+          throw new Error('Falta el precio de compra de "' + it.nombre + '"');
+        }
+        var filas = it.vencs.filter(function (v) { return (parseFloat(v.cant) || 0) > 0; });
+        if (filas.length === 0) {
+          filas = [{ fecha: null, cant: it.cantEntregada }];
+        }
+        var suma = filas.reduce(function (s, v) { return s + (parseFloat(v.cant) || 0); }, 0);
+        if (Math.abs(suma - it.cantEntregada) > 0.001) {
+          throw new Error('Los vencimientos de "' + it.nombre + '" suman ' +
+            _fmtCantB15(suma) + ' y la entrega es ' + _fmtCantB15(it.cantEntregada));
+        }
+        if (it.cantEntregada > it.cantPedida + 0.001) {
+          _toast('"' + it.nombre + '": llegó de más (' + _fmtCantB15(it.cantEntregada) +
+            ' de ' + _fmtCantB15(it.cantPedida) + '). Se registra igual.', 'warning', 5000);
+        }
+        entregas.push({
+          prodId: it.prodId,
+          nombre: it.nombre,
+          precio: parseFloat(it.precio) || 0,
+          vencs: filas.map(function (v) { return { fecha: v.fecha || null, cant: parseFloat(v.cant) || 0 }; })
+        });
+      }
+      if (entregas.length === 0) {
+        throw new Error('No marcaste ningún producto como entregado');
+      }
+      /* (a) Altas de stock batch con rollback. */
+      var alta = await _recAltaLotes(entregas);
+      if (!alta.ok) {
+        throw new Error('No se pudo actualizar el stock (' + alta.fallidos.join(', ') + '). Nada quedó a mitad de camino.');
+      }
+      /* (b) Persistencia del estado + snapshot de recepción. */
+      var ahora = Date.now();
+      var recepcion = {
+        fecha: ahora,
+        notas: notas,
+        items: ctx.items.map(function (it) {
+          return {
+            productoId: it.prodId,
+            nombre: it.nombre,
+            cantPedida: it.cantPedida,
+            cantEntregada: it.cantEntregada,
+            es_pesable: it.esPesable,
+            unidad: _recUnidadTxt(it.esPesable),
+            precio_compra: it.precio,
+            entregado: it.checked,
+            vencimientos: it.vencs.map(function (v) {
+              return { fecha: v.fecha || null, cant: parseFloat(v.cant) || 0 };
+            })
+          };
+        })
+      };
+      var res = await Data.update('pedidos', ctx.id, {
+        estado: 'recibido',
+        fecha_recepcion: ahora,
+        recepcion: recepcion
+      });
+      if (!_fuePersistido(res)) {
+        _reportarError('E-DATA-001', { detalles: { contexto: 'confirmar_entrega_pedido', id: ctx.id } });
+        _toast('El stock se actualizó, pero el estado del pedido no se pudo guardar. Revisá tu conexión.', 'error', 7000);
+        return;
+      }
+      var doc = _pedidos.find(function (p) { return p.id === ctx.id; });
+      if (doc) {
+        doc.estado = 'recibido';
+        doc.fecha_recepcion = ahora;
+        doc.recepcion = recepcion;
+      }
+      Pedidos.renderLista();
+      _toast('Entrega confirmada: stock actualizado y pedido marcado como recibido', 'success', 5000);
+    }
+
+    async function _recConfirmarDEV(ctx, notas) {
+      var rechazados = [];
+      for (var i = 0; i < ctx.items.length; i++) {
+        var it = ctx.items[i];
+        if (!it.checked) {
+          if (!((parseFloat(it.cantEntregada) || 0) > 0)) {
+            throw new Error('La cantidad de "' + it.nombre + '" debe ser mayor a cero');
+          }
+          rechazados.push({
+            prodId: it.prodId,
+            nombre: it.nombre,
+            cantidad: parseFloat(it.cantEntregada) || 0,
+            lotesDescontados: it.lotesDescontados
+          });
+        }
+      }
+      /* (a) Reposición al stock de lo rechazado, con rollback por ítem. */
+      for (var r = 0; r < rechazados.length; r++) {
+        var rep = await Devoluciones._reponerStock(
+          rechazados[r].prodId,
+          rechazados[r].cantidad,
+          rechazados[r].lotesDescontados
+        );
+        if (!rep.ok) {
+          throw new Error('No se pudo reponer el stock de "' + rechazados[r].nombre +
+            '" (lo rechazado sigue descontado). Probá de nuevo.');
+        }
+      }
+      /* (b) Persistencia del estado + snapshot de entrega. */
+      var ahora = Date.now();
+      var entrega = {
+        fecha: ahora,
+        notas: notas,
+        aceptados: ctx.items.filter(function (it) { return it.checked; }).map(function (it) {
+          return {
+            productoId: it.prodId,
+            nombre: it.nombre,
+            cantidad: parseFloat(it.cantEntregada) || 0,
+            es_pesable: it.esPesable,
+            unidad: _recUnidadTxt(it.esPesable),
+            precio_compra: it.precio
+          };
+        }),
+        rechazados: rechazados.map(function (x) {
+          return { productoId: x.prodId, nombre: x.nombre, cantidad: x.cantidad };
+        }),
+        totalAceptado: ctx.items.filter(function (it) { return it.checked; })
+          .reduce(function (s, it) {
+            return s + (parseFloat(it.cantEntregada) || 0) * (parseFloat(it.precio) || 0);
+          }, 0)
+      };
+      var res = await Data.update('devoluciones', ctx.id, {
+        estado: 'acreditado',
+        fecha_acreditacion: ahora,
+        entrega: entrega
+      });
+      if (!_fuePersistido(res)) {
+        _reportarError('E-DATA-001', { detalles: { contexto: 'confirmar_entrega_dev', id: ctx.id } });
+        _toast('La reposición se hizo, pero el estado no se pudo guardar. Revisá tu conexión.', 'error', 7000);
+        return;
+      }
+      var doc = _devoluciones.find(function (d) { return d.id === ctx.id; });
+      if (doc) {
+        doc.estado = 'acreditado';
+        doc.fecha_acreditacion = ahora;
+        doc.entrega = entrega;
+      }
+      Devoluciones.renderLista();
+      _toast(entrega.rechazados.length
+        ? 'Entrega confirmada: aceptadas $' + entrega.totalAceptado.toFixed(2) +
+          ' · lo rechazado volvió al stock'
+        : 'Entrega confirmada: devolución acreditada por el proveedor', 'success', 5500);
+    }
+
+    /* Altas de stock batch (una escritura por producto, sin N toasts).
+       Absorbe el déficit negativo solo en la primera fila, igual que
+       CoreStockAPI.agregarStock. Rollback total si una escritura falla. */
+    async function _recAltaLotes(entregas) {
+      var hechos = [];
+      for (var i = 0; i < entregas.length; i++) {
+        var e = entregas[i];
+        var prod = _productos.find(function (p) { return p.id === e.prodId; });
+        if (!prod) continue;
+        var snapshot = {
+          lotes: (prod.lotes || []).slice(),
+          stock: prod.stock_total,
+          precio: prod.precio_compra
+        };
+        try {
+          if (!Array.isArray(prod.lotes)) prod.lotes = [];
+          for (var j = 0; j < e.vencs.length; j++) {
+            var fila = e.vencs[j];
+            var cant = parseFloat(fila.cant) || 0;
+            if (cant <= 0) continue;
+            var deficit = Math.min(0, parseFloat(prod.stock_total) || 0);
+            var cantLote = cant + (j === 0 ? deficit : 0);
+            if (cantLote > 0) {
+              prod.lotes.push({
+                id: App.generarId('lote'),
+                fecha_ingreso: _recHoyIso(),
+                fecha_vencimiento: fila.fecha || null,
+                cantidad: cantLote,
+                precio_compra: parseFloat(e.precio) || 0
+              });
+            }
+            prod.stock_total = _sumarLotes(prod.lotes);
+          }
+          if ((parseFloat(e.precio) || 0) > 0) prod.precio_compra = parseFloat(e.precio);
+          var res = await Data.update('productos', prod.id, {
+            lotes: prod.lotes,
+            stock_total: prod.stock_total,
+            precio_compra: prod.precio_compra,
+            fecha_actualizacion: Date.now()
+          });
+          if (!_fuePersistido(res)) throw new Error('escritura no confirmada');
+          hechos.push({ prodId: prod.id, snapshot: snapshot });
+        } catch (err) {
+          /* Rollback de este producto y de los ya escritos. */
+          prod.lotes = snapshot.lotes;
+          prod.stock_total = snapshot.stock;
+          prod.precio_compra = snapshot.precio;
+          for (var k = hechos.length - 1; k >= 0; k--) {
+            var prev = hechos[k];
+            var p2 = _productos.find(function (x) { return x.id === prev.prodId; });
+            if (p2 && prev.snapshot) {
+              p2.lotes = prev.snapshot.lotes;
+              p2.stock_total = prev.snapshot.stock;
+              p2.precio_compra = prev.snapshot.precio;
+              try {
+                await Data.update('productos', p2.id, {
+                  lotes: p2.lotes,
+                  stock_total: p2.stock_total,
+                  precio_compra: p2.precio_compra,
+                  fecha_actualizacion: Date.now()
+                });
+              } catch (eRoll) { console.warn('[B15] Rollback de', p2.id, 'falló:', eRoll); }
+            }
+          }
+          if (window.Stock && typeof Stock.refrescar === 'function') {
+            try { Stock.refrescar(); } catch (eRef) {}
+          }
+          return { ok: false, fallidos: [e.nombre || 'producto'], motivo: err && err.message };
+        }
+      }
+      return { ok: true };
+    }
+
+    /* [T2-B15 · 2.13] Reposición de lo rechazado: primero devuelve al
+       lote original (por snapshot `lotes_descontados`); si el lote ya
+       se consumió, crea uno nuevo con su vencimiento y precio. */
+    Devoluciones._reponerStock = async function (prodId, cantidad, lotesDescontados) {
+      var prod = _productos.find(function (p) { return p.id === prodId; });
+      if (!prod) return { ok: false, motivo: 'producto_no_encontrado' };
+      var restante = parseFloat(cantidad) || 0;
+      if (restante <= 0) return { ok: true };
+      var lotesOriginales = (prod.lotes || []).slice();
+      var stockOriginal = prod.stock_total;
+      try {
+        if (!Array.isArray(prod.lotes)) prod.lotes = [];
+        var detalle = Array.isArray(lotesDescontados) ? lotesDescontados.slice() : [];
+        for (var i = 0; i < detalle.length && restante > 0; i++) {
+          var snap = detalle[i];
+          var cant = Math.min(parseFloat(snap.cantidad_descontada) || 0, restante);
+          if (cant <= 0) continue;
+          var lote = prod.lotes.find(function (l) {
+            return String(l.id) === String(snap.loteId);
+          });
+          if (lote) {
+            lote.cantidad = (parseFloat(lote.cantidad) || 0) + cant;
+          } else {
+            prod.lotes.push({
+              id: App.generarId('lote'),
+              fecha_ingreso: _recHoyIso(),
+              fecha_vencimiento: snap.fecha_vencimiento || null,
+              cantidad: cant,
+              precio_compra: parseFloat(snap.precio_compra) || 0
+            });
+          }
+          restante -= cant;
+        }
+        if (restante > 0) {
+          prod.lotes.push({
+            id: App.generarId('lote'),
+            fecha_ingreso: _recHoyIso(),
+            fecha_vencimiento: null,
+            cantidad: restante,
+            precio_compra: 0
+          });
+          restante = 0;
+        }
+        prod.stock_total = _sumarLotes(prod.lotes);
+        var res = await Data.update('productos', prod.id, {
+          lotes: prod.lotes,
+          stock_total: prod.stock_total,
+          fecha_actualizacion: Date.now()
+        });
+        if (!_fuePersistido(res)) throw new Error('escritura no confirmada');
+        return { ok: true };
+      } catch (e) {
+        prod.lotes = lotesOriginales;
+        prod.stock_total = stockOriginal;
+        return { ok: false, motivo: e && e.message };
+      }
     };
     function _configurarListenersProveedores() {
       var buscar = document.getElementById('p07-buscar');
@@ -43246,7 +44134,14 @@ function _genId(prefix) {
     return '10mm'; /* A4 */
   }
 
-  function _paddingBody(tamano) {
+
+  /* [F3A-PAGE] @page con alto auto: recorta la hoja al contenido en
+   * térmicas (sin hoja gigante ni página en blanco al final). A4
+   * mantiene su tamaño fijo. Compañero de _margenPage. */
+  function _cssPageSize(tamano) {
+    var t = _papelSeguro(tamano);
+    return (t === 'A4') ? 'A4' : t + 'mm auto';
+  }  function _paddingBody(tamano) {
     return (_papelSeguro(tamano) === 'A4') ? '5mm' : '2mm';
   }
 
@@ -43361,6 +44256,71 @@ function _genId(prefix) {
   }
 
   /* ═══════════════════════════════════════════════════════════ */
+
+  /* [F3B-IFRAME] Impresión por iframe oculto: sin pestaña nueva ni
+   * ventana popup (los navegadores Android abrían una pestaña por
+   * cada ruta de impresión). El diálogo del sistema sigue apareciendo
+   * (es del SO). Devuelve Promise<boolean>: true si el print se
+   * disparó; false ante cualquier fallo → el caller conserva su
+   * camino viejo de ventana como respaldo (reversión por ruta). */
+  function _imprimirIframe(html, tamano) {
+    return new Promise(function (resolve) {
+      var asentado = false;
+      var iframe = null;
+      function _limpiar() {
+        try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {}
+      }
+      function _terminar(ok) {
+        if (asentado) return;
+        asentado = true;
+        clearTimeout(timeout);
+        _limpiar();
+        resolve(ok);
+      }
+      var timeout = setTimeout(function () { _terminar(false); }, 30000);
+      try {
+        var papel = _papelSeguro(tamano || (Impresora && Impresora.config && Impresora.config.tamano_papel));
+        var ancho = _popupAncho(papel);
+        iframe = document.createElement('iframe');
+        iframe.setAttribute('aria-hidden', 'true');
+        iframe.setAttribute('title', 'impresion');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = Math.min(ancho, 900) + 'px';
+        iframe.style.height = '600px';
+        iframe.style.border = '0';
+        iframe.style.visibility = 'hidden';
+        iframe.style.opacity = '0';
+        iframe.onload = function () {
+          setTimeout(function () {
+            var ok = false;
+            try {
+              var win = iframe.contentWindow;
+              if (win && win.document && win.document.body) {
+                win.focus();
+                win.print();
+                ok = true;
+              }
+            } catch (ePrint) {
+              console.warn('[B16] iframe print falló:', ePrint);
+            }
+            setTimeout(function () { _terminar(ok); }, 400);
+          }, 250);
+        };
+        iframe.onerror = function () { _terminar(false); };
+        document.body.appendChild(iframe);
+        iframe.srcdoc = html;
+      } catch (e) {
+        console.warn('[B16] _imprimirIframe error:', e);
+        _terminar(false);
+      }
+    });
+  }
+  /* Consumidores externos (B07 turno, B15 pedidos) reutilizan la
+   * misma utilidad; si B16 aún no cargó, cada caller usa su camino
+   * de ventana. */
+  window.__impresoraIframeComun = _imprimirIframe;
   /* 3. HELPERS COMPARTIDOS (contrato __B16_HELPERS__)           */
   /* ═══════════════════════════════════════════════════════════ */
   window.__B16_HELPERS__ = {
@@ -43472,6 +44432,10 @@ function _genId(prefix) {
     negritas: false,
     tipo_comprobante: 'ticket',
     modo_fiscal: 'particular',
+    /* [F2-LEYENDA] Mostrar «DOCUMENTO NO VÁLIDO COMO FACTURA» en
+     * tickets de modo particular/no fiscal. Default apagado (P1 del
+     * plan General); migración silenciosa: config sin la clave → false. */
+    mostrar_leyenda_no_valido: false,
     orden_encabezado: ['logo', 'nombre', 'ubicacion', 'telefono', 'horarios'],
     orden_pie: ['mensaje_pie', 'fecha', 'numero']
   };
@@ -43488,6 +44452,25 @@ function _genId(prefix) {
    * arrays de orden comparten referencia con `_defaultsImpresora`.
    * Cualquier mutación en una instancia contamina los defaults
    * globales y se filtra entre comercios. */
+
+  /* [R1-LOGO] Re-agrega elementos default ausentes de AMBAS zonas
+   * (encabezado y pie) en su posición default. La UI no permite
+   * borrar elementos (solo mover), así que la ausencia es siempre
+   * artefacto legacy: dejaba el logo fuera de preview y ticket
+   * aunque config.logo existiera. */
+  function _repararOrdenesEncabezado(cfg) {
+    var defaults = ['logo', 'nombre', 'ubicacion', 'telefono', 'horarios'];
+    var enc = Array.isArray(cfg.orden_encabezado) ? cfg.orden_encabezado : [];
+    var pie = Array.isArray(cfg.orden_pie) ? cfg.orden_pie : [];
+    defaults.forEach(function (elem, idx) {
+      if (enc.indexOf(elem) !== -1 || pie.indexOf(elem) !== -1) return;
+      var pos = Math.min(idx, enc.length);
+      enc.splice(pos, 0, elem);
+    });
+    if (pie.indexOf('mensaje_pie') === -1) pie.unshift('mensaje_pie');
+    cfg.orden_encabezado = enc;
+    cfg.orden_pie = pie;
+  }
   function _cloneConfigImpresora(base) {
     var b = (base && typeof base === 'object') ? base : {};
     var cfg = Object.assign({}, _defaultsImpresora, b);
@@ -43506,6 +44489,8 @@ function _genId(prefix) {
     cfg.orden_pie = Array.isArray(b.orden_pie)
       ? b.orden_pie.slice()
       : _defaultsImpresora.orden_pie.slice();
+    /* [R1-LOGO] Normalización al cargar y en cada clonado. */
+    _repararOrdenesEncabezado(cfg);
     return cfg;
   }
 
@@ -43712,6 +44697,8 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     c.ubicacion          = _valorInput('p08-ubicacion', c.ubicacion);
     c.telefono           = _valorInput('p08-telefono', c.telefono);
     c.mostrar_horarios   = _checkedInput('p08-mostrar-horarios', c.mostrar_horarios);
+    /* [F2-LEYENDA] Estado del casillero (default apagado). */
+    c.mostrar_leyenda_no_valido = _checkedInput('p08-mostrar-leyenda', c.mostrar_leyenda_no_valido === true);
     c.mensaje_pie        = _valorInput('p08-mensaje-pie', c.mensaje_pie);
     c.mostrar_fecha      = _checkedInput('p08-mostrar-fecha', c.mostrar_fecha);
     c.mostrar_numero     = _checkedInput('p08-mostrar-numero', c.mostrar_numero);
@@ -43720,13 +44707,12 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     c.fuente             = _fuenteSegura(_valorInput('p08-fuente', c.fuente));
     c.negritas           = _checkedInput('p08-negritas', c.negritas);
     c.tipo_comprobante   = _valorInput('p08-tipo-comprobante', c.tipo_comprobante);
-    /* [C4-I4] El orden guardado siempre incluye 'horarios': si el
-     * usuario lo sacó del preview por drag&drop y la config quedó
-     * sin él, se re-agrega al final para que el render del ticket
-     * tenga dónde mostrar los horarios encendidos. */
-    if (Array.isArray(c.orden_encabezado) && c.orden_encabezado.indexOf('horarios') === -1) {
-      c.orden_encabezado.push('horarios');
-    }
+    /* [C4-I4] + [R1-LOGO] El orden guardado siempre incluye TODOS
+     * los elementos default (horarios y logo incluidos): si el
+     * usuario los sacó del preview por drag&drop y la config quedó
+     * sin ellos, se re-agregan en su posición default para que el
+     * render del preview/ticket tenga dónde mostrarlos. */
+    _repararOrdenesEncabezado(c);
     /* [B05-C8] Datos obligatorios del comprobante. */
     c.comp_destinatario   = _valorInput('p08-comp-destinatario', c.comp_destinatario || '');
     c.comp_dest_domicilio = _valorInput('p08-comp-dest-domicilio', c.comp_dest_domicilio || '');
@@ -43835,8 +44821,10 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     'p08-tamano-letra', 'p08-negritas', 'p08-tipo-comprobante',
     'p08-comp-destinatario', 'p08-comp-dest-domicilio', 'p08-comp-firma',
     'p08-logo', 'p08-btn-eliminar-logo', 'p08-impresora-detectada',
-    'p08-btn-detectar', 'p08-btn-ticket-prueba', 'p08-btn-agrupar',
-    'p08-btn-desagrupar'
+    'p08-btn-detectar', 'p08-btn-ticket-prueba',
+    /* [R2/R4] El switch de agrupación y el checkbox de la leyenda
+     * reemplazan a los viejos botones agrupar/desagrupar. */
+    'p08-horarios-agrupados-switch', 'p08-mostrar-leyenda'
   ];
 
   function _aplicarEstadoMaestroImpresora() {
@@ -43895,6 +44883,10 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     _setVal('p08-ubicacion', c.ubicacion);
     _setVal('p08-telefono', c.telefono);
     _setChecked('p08-mostrar-horarios', c.mostrar_horarios);
+    /* [R2-HORARIOS] Estado del switch exclusivo de agrupación. */
+    _setChecked('p08-horarios-agrupados-switch', c.horarios_agrupados === true);
+    /* [F2-LEYENDA] Restaurar el casillero de la leyenda fiscal. */
+    _setChecked('p08-mostrar-leyenda', c.mostrar_leyenda_no_valido === true);
     _setVal('p08-mensaje-pie', c.mensaje_pie);
     _setChecked('p08-mostrar-fecha', c.mostrar_fecha);
     _setChecked('p08-mostrar-numero', c.mostrar_numero);
@@ -44114,16 +45106,16 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }
   }
 
-  Impresora.agruparHorarios = function () {
-    Impresora.config.horarios_agrupados = true;
-    _toast('Días agrupados', 'info');
+  /* [R2-HORARIOS] Un solo handler del switch exclusivo. Los viejos
+   * agruparHorarios/desagruparHorarios quedan como wrappers (por si
+   * algún consumidor externo los llama). */
+  Impresora.setHorariosAgrupados = function (valor) {
+    Impresora.config.horarios_agrupados = !!valor;
+    _toast(valor ? 'Días agrupados' : 'Días desagrupados', 'info');
     Impresora.actualizarPreview();
   };
-  Impresora.desagruparHorarios = function () {
-    Impresora.config.horarios_agrupados = false;
-    _toast('Días desagrupados', 'info');
-    Impresora.actualizarPreview();
-  };
+  Impresora.agruparHorarios = function () { Impresora.setHorariosAgrupados(true); };
+  Impresora.desagruparHorarios = function () { Impresora.setHorariosAgrupados(false); };
 
   /* ─── Impresora del sistema ──────────────────────────────── */
   Impresora.detectarImpresoras = async function () {
@@ -44364,12 +45356,47 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
   }
 
   function _formatearHorarios(c) {
-    return _DIAS_SEMANA.map(function (dia) {
-      var h = c.horarios ? c.horarios[dia] : null;
-      if (!h || !h.activo) return dia + ': CERRADO';
-      var txt = dia + ': ' + h.turno1.inicio + '-' + h.turno1.fin;
-      if (h.dobleTurno) txt += ' / ' + h.turno2.inicio + '-' + h.turno2.fin;
-      return txt;
+    /* [R2-HORARIOS] Agrupación REAL de días iguales (flag
+     * horarios_agrupados, antes decorativo): días consecutivos con
+     * turnos idénticos se colapsan → «Lun a Vie: 08:00-12:00»;
+     * pares no consecutivos → «Sáb y Dom: …». Un solo punto de
+     * cambio: sirve para preview E impresión. */
+    function _txtTurnos(h) {
+      if (!h || !h.activo) return 'CERRADO';
+      var t1 = (h.turno1 && h.turno1.inicio && h.turno1.fin)
+        ? h.turno1.inicio + '-' + h.turno1.fin : '';
+      var t2 = (h.dobleTurno && h.turno2 && h.turno2.inicio && h.turno2.fin)
+        ? h.turno2.inicio + '-' + h.turno2.fin : '';
+      return t1 + (t2 ? ' / ' + t2 : '');
+    }
+    if (!c || !c.horarios_agrupados) {
+      return _DIAS_SEMANA.map(function (dia) {
+        var h = c.horarios ? c.horarios[dia] : null;
+        if (!h || !h.activo) return dia + ': CERRADO';
+        return dia + ': ' + _txtTurnos(h);
+      }).join('\n');
+    }
+    var grupos = [];
+    _DIAS_SEMANA.forEach(function (dia, i) {
+      var clave = _txtTurnos(c.horarios ? c.horarios[dia] : null);
+      var g = grupos.length ? grupos[grupos.length - 1] : null;
+      if (g && g.clave === clave && g.fin === i - 1) {
+        g.fin = i;
+        g.dias.push(dia);
+      } else {
+        grupos.push({ clave: clave, inicio: i, fin: i, dias: [dia] });
+      }
+    });
+    return grupos.map(function (g) {
+      var etiqueta;
+      if (g.dias.length === 1) {
+        etiqueta = g.dias[0];
+      } else if (g.dias.length === 2) {
+        etiqueta = g.dias[0] + ' y ' + g.dias[1];
+      } else {
+        etiqueta = g.dias[0] + ' a ' + g.dias[g.dias.length - 1];
+      }
+      return etiqueta + ': ' + g.clave;
     }).join('\n');
   }
 
@@ -44702,14 +45729,19 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     try {
       if (ventas.length > 0) {
         var html = _generarHTMLMultiplesTickets(ventas.map(function (t) { return t.payload; }));
-        var okPopup = await _conDeteccionPopup(function () {
-          var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
-          if (!ventana) throw new Error('popup bloqueado');
-          ventana.document.write(html);
-          ventana.document.close();
-          ventana.focus();
-          _imprimirVentana(ventana);
-        });
+        /* [F3B-IFRAME] Sin pestaña nueva; la ventana queda como
+         * respaldo si el iframe falla. */
+        var okPopup = await _imprimirIframe(html, Impresora.config && Impresora.config.tamano_papel);
+        if (!okPopup) {
+          okPopup = await _conDeteccionPopup(function () {
+            var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
+            if (!ventana) throw new Error('popup bloqueado');
+            ventana.document.write(html);
+            ventana.document.close();
+            ventana.focus();
+            _imprimirVentana(ventana);
+          });
+        }
         if (!okPopup) {
           _reportarError('E-IMP-001');
         } else {
@@ -44881,17 +45913,29 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     if (_impresoraApagada(true, { tipo: 'venta', payload: venta })) return false;
     try {
       var html = _generarHTMLTicket(venta, Impresora.config);
-      var ventana = window.open('', '_blank',
-        'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
-      if (!ventana) {
-        _reportarError('E-IMP-001');
-        Impresora.agregarACola({ tipo: 'venta', payload: venta });
-        return false;
-      }
-      ventana.document.write(html);
-      ventana.document.close();
-      ventana.focus();
-      _imprimirVentana(ventana);
+      /* [F3B-IFRAME] Sin pestaña nueva. El contrato boolean síncrono
+       * de imprimirTicket se mantiene (B13/B19); si el iframe falla,
+       * respaldo por ventana y, en último caso, cola (E-IMP-001). */
+      _imprimirIframe(html, Impresora.config && Impresora.config.tamano_papel)
+        .then(function (okIframe) {
+          if (okIframe) return;
+          try {
+            var ventana = window.open('', '_blank',
+              'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
+            if (!ventana) {
+              _reportarError('E-IMP-001');
+              Impresora.agregarACola({ tipo: 'venta', payload: venta });
+              return;
+            }
+            ventana.document.write(html);
+            ventana.document.close();
+            ventana.focus();
+            _imprimirVentana(ventana);
+          } catch (eWin) {
+            Impresora.agregarACola({ tipo: 'venta', payload: venta });
+            _reportarError('E-IMP-001', { detalles: { mensaje: (eWin && eWin.message) ? eWin.message : 'desconocido' } });
+          }
+        });
       return true;
     } catch (e) {
       console.error('[Impresora] Error al imprimir:', e);
@@ -44919,7 +45963,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       var cont = _contenidoElemento(elem, c, 'print', venta);
       if (cont) pie += '<div style="text-align:center;">' + cont + '</div>';
     });
-    var leyendaFiscal = modoParticular
+    var leyendaFiscal = (modoParticular && c.mostrar_leyenda_no_valido === true)
       ? '<div style="text-align:center;font-weight:bold;margin-bottom:10px;">DOCUMENTO NO VÁLIDO COMO FACTURA</div>'
       : '';
     var leyendaComprobante = esFiscal
@@ -44927,7 +45971,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       : '';
 
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ticket</title>' +
-      '<style>@page { margin: ' + _margenPage(c.tamano_papel) + '; }' +
+      '<style>@page { size: ' + _cssPageSize(c.tamano_papel) + '; margin: ' + _margenPage(c.tamano_papel) + '; }' +
       'body { font-family: "' + _fuenteSegura(c.fuente) + '", monospace; font-size: ' +
       (parseInt(c.tamano_letra, 10) || 12) + 'px;' +
       (c.negritas ? ' font-weight: bold;' : '') +
@@ -44968,7 +46012,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         var cont = _contenidoElemento(elem, c, 'print', venta);
         if (cont) pie += '<div style="text-align:center;">' + cont + '</div>';
       });
-      var leyendaFiscal = modoParticular
+      var leyendaFiscal = (modoParticular && c.mostrar_leyenda_no_valido === true)
         ? '<div style="text-align:center;font-weight:bold;margin-bottom:10px;">DOCUMENTO NO VÁLIDO COMO FACTURA</div>'
         : '';
       var leyendaComprobante = esFiscal
@@ -44981,7 +46025,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }).join('<div class="page-break"></div>');
 
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Tickets</title>' +
-      '<style>@page { margin: ' + _margenPage(c.tamano_papel) + '; }' +
+      '<style>@page { size: ' + _cssPageSize(c.tamano_papel) + '; margin: ' + _margenPage(c.tamano_papel) + '; }' +
       'body { font-family: "' + _fuenteSegura(c.fuente) + '", monospace; font-size: ' +
       (parseInt(c.tamano_letra, 10) || 12) + 'px;' +
       (c.negritas ? ' font-weight: bold;' : '') +
@@ -45244,14 +46288,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     if (_impresoraApagada(true, { tipo: 'pesable', payload: _pesablesTickets.slice() })) return;
     try {
       var html = _generarHTMLPesables(_pesablesTickets, Impresora.config);
-      var okPopup = await _conDeteccionPopup(function () {
-        var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
-        if (!ventana) throw new Error('popup bloqueado');
-        ventana.document.write(html);
-        ventana.document.close();
-        ventana.focus();
-        _imprimirVentana(ventana);
-      });
+      /* [F3B-IFRAME] Sin pestaña nueva; ventana como respaldo. */
+      var okPopup = await _imprimirIframe(html, Impresora.config && Impresora.config.tamano_papel);
+      if (!okPopup) {
+        okPopup = await _conDeteccionPopup(function () {
+          var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
+          if (!ventana) throw new Error('popup bloqueado');
+          ventana.document.write(html);
+          ventana.document.close();
+          ventana.focus();
+          _imprimirVentana(ventana);
+        });
+      }
       if (!okPopup) {
         _reportarError('E-IMP-001');
         Impresora.agregarACola({ tipo: 'pesable', payload: _pesablesTickets.slice() });
@@ -45321,14 +46369,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     /* [C1-I1] Reimpresión: sin registro duplicado. */
     if (_impresoraApagada(false)) return;
     var html = _generarHTMLPesables(items, Impresora.config);
-    var okPopup = await _conDeteccionPopup(function () {
-      var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
-      if (!ventana) throw new Error('popup bloqueado');
-      ventana.document.write(html);
-      ventana.document.close();
-      ventana.focus();
-      _imprimirVentana(ventana);
-    });
+    /* [F3B-IFRAME] Sin pestaña nueva; ventana como respaldo. */
+    var okPopup = await _imprimirIframe(html, Impresora.config && Impresora.config.tamano_papel);
+    if (!okPopup) {
+      okPopup = await _conDeteccionPopup(function () {
+        var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
+        if (!ventana) throw new Error('popup bloqueado');
+        ventana.document.write(html);
+        ventana.document.close();
+        ventana.focus();
+        _imprimirVentana(ventana);
+      });
+    }
     if (!okPopup) {
       _reportarError('E-IMP-001');
       throw new Error('Popup bloqueado');
@@ -45342,14 +46394,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     if (_impresoraApagada(false)) return;
 
     var html = _generarHTMLPedidoLocal(payload);
-    var ok = await _conDeteccionPopup(function () {
-      var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
-      if (!ventana) throw new Error('popup bloqueado');
-      ventana.document.write(html);
-      ventana.document.close();
-      ventana.focus();
-      _imprimirVentana(ventana);
-    });
+    /* [F3B-IFRAME] Sin pestaña nueva; ventana como respaldo. */
+    var ok = await _imprimirIframe(html, Impresora.config && Impresora.config.tamano_papel);
+    if (!ok) {
+      ok = await _conDeteccionPopup(function () {
+        var ventana = window.open('', '_blank', 'width=' + _popupAncho(Impresora.config && Impresora.config.tamano_papel) + ',height=700');
+        if (!ventana) throw new Error('popup bloqueado');
+        ventana.document.write(html);
+        ventana.document.close();
+        ventana.focus();
+        _imprimirVentana(ventana);
+      });
+    }
 
     if (!ok) {
       Impresora.agregarACola({ tipo: 'pedido', payload: payload });
@@ -45392,7 +46448,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     var thSub  = esTermica ? 'Subt.' : 'Subtotal';
 
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pedido</title>' +
-      '<style>@page { margin: ' + _margenPage(papel) + '; }' +
+      '<style>@page { size: ' + _cssPageSize(papel) + '; margin: ' + _margenPage(papel) + '; }' +
       'body { font-family: "' + _fuenteSegura(Impresora.config && Impresora.config.fuente) + '", monospace; font-size: ' +
       (parseInt(Impresora.config && Impresora.config.tamano_letra, 10) || 12) + 'px;' +
       ' width: ' + _anchoPorTamano(papel) + 'px; padding: ' + _paddingBody(papel) + '; margin: 0 auto; }' +
@@ -45464,8 +46520,6 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       ['p08-btn-guardar',             Impresora.guardarConfig],
       ['p08-btn-ticket-prueba',       Impresora.imprimirTicketPrueba],
       ['p08-btn-eliminar-logo',       Impresora.eliminarLogo],
-      ['p08-btn-agrupar',             Impresora.agruparHorarios],
-      ['p08-btn-desagrupar',          Impresora.desagruparHorarios],
       ['p08-btn-cola-imprimir-todos', Impresora.imprimirTodos],
       ['p08-btn-cola-cancelar-todos', Impresora.cancelarTodos]
     ];
@@ -45497,6 +46551,11 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       });
     }
 
+
+    /* [R2-HORARIOS] Switch exclusivo Agrupar ⇄ Desagrupar. */
+    _bindImp(_el('p08-horarios-agrupados-switch'), 'change', function (e) {
+      Impresora.setHorariosAgrupados(!!(e && e.target && e.target.checked));
+    });
     _bindImp(_el('p08-impresora-detectada'), 'change', Impresora.guardarImpresoraSeleccionada);
 
     var chkNegritas = _el('p08-negritas');
@@ -45511,17 +46570,6 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     _bindImp(_el('p08-close-pesables'), 'click', function () { App.cerrarModal('modal-p08-pesables'); });
     _bindImp(_el('p08-close-pesables-2'), 'click', function () { App.cerrarModal('modal-p08-pesables'); });
     _bindImp(_el('p08-btn-imprimir-pesables'), 'click', Impresora.imprimirTicketsPesables);
-
-    var btnAddP = _el('p08-btn-agregar-pesable');
-    if (btnAddP) {
-      _bindImp(btnAddP, 'click', function () {
-        var input = _el('p08-pesable-buscar');
-        if (input && input.value.trim()) {
-          Impresora.agregarProductoAPesables(input.value.trim());
-          input.value = '';
-        }
-      });
-    }
 
     var inputBuscarP = _el('p08-pesable-buscar');
     if (inputBuscarP) {
@@ -51957,8 +53005,8 @@ body.dark-mode .escaner-manual-input {
  *  Impresora», script id="bloque-05-impresora-v2")
  *
  * LÍMITES DE REEMPLAZO en Mejora2: desde
- *   <script id="bloque-05-impresora-v2">
- * hasta su </script> de cierre (el que sigue al console.info
+ *   &lt;script id="bloque-05-impresora-v2"&gt;
+ * hasta su <\/script> de cierre (el que sigue al console.info
  * «[B05] Bloque 05 v2 inicializado…»). Pegar este archivo entero
  * ahí. Ni el BLOQUE 18.5 (USB, termina en «FIN BLOQUE 18.5») ni el
  * BLOQUE FINAL se tocan.
@@ -52444,18 +53492,9 @@ body.dark-mode .escaner-manual-input {
     });
   }
 
-  function _llenarDatalistPesables() {
-    var dl = _el('p08-pesables-datalist');
-    if (!dl) return;
-    var pesables = _listaPesables();
-    dl.innerHTML = pesables.map(function (p) {
-      var valor = p.nombre || p.codigo_barras || p.codigo || '';
-      var precio = parseFloat(p.precio_por_kilo) || parseFloat(p.precio_venta) || 0;
-      return '<option value="' + _escapeHtml(valor) + '" label="' +
-        _escapeHtml('$' + precio.toFixed(2) + ' /kg') + '"></option>';
-    }).join('');
-  }
-
+  /* [R4-PESABLES] _llenarDatalistPesables eliminada: el datalist
+   * nativo se retiró (tapaba el dropdown custom en Android); las
+   * sugerencias en vivo son el único mecanismo. */
   function _renderSugerenciasPesables(query) {
     var cont = _el('p08-pesables-sugerencias');
     if (!cont) return;
@@ -52496,6 +53535,12 @@ body.dark-mode .escaner-manual-input {
       inp.addEventListener('input', function () {
         _renderSugerenciasPesables(inp.value);
       });
+      /* [R4-PESABLES] Bindeo defensivo: al enfocar (con o sin texto)
+       * se re-renderizan las sugerencias aunque B19 tarde o el panel
+       * se re-renderice. También muestra los pesables sin escribir. */
+      inp.addEventListener('focus', function () {
+        _renderSugerenciasPesables(inp.value);
+      });
     }
     var cont = _el('p08-pesables-sugerencias');
     if (cont && cont.dataset.b19Bound !== '1') {
@@ -52520,7 +53565,7 @@ body.dark-mode .escaner-manual-input {
       var origAbrir = Impresora.abrirModalPesables;
       Impresora.abrirModalPesables = function () {
         var r = origAbrir.apply(this, arguments);
-        _llenarDatalistPesables();
+        /* [R4-PESABLES] Sin datalist: solo sugerencias custom. */
         _renderSugerenciasPesables('');
         return r;
       };
@@ -54312,9 +55357,15 @@ body.dark-mode .escaner-manual-input {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     width: 100%; padding: 8px 12px; border: none; border-bottom: 1px solid var(--m2-border-soft, #f0f0f0);
     background: none; cursor: pointer; text-align: left; font-size: 13.5px;
+    /* [FIX-CONTRASTE-P06] Sin color declarado, el botón plano cae al
+     * buttontext del navegador, que en móviles con tema oscuro del SO
+     * se resuelve claro sobre el fondo blanco del modo claro. */
+    color: var(--m2-text-dark, #1f2430);
   }
   .p06-result-item:last-child { border-bottom: none; }
   .p06-result-item:hover { background: rgba(102,126,234,.08); }
+  body.dark-mode .p06-result-item { color: var(--m2-text-dark); }
+  body.dark-mode .p06-result-item .p06-precio { color: var(--m2-text-mid); }
   .p06-result-item .p06-precio { color: var(--m2-text-mid, #4a5160); white-space: nowrap; font-size: 12.5px; }
   .p06-sel-item {
     display: flex; align-items: center; gap: 10px;
@@ -54409,15 +55460,21 @@ body.dark-mode .escaner-manual-input {
                    placeholder="Ej: 4500.00">
           </div>
           <div class="input-group">
-            <label>Precio normal de los productos</label>
+            <label>Precio regular de los productos</label>
             <input type="text" id="p06-promo-precio-normal" value="$ 0,00" readonly disabled>
           </div>
         </div>
 
         <div class="input-group" style="margin-top:10px;">
           <label>Productos de la promo * (buscá y elegí; indicá la cantidad de cada uno)</label>
-          <input type="text" id="p06-promo-buscar" placeholder="Buscar producto por nombre o código..."
-                 autocomplete="off">
+          <div style="display:flex;gap:6px;align-items:stretch;">
+            <input type="text" id="p06-promo-buscar" placeholder="Buscar producto por nombre o código..."
+                   autocomplete="off" style="flex:1 1 auto;min-width:0;">
+            <button type="button" id="p06-btn-escanear" class="btn btn-secondary"
+                    title="Escanear código de barras"
+                    aria-label="Escanear código de barras con la cámara"
+                    style="flex:0 0 auto;width:auto;padding:8px 12px;">📷</button>
+          </div>
           <div class="p06-resultados" id="p06-promo-resultados" style="display:none;"></div>
         </div>
 
@@ -54773,7 +55830,7 @@ body.dark-mode .escaner-manual-input {
         tb.innerHTML =
           '<tr><td colspan="9" class="p04-cell-empty">' +
           '<i class="fa fa-tags p04-empty-icon" aria-hidden="true"></i>' +
-          'Todavía no hay promociones. Creá la primera con "+ Añadir Promo".' +
+          'Todavía no hay promociones ni ofertas. Creá la primera con "+ Añadir Promo".' +
           '</td></tr>';
         return;
       }
@@ -54893,12 +55950,17 @@ body.dark-mode .escaner-manual-input {
     $('p06-promo-fecha-fin').value = promo ? (promo.fecha_fin || '') : '';
 
     this._seleccion = promo ? (promo.productos || []).map(function (c) {
-      return {
+      var item = {
         productoId: c.productoId,
         nombre: c.nombre,
         precioUnitario: c.precioUnitario,
         cantidad: c.cantidad
       };
+      /* [PROMO-LOTES] Preserva los lotes declarados al reeditar. */
+      if (Array.isArray(c.lotes) && c.lotes.length) {
+        item.lotesSel = c.lotes.map(function (l) { return { loteId: l.loteId }; });
+      }
+      return item;
     }) : [];
 
     $('p06-promo-buscar').value = '';
@@ -54956,12 +56018,30 @@ body.dark-mode .escaner-manual-input {
       nombre: nombre,
       precio_total: Math.round(precio * 100) / 100,
       productos: this._seleccion.map(function (c) {
-        return {
+        var item = {
           productoId: c.productoId,
           nombre: c.nombre,
           precioUnitario: c.precioUnitario,
           cantidad: c.cantidad
         };
+        /* [PROMO-LOTES] Snapshot de los lotes declarados (vencimiento y
+         * precio de compra al momento de guardar). Sin lotes elegidos,
+         * el campo no se escribe (compat Firestore). */
+        if (Array.isArray(c.lotesSel) && c.lotesSel.length) {
+          var dispG = (window.Stock && typeof Stock.lotesDisponibles === 'function')
+            ? Stock.lotesDisponibles(c.productoId) : [];
+          item.lotes = c.lotesSel.map(function (s) {
+            var loteInfo = dispG.filter(function (x) {
+              return String(x.id) === String(s.loteId);
+            })[0] || {};
+            return {
+              loteId: s.loteId,
+              fecha_vencimiento: loteInfo.fecha_vencimiento || null,
+              precio_compra: parseFloat(loteInfo.precio_compra) || 0
+            };
+          });
+        }
+        return item;
       }),
       dias: dias,
       fecha_inicio: fi,
@@ -55072,6 +56152,26 @@ body.dark-mode .escaner-manual-input {
     this.renderSeleccion();
   };
 
+
+  /* [PROMO-LOTES] Marca/desmarca un lote para el ítem elegido. */
+  PromosCore.toggleLoteSel = function (productoId, loteId, checked) {
+    var c = this._seleccion.find(function (x) {
+      return String(x.productoId) === String(productoId);
+    });
+    if (!c) return;
+    if (!Array.isArray(c.lotesSel)) c.lotesSel = [];
+    if (checked) {
+      if (!c.lotesSel.some(function (l) {
+        return String(l.loteId) === String(loteId);
+      })) {
+        c.lotesSel.push({ loteId: loteId });
+      }
+    } else {
+      c.lotesSel = c.lotesSel.filter(function (l) {
+        return String(l.loteId) !== String(loteId);
+      });
+    }
+  };
   function _redQty (n) { return Math.round(n * 100) / 100; }
 
   PromosCore.renderSeleccion = function () {
@@ -55086,7 +56186,27 @@ body.dark-mode .escaner-manual-input {
     }
     cont.innerHTML = this._seleccion.map(function (c) {
       var cant = parseFloat(c.cantidad) || 0;
-      return '<div class="p06-sel-item" data-p06-sel="' + esc(c.productoId) + '">' +
+      /* [PROMO-LOTES] Chips de lotes con vencimiento y precio de compra. */
+      var lotesSel = Array.isArray(c.lotesSel) ? c.lotesSel : [];
+      var disp = (window.Stock && typeof Stock.lotesDisponibles === 'function')
+        ? Stock.lotesDisponibles(c.productoId) : [];
+      var lotesHtml = '';
+      if (disp.length) {
+        lotesHtml = '<div class="p06-sel-lotes" style="flex-basis:100%;margin-top:6px;">' +
+          '<small class="text-muted">Lotes disponibles (opcional: elegí en cuál/cuáles sale la promo):</small><br>' +
+          disp.map(function (l) {
+            var marcado = lotesSel.some(function (s) {
+              return String(s.loteId) === String(l.id);
+            });
+            return '<label class="p06-chip' + (marcado ? ' on' : '') + '">' +
+              '<input type="checkbox" data-p06-lote="' + esc(l.id) + '"' +
+              (marcado ? ' checked' : '') + '> Lote ' + esc(String(l.id || '').slice(-6)) +
+              ' · vence ' + esc(l.fecha_vencimiento || 'S/V') +
+              ' · compra $' + (parseFloat(l.precio_compra) || 0).toFixed(2) +
+              ' · disp ' + (parseFloat(l.cantidad) || 0) + '</label>';
+          }).join('') + '</div>';
+      }
+      return '<div class="p06-sel-item" data-p06-sel="' + esc(c.productoId) + '" style="flex-wrap:wrap;">' +
         '<span class="p06-sel-nombre">' + esc(c.nombre) + '</span>' +
         '<span class="p06-sel-precio">' + fmt(c.precioUnitario) + '</span>' +
         '<span class="p06-qty">' +
@@ -55095,6 +56215,7 @@ body.dark-mode .escaner-manual-input {
           '<button type="button" data-p06-qty="1" aria-label="Más">+</button>' +
         '</span>' +
         '<button type="button" class="p06-sel-quitar" title="Quitar de la promo">✕</button>' +
+        lotesHtml +
         '</div>';
     }).join('');
 
@@ -55105,12 +56226,18 @@ body.dark-mode .escaner-manual-input {
           PromosCore.cambiarCantidadSel(pid, parseFloat(btn.dataset.p06Qty));
         });
       });
-      var input = row.querySelector('input[type="number"]');
+      var input = row.querySelector('.p06-qty input[type="number"]');
       if (input) {
         input.addEventListener('change', function () {
           PromosCore.fijarCantidadSel(pid, input.value);
         });
       }
+      row.querySelectorAll('[data-p06-lote]').forEach(function (ch) {
+        ch.addEventListener('change', function () {
+          PromosCore.toggleLoteSel(pid, ch.dataset.p06Lote, ch.checked);
+          PromosCore.renderSeleccion();
+        });
+      });
       row.querySelector('.p06-sel-quitar').addEventListener('click', function () {
         PromosCore.quitarSel(pid);
       });
@@ -55130,7 +56257,7 @@ body.dark-mode .escaner-manual-input {
 
     var precio = parseFloat(String(($('p06-promo-precio') || {}).value || '').replace(',', '.'));
     if (!isFinite(precio) || precio <= 0) {
-      elResumen.innerHTML = 'Precio normal de los productos elegidos: <strong>' +
+      elResumen.innerHTML = 'Precio regular de los productos elegidos: <strong>' +
         fmt(normal) + '</strong>. ' + (this._seleccion.length
           ? 'Ingresá el precio total de la promo para ver el ahorro.'
           : 'Elegí productos y el precio total de la promo para ver el ahorro.');
@@ -55139,7 +56266,7 @@ body.dark-mode .escaner-manual-input {
     var ahorro = normal - precio;
     if (ahorro > 0) {
       var pct = Math.round(ahorro * 100 / Math.max(1, normal));
-      elResumen.innerHTML = 'Precio normal: <strong>' + fmt(normal) + '</strong> → Promo: <strong>' +
+      elResumen.innerHTML = 'Precio regular: <strong>' + fmt(normal) + '</strong> → Promo: <strong>' +
         fmt(precio) + '</strong> · <span class="p06-ahorro">El cliente ahorra ' +
         fmt(ahorro) + ' (−' + pct + '%)</span>';
     } else if (ahorro === 0) {
@@ -55171,6 +56298,27 @@ body.dark-mode .escaner-manual-input {
         PromosCore.buscarProductos(e.target.value);
       });
       /* El buscador NO está dentro de un form de submit: Enter busca. */
+
+    /* [PROMO-CAM] Escáner B18: mismo mecanismo que p08EscanearBuscar. */
+    var btnEscanearPromo = $('p06-btn-escanear');
+    if (btnEscanearPromo) {
+      btnEscanearPromo.addEventListener('click', function () {
+        if (window.Escaner && typeof window.Escaner.escanear === 'function' &&
+            typeof window.Html5Qrcode !== 'undefined') {
+          window.Escaner.escanear(function (codigo) {
+            if (!codigo) return;
+            codigo = String(codigo).trim();
+            var inpCam = $('p06-promo-buscar');
+            if (inpCam) inpCam.value = codigo;
+            PromosCore.buscarProductos(codigo);
+          });
+          return;
+        }
+        toast('Escáner no disponible ahora. Escribí el código manualmente.', 'warning');
+        var inpFoco = $('p06-promo-buscar');
+        if (inpFoco) inpFoco.focus();
+      });
+    }
       inputBuscar.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           e.preventDefault();
