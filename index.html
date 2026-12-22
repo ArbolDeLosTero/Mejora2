@@ -7914,10 +7914,8 @@
         <!-- Listado de dispositivos detectados + aviso de detección -->
         <div id="p08-imp-lista" style="margin-top:10px;"></div>
         <div id="p08-imp-aviso" style="display:none;margin-top:10px;padding:10px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);font-size:13px;">
-          ⚠️ No hay impresoras USB autorizadas todavía: tocá «Conectar impresora
-          USB» y elegila en la ventana del sistema. Si tu impresora aparece pero
-          el driver de Windows la tiene tomada, se marca como «Detectada (driver
-          del sistema)» y la impresión sale igual por el diálogo del sistema.
+          ⚠️ No se detectó ningún dispositivo: verificá que la impresora esté
+          encendida y que el Bluetooth o el Wi-Fi estén activados.
         </div>
       </div>
 
@@ -15040,7 +15038,18 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
   function _aplicarPageSizePrint(papel) {
     try {
       var t = (PAPELES_VALIDOS.indexOf(String(papel)) !== -1) ? String(papel) : PAPEL_DEFAULT;
-      var size = (t === 'A4') ? 'A4' : (t + 'mm auto');
+      /* [v1.0.103] Alto EXPLÍCITO medido del preview real. Antes iba
+       * 'mm auto' (inválido: Chrome lo descartaba y el driver térmico
+       * alimentaba su formulario largo → papel en blanco). */
+      var alto = 150;
+      try {
+        var prev = document.getElementById('p03-ticket-preview');
+        var px = (prev && prev.offsetHeight) || 0;
+        if (px > 10) alto = Math.ceil(px * 25.4 / 96) + 8;
+        if (alto < 40) alto = 40;
+        if (alto > 1500) alto = 1500;
+      } catch (eMed) { /* sin preview: queda el techo seguro */ }
+      var size = (t === 'A4') ? 'A4' : (t + 'mm ' + alto + 'mm');
       var style = document.getElementById('p03-page-size-dinamico');
       if (!style) {
         style = document.createElement('style');
@@ -15050,6 +15059,10 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
       style.textContent = '@page { size: ' + size + '; margin: 3mm; }';
     } catch (e) { /* head no listo: el fallback usa el @page estático */ }
   }
+  /* [v1.0.103] Re-medición al vuelo (se llama justo antes de print). */
+  window.__p03medirPageSizeAhora = function () {
+    try { _aplicarPageSizePrint(_papelElegido()); } catch (e) {}
+  };
 
   /* Espeja el tamaño en el selector (UI) y en <body> (CSS print). */
   function _aplicarPapel(papel) {
@@ -18103,8 +18116,10 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
     /* [F3A-PAGE] @page con alto auto: recorta la hoja al contenido
      * en térmicas (sin hoja gigante ni página en blanco). A4 fijo. */
     function _b07CssPageSize (tamano) {
+      /* [v1.0.103] Alto explícito (ver _cssPageSize de B16): 'auto'
+       * era descartado por Chrome y el driver alimentaba papel de más. */
       var t = _b07PapelSeguro(tamano);
-      return (t === 'A4') ? 'A4' : t + 'mm auto';
+      return (t === 'A4') ? 'A4' : t + 'mm 200mm';
     }    function _b07PaddingBody (tamano) {
       return (_b07PapelSeguro(tamano) === 'A4') ? '5mm' : '2mm';
     }
@@ -31442,6 +31457,12 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
       if (btnImprimir && !btnImprimir.dataset.p13Bound) {
         btnImprimir.dataset.p13Bound = '1';
         btnImprimir.addEventListener('click', function () {
+          /* [v1.0.103] Re-medir el @page justo antes de imprimir. */
+          try {
+            if (typeof window.__p03medirPageSizeAhora === 'function') {
+              window.__p03medirPageSizeAhora();
+            }
+          } catch (eMed3) {}
           try { window.print(); } catch (e) { console.warn(e); }
         });
       }
@@ -33803,7 +33824,8 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
       var html =
         '<!DOCTYPE html><html><head><meta charset="utf-8">' +
         '<title>Arqueo de caja</title><style>' +
-          '@page { size: ' + ancho + ' auto; margin: 4mm; }' +
+          /* [v1.0.103] alto explícito; el fino lo hace el ajuste previo */ 
+          '@page { size: ' + ancho + ' 200mm; margin: 4mm; }' +
           'body { width: ' + ancho + '; margin: 0; padding: 0;' +
                  ' font-family: monospace; font-size: 12px; color: #000; }' +
           'h2 { font-size: 14px; text-align: center; margin: 0 0 8px; }' +
@@ -33825,7 +33847,15 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         if (w) {
           w.document.write(html);
           w.document.close();
-          setTimeout(function () { try { w.print(); } catch (e) {} }, 300);
+          /* [v1.0.103] Recorta la hoja al contenido antes de imprimir. */
+          setTimeout(function () {
+            try {
+              if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+                window.__impresoraAjustarAltoTermico(w, ancho);
+              }
+            } catch (eAjArq) {}
+            try { w.print(); } catch (e) {}
+          }, 300);
         }
       } catch (e) { console.warn('[Caja] Error al imprimir arqueo:', e); }
     },
@@ -42043,7 +42073,9 @@ async function _safeLocalStorageRemove(key) {
       }).join('');
       var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pedido</title>' +
         '<style>' +
-        '@page { size: ' + ancho + ' auto; margin: 4mm; }' +
+        /* [v1.0.103] alto explícito de arranque; el script embebido de
+         * abajo lo afina midiendo el contenido antes de imprimir. */
+        '@page { size: ' + ancho + ' 200mm; margin: 4mm; }' +
         '* { box-sizing: border-box; }' +
         'body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;' +
         ' width: ' + contenido + '; margin: 0 auto; padding: 0; color: #000;' +
@@ -42070,7 +42102,14 @@ async function _safeLocalStorageRemove(key) {
         '<div class="total"><span>TOTAL</span><span>' +
         _escapeHtml(App.formatearMoneda(p.total || 0)) + '</span></div>' +
         (p.notas ? '<div class="notas"><strong>Notas:</strong> ' + _escapeHtml(p.notas) + '</div>' : '') +
-        '<script>window.onload=function(){window.print();}<\/script>' +
+        '<script>window.addEventListener("load",function(){' +
+        'try{var b=document.body,d=document.documentElement;' +
+        'var h=Math.max(b.scrollHeight,b.offsetHeight,d?d.scrollHeight:0);' +
+        'if(h>10){var mm=Math.min(1500,Math.max(30,Math.ceil(h*25.4/96)+4));' +
+        'var st=document.createElement("style");' +
+        'st.textContent="@page{size:' + ancho + ' "+mm+"mm !important;margin:4mm !important;}";' +
+        'document.head.appendChild(st);}}catch(e){}' +
+        'setTimeout(function(){window.print();},100);});<\/script>' +
         '</body></html>';
       var ventana = window.open('', '_blank');
       if (!ventana) { _toast('Permitir ventanas emergentes', 'warning'); return; }
@@ -44234,8 +44273,13 @@ function _genId(prefix) {
    * térmicas (sin hoja gigante ni página en blanco al final). A4
    * mantiene su tamaño fijo. Compañero de _margenPage. */
   function _cssPageSize(tamano) {
+    /* [v1.0.103] Alto EXPLÍCITO, nunca 'auto': 'size: 80mm auto' es
+     * inválido para Chrome (mezcla longitud+auto), descarta el size y
+     * usa el formulario del driver térmico → rollo alimenta cm de
+     * papel en blanco. 200mm = techo seguro de arranque; el alto real
+     * lo fija _ajustarAltoTermico midiendo el contenido. */
     var t = _papelSeguro(tamano);
-    return (t === 'A4') ? 'A4' : t + 'mm auto';
+    return (t === 'A4') ? 'A4' : t + 'mm 200mm';
   }  function _paddingBody(tamano) {
     return (_papelSeguro(tamano) === 'A4') ? '5mm' : '2mm';
   }
@@ -44387,49 +44431,50 @@ function _genId(prefix) {
         iframe.style.border = '0';
         iframe.style.visibility = 'hidden';
         iframe.style.opacity = '0';
-        /* [v1.0.103] FIX DE RAÍZ (doble impresión / hoja en blanco):
-         * el onload de un iframe con srcdoc se dispara DOS veces en
-         * Chromium (carga inicial about:blank + srcdoc). Sin guard,
-         * print() corría dos veces por ticket: salía el ticket
-         * duplicado o una tira en blanco antes del ticket real. */
-        var impreso = false;
-        iframe.onload = function () {
-          if (impreso) return;
-          impreso = true;
-          setTimeout(async function () {
-            var ok = false;
+        /* [v1.0.103] Guard contra el DOBLE onload de Chromium
+         * (about:blank → srcdoc): sin el guard, print() corría DOS
+         * veces por ticket (diálogo doble / impresión duplicada). */
+        var _impresoIframe = false;
+        function _esperarImagenesYImprimir() {
+          /* Espera máx ~1.2s a que el logo (data: o URL) termine de
+           * cargar ANTES de medir el alto: medir antes daba tickets
+           * cortados. */
+          var intentos = 0;
+          (function _chequeo() {
             try {
-              var win = iframe.contentWindow;
-              if (win && win.document && win.document.body) {
-                /* [v1.0.103] Esperar imágenes (logo) hasta 1.5 s antes
-                 * de medir el alto: si el logo cargaba tarde, el alto
-                 * de hoja se medía corto y el ticket salía cortado. */
-                try {
-                  var imgs = Array.prototype.slice.call(win.document.images || []);
-                  var pend = imgs.filter(function (im) { return !im.complete; })
-                    .map(function (im) {
-                      return new Promise(function (r) { im.onload = r; im.onerror = r; });
-                    });
-                  if (pend.length) {
-                    await Promise.race([
-                      Promise.all(pend),
-                      new Promise(function (r) { setTimeout(r, 1500); })
-                    ]);
-                  }
-                } catch (eImg) {}
-                /* [v1.0.102] Alto de hoja = alto REAL del contenido:
-                 * la impresión empieza y termina donde termina el
-                 * ticket (cero tiras en blanco en rollo). */
-                _ajustarAltoTermico(win, papel);
-                win.focus();
-                win.print();
-                ok = true;
+              var imgs = iframe.contentWindow.document.images || [];
+              for (var iImg = 0; iImg < imgs.length; iImg++) {
+                if (!imgs[iImg].complete) {
+                  if (++intentos < 24) return setTimeout(_chequeo, 50);
+                  break;
+                }
               }
-            } catch (ePrint) {
-              console.warn('[B16] iframe print falló:', ePrint);
+            } catch (eImg) { /* doc no listo: sigue */ }
+            _imprimirAhora();
+          })();
+        }
+        function _imprimirAhora() {
+          if (_impresoIframe) return;
+          var ok = false;
+          try {
+            var win = iframe.contentWindow;
+            if (win && win.document && win.document.body) {
+              /* Alto de hoja = alto REAL del contenido (imágenes ya
+               * cargadas): la impresión empieza y termina donde termina
+               * el ticket (cero tiras en blanco en rollo). */
+              _ajustarAltoTermico(win, papel);
+              win.focus();
+              win.print();
+              ok = true;
+              _impresoIframe = true;
             }
-            setTimeout(function () { _terminar(ok); }, 400);
-          }, 250);
+          } catch (ePrint) {
+            console.warn('[B16] iframe print falló:', ePrint);
+          }
+          setTimeout(function () { _terminar(ok); }, 400);
+        }
+        iframe.onload = function () {
+          setTimeout(_esperarImagenesYImprimir, 250);
         };
         iframe.onerror = function () { _terminar(false); };
         document.body.appendChild(iframe);
@@ -44454,16 +44499,32 @@ function _genId(prefix) {
    * una página (los multi-ticket usan page-break propios). */
   function _ajustarAltoTermico(win, tamano) {
     try {
+      if (!win || !win.document) return;
       var t = _papelSeguro(tamano);
       if (t === 'A4') return;
       var doc = win.document;
-      if (!doc || !doc.body) return;
-      if (doc.querySelector('.page-break')) return; /* multi-ticket */
-      var altoPx = Math.max(doc.body.scrollHeight, doc.body.offsetHeight);
+      if (!doc.body) return;
+      /* [v1.0.103] Multi-ticket (.page-break): antes se salteaba y el
+       * 'auto' inválido llegaba al driver. Ahora: alto de página =
+       * el ticket/etiqueta MÁS ALTO (los cortes de página se mantienen). */
+      var haySaltos = !!doc.querySelector('.page-break');
+      var altoPx = 0;
+      if (haySaltos) {
+        var paginas = doc.querySelectorAll('.ticket-page');
+        for (var iPg = 0; iPg < paginas.length; iPg++) {
+          altoPx = Math.max(altoPx, paginas[iPg].offsetHeight);
+        }
+      }
+      if (!altoPx) {
+        altoPx = Math.max(
+          doc.body.scrollHeight,
+          doc.body.offsetHeight,
+          doc.documentElement ? doc.documentElement.scrollHeight : 0);
+      }
       if (!altoPx || altoPx < 10) return;
       var altoMm = Math.ceil((altoPx * 25.4 / 96) + 4); /* +4mm aire/margen */
       if (altoMm < 25) altoMm = 25;
-      if (altoMm > 2000) altoMm = 2000;
+      if (altoMm > 1500) altoMm = 1500;
       var st = doc.createElement('style');
       st.textContent = '@page { size: ' + t + 'mm ' + altoMm + 'mm !important; ' +
         'margin: ' + _margenPage(t) + ' !important; }';
@@ -45890,7 +45951,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
             ventana.document.write(html);
             ventana.document.close();
             ventana.focus();
-            _imprimirVentana(ventana);
+            /* [v1.0.103] El respaldo por ventana TAMBIÉN recorta la hoja
+             * al contenido: sin esto el @page estático llegaba inválido
+             * al driver y salían tiras en blanco. */
+            setTimeout(function () {
+              try {
+                if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+                  window.__impresoraAjustarAltoTermico(
+                    ventana, Impresora.config && Impresora.config.tamano_papel);
+                }
+              } catch (eAjuste) {}
+              _imprimirVentana(ventana);
+            }, 300);
           });
         }
         if (!okPopup) {
@@ -46081,7 +46153,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
             ventana.document.write(html);
             ventana.document.close();
             ventana.focus();
-            _imprimirVentana(ventana);
+            /* [v1.0.103] El respaldo por ventana TAMBIÉN recorta la hoja
+             * al contenido: sin esto el @page estático llegaba inválido
+             * al driver y salían tiras en blanco. */
+            setTimeout(function () {
+              try {
+                if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+                  window.__impresoraAjustarAltoTermico(
+                    ventana, Impresora.config && Impresora.config.tamano_papel);
+                }
+              } catch (eAjuste) {}
+              _imprimirVentana(ventana);
+            }, 300);
           } catch (eWin) {
             Impresora.agregarACola({ tipo: 'venta', payload: venta });
             _reportarError('E-IMP-001', { detalles: { mensaje: (eWin && eWin.message) ? eWin.message : 'desconocido' } });
@@ -46452,7 +46535,16 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
           ventana.document.write(html);
           ventana.document.close();
           ventana.focus();
-          _imprimirVentana(ventana);
+          /* [v1.0.103] Respaldo por ventana: recorte previo de hoja. */
+          setTimeout(function () {
+            try {
+              if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+                window.__impresoraAjustarAltoTermico(
+                  ventana, Impresora.config && Impresora.config.tamano_papel);
+              }
+            } catch (eAjPop10) {}
+            _imprimirVentana(ventana);
+          }, 300);
         });
       }
       if (!okPopup) {
@@ -46507,7 +46599,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     var esTermica = papel !== 'A4';
 
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pesables</title>' +
-      '<style>@page { size: ' + (esTermica ? papel + 'mm auto' : 'A4') + '; margin: 0; }' +
+      '<style>@page { size: ' + (esTermica ? papel + 'mm 120mm' : 'A4') + '; margin: 0; }' +
       'body { font-family: Arial, sans-serif; font-size: 11px; margin: 0; padding: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.etiqueta-pesable { display: block; width: ' + (esTermica ? '100%' : '62mm') + '; min-height: 38mm; border: 1px dashed #999; padding: 3mm; margin: 0 auto 2mm auto; box-sizing: border-box; vertical-align: top; page-break-inside: avoid; overflow: hidden; text-align: center; overflow-wrap: break-word; }' +
       '.ep-nombre { font-weight: bold; font-size: 13px; margin-bottom: 2mm; text-align: center; }' +
@@ -46533,7 +46625,16 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         ventana.document.write(html);
         ventana.document.close();
         ventana.focus();
-        _imprimirVentana(ventana);
+        /* [v1.0.103] Respaldo por ventana: recorte previo de hoja. */
+        setTimeout(function () {
+          try {
+            if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+              window.__impresoraAjustarAltoTermico(
+                ventana, Impresora.config && Impresora.config.tamano_papel);
+            }
+          } catch (eAjPop) {}
+          _imprimirVentana(ventana);
+        }, 300);
       });
     }
     if (!okPopup) {
@@ -46558,7 +46659,16 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
         ventana.document.write(html);
         ventana.document.close();
         ventana.focus();
-        _imprimirVentana(ventana);
+        /* [v1.0.103] Respaldo por ventana: recorte previo de hoja. */
+        setTimeout(function () {
+          try {
+            if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+              window.__impresoraAjustarAltoTermico(
+                ventana, Impresora.config && Impresora.config.tamano_papel);
+            }
+          } catch (eAjPop) {}
+          _imprimirVentana(ventana);
+        }, 300);
       });
     }
 
@@ -50951,6 +51061,75 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
     setTimeout(_cargarRespaldo, 800);
   }
 })();
+
+/* [B18 v4] Polyfill REAL de BarcodeDetector (zxing-wasm).
+ * Motivo de la corrección: Chrome de escritorio expone
+ * window.BarcodeDetector desde la v83 en TODAS las plataformas, pero
+ * SOLO lo implementa en Android/ChromeOS/macOS; en Windows y Linux
+ * detect() nunca devuelve nada (MDN browser-compat-data #7184). El
+ * viejo selector caía a html5-qrcode/ZXing a 640x480 con ciclos de
+ * 200-350ms (~3fps) y no decodificaba EAN-13 de webcam. Este polyfill
+ * usa zxing-wasm (10-30ms por frame) y funciona igual en todos los
+ * navegadores: se carga SOLO si el nativo falta o no tiene formatos. */
+(function () {
+  'use strict';
+  var CDN_A = 'https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/umd/index.min.js';
+  var CDN_B = 'https://unpkg.com/barcode-detector@2/dist/umd/index.min.js';
+
+  function _nativoSirve() {
+    if (typeof window.BarcodeDetector === 'undefined') return Promise.resolve(false);
+    try {
+      return window.BarcodeDetector.getSupportedFormats().then(function (f) {
+        return !!(f && f.length);
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function _cargarScript(url, siguiente) {
+    var s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = function () { siguiente(true); };
+    s.onerror = function () { siguiente(false); };
+    document.head.appendChild(s);
+  }
+
+  function _intentar() {
+    _nativoSirve().then(function (sirve) {
+      if (sirve) {
+        window.__m2BDMotor = 'nativo';
+        if (window.__m2BDFinal) window.__m2BDFinal(true);
+        return;
+      }
+      _cargarScript(CDN_A, function (ok) {
+        if (ok && typeof window.BarcodeDetector !== 'undefined') {
+          window.__m2BDMotor = 'zxing-wasm';
+          console.info('[Escaner][B18 v4] Sin detector nativo: polyfill zxing-wasm activo.');
+          if (window.__m2BDFinal) window.__m2BDFinal(true);
+          return;
+        }
+        _cargarScript(CDN_B, function (ok2) {
+          if (ok2 && typeof window.BarcodeDetector !== 'undefined') {
+            window.__m2BDMotor = 'zxing-wasm';
+            console.info('[Escaner][B18 v4] Polyfill zxing-wasm activo (CDN respaldo).');
+          }
+          if (window.__m2BDFinal) window.__m2BDFinal(typeof window.BarcodeDetector !== 'undefined');
+        });
+      });
+    });
+  }
+
+  /* Promesa única: _iniciarCamara la espera (con timeout) antes de
+   * elegir motor, para no arrancar Motor B si el polyfill está a 100ms. */
+  window.__m2BDPolyfillPromise = new Promise(function (resolver) {
+    window.__m2BDFinal = resolver;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(_intentar, 150); });
+    } else {
+      setTimeout(_intentar, 150);
+    }
+  });
+})();
 </script>
 
 <style id="bloque-18-css">
@@ -51376,10 +51555,6 @@ body.dark-mode .escaner-manual-input {
 
         /* [F2-01] Los timers pendientes no sobreviven a un stop. */
         _cancelarTimersPendientes();
-        /* [v1.0.103] Limpiar watchdog del Motor A y asistente de
-         * rotaciones en cada stop (ningún timer sobrevive). */
-        if (_watchdogMotorA) { clearTimeout(_watchdogMotorA); _watchdogMotorA = null; }
-        _pararRotaciones();
 
         _promesaStop = (async function () {
             try {
@@ -51489,10 +51664,6 @@ body.dark-mode .escaner-manual-input {
     var _rafId = 0;                  /* id de requestAnimationFrame */
     var _detectEnVuelo = false;      /* detect() pendiente (no pisar) */
     var _cajaTimer = null;           /* timeout del marco verde */
-    /* [v1.0.103] Watchdog del Motor A y contadores de salud. */
-    var _watchdogMotorA = null;      /* timeout de cambio a Motor B */
-    var _lecturaEnSesionA = false;   /* ¿detectó algo en esta sesión? */
-    var _natErrConsec = 0;           /* detect() fallando en serie */
 
     var _FORMATOS_NATIVOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e',
                              'code_128', 'code_39', 'itf', 'qr_code'];
@@ -51585,11 +51756,18 @@ body.dark-mode .escaner-manual-input {
             console.warn('[Escaner] Contenedor "escaner-qr-reader" no encontrado.');
             return false;
         }
-        /* [v1.0.103] Ocultar el botón de reintento de un intento previo. */
+        /* [B18 v4] Espera BREVE (máx 1600ms) al sondeo nativo/polyfill:
+         * en escritorio Windows el nativo no decodifica y el polyfill
+         * zxing-wasm tarda unos ms en quedar listo. Nunca bloquea más. */
         try {
-            var rbPrev = _el('escaner-qr-reader').querySelector('.escaner-btn-reintentar');
-            if (rbPrev) rbPrev.style.display = 'none';
-        } catch (eRb) {}
+            if (window.__m2BDPolyfillPromise) {
+                await Promise.race([
+                    window.__m2BDPolyfillPromise,
+                    new Promise(function (rEspera) { setTimeout(rEspera, 1600); })
+                ]);
+            }
+        } catch (ePoly) { /* motor que esté: sigue el flujo normal */ }
+        if (sesion !== _sesionId) return false;
         var motor = await _probarMotorNativo();
         if (sesion !== _sesionId) return false;
         if (motor) {
@@ -51604,16 +51782,29 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Solicitando permisos de cámara...');
             var stream = null;
             try {
+                /* [B18 v4] ALTA resolución: a 640×480 un EAN-13 visto a
+                 * ~40cm queda con ~2px por módulo y ninguna librería lo
+                 * separa; con 1080p/720p el mismo código rinde 4-8px por
+                 * módulo y decodifica a la primera. */
                 stream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1280 }, height: { ideal: 720 },
+                    video: { width: { ideal: 1920 }, height: { ideal: 1080 },
                              facingMode: { ideal: 'environment' } },
                     audio: false
                 });
             } catch (e1) {
                 if (sesion !== _sesionId) return false;
-                /* Reintento relajado (cámaras sin 720p o sin facingMode). */
-                stream = await navigator.mediaDevices.getUserMedia(
-                    { video: { facingMode: { ideal: 'environment' } }, audio: false });
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1280 }, height: { ideal: 720 },
+                                 facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                } catch (e2) {
+                    if (sesion !== _sesionId) return false;
+                    /* Último intento relajado (cámaras sin HD ni facingMode). */
+                    stream = await navigator.mediaDevices.getUserMedia(
+                        { video: { facingMode: { ideal: 'environment' } }, audio: false });
+                }
             }
             if (sesion !== _sesionId) { _pararStream(stream); return false; }
 
@@ -51639,18 +51830,6 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
             _iniciarLoopNativo(sesion);
-            _lecturaEnSesionA = false;
-            _natErrConsec = 0;
-            /* [v1.0.103] Rotaciones también con el video nativo. */
-            _iniciarRotaciones(sesion);
-            /* [v1.0.103] Watchdog: 12 s sin NINGUNA lectura → Motor B
-             * (ZXing) en el mismo modal. Cubre builds donde
-             * BarcodeDetector existe pero no decodifica. */
-            _watchdogMotorA = setTimeout(function () {
-                _watchdogMotorA = null;
-                if (sesion !== _sesionId || !_escaneando || _lecturaEnSesionA) return;
-                _caerAMotorB(sesion);
-            }, 12000);
             return true;
         } catch (err) {
             _pararStream(_streamNativo);
@@ -51679,24 +51858,13 @@ body.dark-mode .escaner-manual-input {
                 _detectorNativo.detect(_videoNativo).then(function (codigos) {
                     _detectEnVuelo = false;
                     if (sesion !== _sesionId || !_escaneando) return;
-                    _natErrConsec = 0;
                     if (codigos && codigos.length) {
-                        _lecturaEnSesionA = true;
                         var c = codigos[0];
                         _marcarCaja(c.cornerPoints);
                         _onLecturaMotor(c.rawValue, _formatoNatiosoEnum(c.format));
                     }
                 }).catch(function () {
-                    _detectEnVuelo = false;
-                    /* [v1.0.103] detect() fallando en serie: Motor A
-                     * roto → caer a Motor B sin cerrar el modal. */
-                    _natErrConsec++;
-                    if (_natErrConsec >= 5) {
-                        _natErrConsec = 0;
-                        _caerAMotorB(sesion);
-                        return;
-                    }
-                    /* frame ilegible: sigue el loop */
+                    _detectEnVuelo = false; /* frame ilegible: sigue el loop */
                 });
             }
             _rafId = requestAnimationFrame(_paso);
@@ -51721,62 +51889,24 @@ body.dark-mode .escaner-manual-input {
                     Html5QrcodeSupportedFormats.QR_CODE
                 ];
             }
-            /* [v3] qrbox dinámico; foco continuo vía track después
-             * (soft, sin OverconstrainedError). */
+            _html5QrCode = new Html5Qrcode('escaner-qr-reader', configConstructor);
+            /* [v3] Sin videoConstraints estrictos: facingMode ideal +
+             * qrbox dinámico. El foco continuo se aplica después vía
+             * track (soft, sin OverconstrainedError). */
             var configEscaneo = { fps: 15, qrbox: _calcularQrbox };
 
-            /* [v1.0.103] FIX DE RAÍZ (doble):
-             * 1) html5-qrcode RECHAZA facingMode:{ideal:...} como
-             *    cameraIdOrConfig («'facingMode' should be string or
-             *    object with exact as key») — la v1.0.102 arrancaba
-             *    siempre en error y el modal se cerraba solo.
-             *    Ahora cameraIdOrConfig es SIEMPRE el string canónico.
-             * 2) Intento 1 pide videoConstraints 1280x720 IDEAL (más
-             *    píxeles por barra → decodifica en webcam de notebook
-             *    con foco fijo, el caso más común de «no escanea»).
-             *    Intento 2 usa el default de la librería.
-             * 3) INSTANCIA NUEVA POR INTENTO: tras un start() fallido
-             *    la instancia queda «under transition» y reintentar
-             *    sobre ella lanza SIEMPRE «Cannot transition to a new
-             *    state». Empíricamente verificado. */
-            var camConfig = { facingMode: 'environment' };
-            var intentos = [
-                {
-                    fps: 15,
-                    qrbox: _calcularQrbox,
-                    videoConstraints: {
-                        facingMode: { ideal: 'environment' },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
-                },
-                { fps: 15, qrbox: _calcularQrbox }
-            ];
-            var ultimoErr = null;
-            var iniciado = false;
-            for (var it = 0; it < intentos.length && !iniciado; it++) {
-                try {
-                    /* Instancia fresca: el contenedor queda limpio. */
-                    var contEscaner = document.getElementById('escaner-qr-reader');
-                    if (contEscaner) contEscaner.innerHTML = '';
-                    _html5QrCode = new Html5Qrcode('escaner-qr-reader', configConstructor);
-                    if (it > 0) _setStatus('Reintentando con la cámara…');
-                    await _html5QrCode.start(
-                        camConfig,
-                        intentos[it],
-                        _onScanSuccess,
-                        _onScanFailure
-                    );
-                    iniciado = true;
-                } catch (eArr) {
-                    ultimoErr = eArr;
-                    console.warn('[Escaner][Motor B] Intento ' + (it + 1) + ' falló:', eArr);
-                }
-            }
+            _camaraIniciando = true;
+            /* [v1.0.103] facingMode como STRING: html5-qrcode 2.3.8
+             * rechaza la forma { ideal: ... } ("'facingMode' should be
+             * string or object with exact as key") y Motor B moría antes
+             * de abrir la cámara. Con string arranca en todos. */
+            await _html5QrCode.start(
+                { facingMode: 'environment' },
+                configEscaneo,
+                _onScanSuccess,
+                _onScanFailure
+            );
             _camaraIniciando = false;
-            if (!iniciado) {
-                throw (ultimoErr || new Error('La cámara no se pudo iniciar'));
-            }
 
             if (sesion !== _sesionId) {
                 try { await _html5QrCode.stop(); } catch (eStop) {}
@@ -51791,8 +51921,6 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararFocoHtml5();
             _prepararLinterna();
-            /* [v1.0.103] Rotaciones 90°/270° (barcodes verticales). */
-            _iniciarRotaciones(sesion);
             return true;
         } catch (err) {
             _camaraIniciando = false;
@@ -51803,160 +51931,6 @@ body.dark-mode .escaner-manual-input {
             _toast(mensaje2, 'error', 6000);
             return false;
         }
-    }
-
-    /* ═══════════════════════════════════════════════════════════ */
-    /* [v1.0.103] FALLBACK AUTOMÁTICO MOTOR A → MOTOR B            */
-    /* Watchdog vencido o detect() roto: se corta la cámara nativa  */
-    /* y se arranca ZXing en el MISMO modal, sin cerrarlo.         */
-    /* ═══════════════════════════════════════════════════════════ */
-    async function _caerAMotorB(sesion) {
-        if (_watchdogMotorA) { clearTimeout(_watchdogMotorA); _watchdogMotorA = null; }
-        console.warn('[Escaner] Motor A improductivo: cambiando a Motor B (ZXing).');
-        await _detenerCamara();
-        if (sesion === _sesionId) {
-            await _iniciarCamaraHtml5(sesion);
-        }
-    }
-
-    /* ═══════════════════════════════════════════════════════════ */
-    /* [v1.0.103] ROTACIONES 90°/270° (asistente ZXing)            */
-    /*                                                             */
-    /* ZXing horizontal NO lee barcodes verticales ni «patas        */
-    /* arriba» en cámara de notebook: es la causa #1 de «no         */
-    /* escanea» en escritorio. Cada 900 ms se toma un frame del     */
-    /* <video>, se rota 90° y 270° y se decodifica con scanFileV2   */
-    /* (mismo ZXing, instancia auxiliar oculta). Si decodifica,     */
-    /* entra por el MISMO _onLecturaMotor (validación + doble       */
-    /* lectura + sesión intactas).                                  */
-    /* ═══════════════════════════════════════════════════════════ */
-    var _rotTimer = null;
-    var _rotInstancia = null;
-    var _rotOcupado = false;
-
-    function _crearInstanciaRot() {
-        if (_rotInstancia) return _rotInstancia;
-        if (typeof Html5Qrcode === 'undefined') return null;
-        try {
-            var d = document.getElementById('escaner-rot-div');
-            if (!d) {
-                d = document.createElement('div');
-                d.id = 'escaner-rot-div';
-                d.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;';
-                document.body.appendChild(d);
-            }
-            var cfg = { verbose: false };
-            if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
-                cfg.formatsToSupport = [
-                    Html5QrcodeSupportedFormats.EAN_13,
-                    Html5QrcodeSupportedFormats.EAN_8,
-                    Html5QrcodeSupportedFormats.UPC_A,
-                    Html5QrcodeSupportedFormats.UPC_E,
-                    Html5QrcodeSupportedFormats.CODE_128,
-                    Html5QrcodeSupportedFormats.CODE_39,
-                    Html5QrcodeSupportedFormats.QR_CODE
-                ];
-            }
-            _rotInstancia = new Html5Qrcode('escaner-rot-div', cfg);
-        } catch (e) {
-            _rotInstancia = null;
-        }
-        return _rotInstancia;
-    }
-
-    function _iniciarRotaciones(sesion) {
-        _pararRotaciones();
-        if (typeof Html5Qrcode === 'undefined') return;
-        var video = null;
-        var angulos = [90, 270];
-        var idx = 0;
-        _rotTimer = setInterval(function () {
-            if (sesion !== _sesionId || !_escaneando || _rotOcupado) return;
-            _rotOcupado = true;
-            (async function () {
-                try {
-                    if (!video) video = document.querySelector('#escaner-qr-reader video');
-                    if (!video || video.readyState < 2 || !video.videoWidth) return;
-                    var inst = _crearInstanciaRot();
-                    if (!inst) return;
-                    var w = video.videoWidth, h = video.videoHeight;
-                    var ang = angulos[idx++ % angulos.length];
-                    var cv = document.createElement('canvas');
-                    cv.width = (ang === 90 || ang === 270) ? h : w;
-                    cv.height = (ang === 90 || ang === 270) ? w : h;
-                    var ctx = cv.getContext('2d');
-                    ctx.translate(cv.width / 2, cv.height / 2);
-                    ctx.rotate(ang * Math.PI / 180);
-                    ctx.drawImage(video, -w / 2, -h / 2);
-                    var blob = await new Promise(function (res) {
-                        var resuelto = false;
-                        try {
-                            cv.toBlob(function (b) { resuelto = true; res(b); }, 'image/jpeg', 0.85);
-                        } catch (eB) { res(null); return; }
-                        setTimeout(function () { if (!resuelto) res(null); }, 1200);
-                    });
-                    if (!blob) return;
-                    var file = null;
-                    try {
-                        file = new File([blob], 'frame.jpg', { type: 'image/jpeg' });
-                    } catch (eF) { file = blob; }
-                    var r = await inst.scanFileV2(file, false);
-                    if (r && r.decodedText) {
-                        var fmt = null;
-                        try { fmt = (r.result && r.result.format != null) ? r.result.format : null; }
-                        catch (eFmt) { fmt = null; }
-                        _onLecturaMotor(r.decodedText, fmt);
-                    }
-                } catch (eRot) {
-                    /* frame ilegible o rotación sin resultado: seguir */
-                } finally {
-                    _rotOcupado = false;
-                }
-            })();
-        }, 900);
-    }
-
-    function _pararRotaciones() {
-        if (_rotTimer) { clearInterval(_rotTimer); _rotTimer = null; }
-        _rotOcupado = false;
-    }
-
-    /* ═══════════════════════════════════════════════════════════ */
-    /* [v1.0.103] BOTÓN «REINTENTAR CÁMARA»                        */
-    /* Si getUserMedia falla (permiso recién concedido, cámara     */
-    /* ocupada un instante, CDN de la librería tardía), el modal   */
-    /* SIGUE ABIERTO y ofrece reintentar + ingreso manual. Antes   */
-    /* el modal se cerraba solo: el usuario no podía escanear NI   */
-    /* cargar el código a mano.                                    */
-    /* ═══════════════════════════════════════════════════════════ */
-    function _mostrarReintentar(sesion) {
-        var cont = _el('escaner-qr-reader');
-        if (!cont) return;
-        var btn = cont.querySelector('.escaner-btn-reintentar');
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'escaner-btn-reintentar';
-            btn.textContent = 'Reintentar cámara';
-            btn.style.cssText = 'display:block;margin:14px auto;padding:10px 18px;' +
-                'border:0;border-radius:10px;background:#6c5ce7;color:#fff;' +
-                'font-size:14px;font-weight:600;cursor:pointer;';
-            cont.appendChild(btn);
-        }
-        btn.style.display = 'block';
-        btn.onclick = function () {
-            btn.style.display = 'none';
-            var s = _sesionId;
-            (async function () {
-                await _detenerCamara();
-                if (s !== _sesionId) return;
-                var ok = await _iniciarCamara(s);
-                if (!ok && s === _sesionId) {
-                    _setStatus('No se pudo abrir la cámara. Tocá «Reintentar» o ingresá el código manualmente.', 'error');
-                    _mostrarReintentar(s);
-                }
-            })();
-        };
     }
 
     /* Foco continuo SOFT para el Motor B (best-effort, sin fallos). */
@@ -52172,18 +52146,6 @@ body.dark-mode .escaner-manual-input {
                 console.error('[Escaner] Callback es obligatorio');
                 return;
             }
-            /* [v1.0.103] Doble disparo con el MISMO callback mientras
-             * ya se escanea: no reiniciar (evita cortar la cámara por
-             * un doble tap o un listener repetido). */
-            try {
-                var mAbierto = _el('modal-escaner-camara');
-                if (_escaneando && _camaraInicializada &&
-                    _callbackExito === callback &&
-                    mAbierto && mAbierto.classList &&
-                    mAbierto.classList.contains('active')) {
-                    return;
-                }
-            } catch (eDG) {}
 
             /* [F2-01] Toda apertura corta la sesión anterior: instancia viva,
              * timers pendientes y callbacks de sesiones viejas quedan
@@ -52213,14 +52175,10 @@ body.dark-mode .escaner-manual-input {
                 _timerArranque = null;
                 if (sesion !== _sesionId) return;
                 var ok = await _iniciarCamara(sesion);
-                /* [v1.0.103] Si la cámara falla el modal QUEDA ABIERTO:
-                 * estado de error visible + botón Reintentar + ingreso
-                 * manual disponible. Antes se cerraba solo y el usuario
-                 * quedaba sin escáner ni carga manual. */
                 if (!ok && sesion === _sesionId) {
-                    _setStatus('No se pudo abrir la cámara. Tocá «Reintentar» o ingresá el código manualmente.', 'error');
-                    _toast('No se pudo abrir la cámara. Podés reintentar o ingresar el código a mano.', 'warning', 5000);
-                    _mostrarReintentar(sesion);
+                    _nuevaSesion();
+                    _callbackExito = null;
+                    _cerrarModal('modal-escaner-camara');
                 }
             }, 300);
         },
@@ -57161,10 +57119,9 @@ body.dark-mode .escaner-manual-input {
       en vuelo (doble click, Enter + click, awaits largos con
       Firestore bloqueado). NO cambia la lógica de guardado: solo
       corta la segunda entrada mientras la primera no terminó.
-   2) PERFORMANCE: [v1.0.103] el CSS content-visibility de la v102
-      fue RETIRADO (causaba saltos de scroll y contenido sin
-      renderizar). El guard de este bloque sigue activo con tope
-      de 20 s por lock.
+   2) PERFORMANCE (General-2): content-visibility en la vista
+      activa — el navegador salta layout/paint del contenido fuera
+      de pantalla (tablas largas de Stock, listas de caja).
    ═══════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -57173,35 +57130,31 @@ body.dark-mode .escaner-manual-input {
   function _conGuard(nombre, fnObjetivo) {
     if (typeof fnObjetivo !== 'function' || fnObjetivo.__guardV102 === true) return null;
     var enVuelo = false;
-    var tLock = 0;
     var envuelta = function () {
       if (enVuelo) {
-        if (Date.now() - tLock < 20000) {
-          console.warn('[Guard v103] ' + nombre + ' ya está en curso: disparo ignorado.');
-          try {
-            if (window.App && typeof App.toast === 'function') {
-              App.toast('Ya se está procesando… esperá un segundo.', 'info', 2200);
-            }
-          } catch (e) {}
-          return;
-        }
-        /* [v1.0.103] Lock colgado >20 s (red cortada, bloqueador de
-         * ads sobre Firestore): se libera solo, el guardado nuevo
-         * sigue. Antes la primera escritura trabada bloqueaba TODAS
-         * las siguientes hasta recargar. */
-        console.warn('[Guard v103] ' + nombre + ': lock vencido, liberando.');
-        enVuelo = false;
+        console.warn('[Guard v102] ' + nombre + ' ya está en curso: disparo ignorado.');
+        try {
+          if (window.App && typeof App.toast === 'function') {
+            App.toast('Ya se está procesando… esperá un segundo.', 'info', 2200);
+          }
+        } catch (e) {}
+        return;
       }
       enVuelo = true;
-      tLock = Date.now();
+      /* [v1.0.103] Tope de 20s: si la promesa nunca resuelve (red
+       * cortada, ERR_BLOCKED_BY_CLIENT), el guard se libera solo y el
+       * formulario no queda bloqueado para siempre. */
+      var _topeGuard = setTimeout(function () { enVuelo = false; }, 20000);
       try {
         var r = fnObjetivo.apply(this, arguments);
         if (r && typeof r.finally === 'function') {
-          return r.finally(function () { enVuelo = false; });
+          return r.finally(function () { clearTimeout(_topeGuard); enVuelo = false; });
         }
         if (r && typeof r.then === 'function') {
-          r.then(function () { enVuelo = false; }, function () { enVuelo = false; });
+          r.then(function () { clearTimeout(_topeGuard); enVuelo = false; },
+                 function () { clearTimeout(_topeGuard); enVuelo = false; });
         } else {
+          clearTimeout(_topeGuard);
           enVuelo = false;
         }
         return r;
@@ -57228,13 +57181,17 @@ body.dark-mode .escaner-manual-input {
     var gPOS = _conGuard('POS.crearProductoRapido', POS.crearProductoRapido);
     if (gPOS) POS.crearProductoRapido = gPOS;
   }
-  console.info('[Guard v103] Anti-doble-ejecución instalado (altas de stock/promos).');
+  console.info('[Guard v102] Anti-doble-ejecución instalado (altas de stock/promos).');
 
-  /* [v1.0.103] ELIMINADO el CSS content-visibility sobre .vista.activa
-   * (v1.0.102): causaba saltos de scroll y contenido que dejaba de
-   * renderizarse (modales/impresión). La navegación ya es rápida por
-   * el resto del pipeline; el riesgo de este CSS era mayor que el
-   * beneficio y se retiró para volver al comportamiento estable. */
+  /* ── 2) Performance: content-visibility DESACTIVADO [v1.0.103] ──
+   * La regla content-visibility:auto sobre .vista.activa causaba
+   * saltos de scroll y secciones que dejaban de renderizarse
+   * («aparecieron más errores»). Eliminada: navegación estable
+   * como en v1.0.101. */
+  try {
+    var stVieja = document.getElementById('perf-v102-css');
+    if (stVieja && stVieja.parentNode) stVieja.parentNode.removeChild(stVieja);
+  } catch (e) {}
 })();
 </script>
 </body>
