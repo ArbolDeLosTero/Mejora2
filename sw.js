@@ -12,7 +12,7 @@
 
 'use strict';
 
-const SW_VERSION = '2026-12-13-1';
+const SW_VERSION = '2026-12-22-1';
 const CACHE_NAME = `mejora2-shell-${SW_VERSION}`;
 
 const ROOT_URL = new URL('./', self.location.href).href;
