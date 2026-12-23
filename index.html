@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.109">
+  <meta name="app-version" content="1.0.108">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -33852,7 +33852,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         }
       } catch (eBPA) { /* sin config: sin encabezado */ }
 
-      /* [v1.0.107] El arqueo aplica TODAS las configuraciones del panel
+      /* [v1.0.108] El arqueo aplica TODAS las configuraciones del panel
        * de Impresora (papel, margen @page, fuente, tamaño de letra,
        * negritas): antes iba fijo monospace 12px, margen 4mm y body
        * medido en mm (= 80mm de body dentro de 72mm imprimibles →
@@ -44625,7 +44625,7 @@ function _genId(prefix) {
         }
       }
       if (!altoPx) {
-        /* [v1.0.107] Medir SOLO la caja del body. El viejo Math.max
+        /* [v1.0.108] Medir SOLO la caja del body. El viejo Math.max
          * incluía documentElement.scrollHeight, que dentro del iframe
          * oculto de 600px devolvía el ALTO DEL VIEWPORT cuando el ticket
          * era más chico → @page con papel en blanco al final en TODAS
@@ -51284,7 +51284,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
       }
       if (_zxInlineSirve()) {
         window.__m2BDMotor = 'zx-inline';
-        console.info('[Escaner][v1.0.107] Sin detector nativo real: ZXing embebido activo (sin CDN).');
+        console.info('[Escaner][v1.0.108] Sin detector nativo real: ZXing embebido activo (sin CDN).');
         if (window.__m2BDFinal) window.__m2BDFinal(true);
         return;
       }
@@ -51928,7 +51928,7 @@ body.dark-mode .escaner-manual-input {
                 promesa.then(function (codigos) {
                     var ok = !!(codigos && codigos.length &&
                                 String(codigos[0].rawValue || '').indexOf('4006381333931') !== -1);
-                    if (!ok) console.warn('[Escaner][v1.0.107] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
+                    if (!ok) console.warn('[Escaner][v1.0.108] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
                     _fin(ok);
                 }).catch(function () { _fin(false); });
                 setTimeout(function () { _fin(false); }, 900);
@@ -51988,7 +51988,7 @@ body.dark-mode .escaner-manual-input {
         } catch (e) { /* cámara sin focusMode: foco automático del driver */ }
     }
 
-    /* [v1.0.107] En PC algunas webcams arrancan a 640×480 aunque se pidió
+    /* [v1.0.108] En PC algunas webcams arrancan a 640×480 aunque se pidió
      * HD (default del driver). Si el track soporta más, se sube después
      * de arrancar: un EAN-13 a 40 cm necesita ≥3 px por módulo. Nunca
      * bloquea ni falla el arranque. */
@@ -52112,7 +52112,7 @@ body.dark-mode .escaner-manual-input {
             _streamNativo = stream;
             _trackNativo = stream.getVideoTracks()[0] || null;
             _aplicarFocoContinuo();
-            _subirResolucionSiPuede(); /* [v1.0.107] */
+            _subirResolucionSiPuede(); /* [v1.0.108] */
             _detectorNativo = new window.BarcodeDetector({ formats: formatos });
 
             var cont = _el('escaner-qr-reader');
@@ -52163,7 +52163,7 @@ body.dark-mode .escaner-manual-input {
                     try {
                         if (!_copilotoActivo || !_lectorZxing) { _zxEnVuelo = false; return; }
                         var rotCop = (_rotIdxZxing++ % 4) * 90;
-                        /* [v1.0.107] Misma escalera ROI+ampliación. */
+                        /* [v1.0.108] Misma escalera ROI+ampliación. */
                         var halladoCop = _decodificarLadderZxing(_videoNativo, _lectorZxing,
                             rotCop, ((_rotIdxZxing % 4) === 1));
                         _zxEnVuelo = false;
@@ -52297,7 +52297,7 @@ body.dark-mode .escaner-manual-input {
         }
     }
 
-    /* [v1.0.107] ESCALERA DE DECODIFICACIÓN ROI + ampliación: en
+    /* [v1.0.108] ESCALERA DE DECODIFICACIÓN ROI + ampliación: en
      * computadoras la webcam tiene foco fijo y el código de barras queda
      * CHICO dentro del frame (1,5-3 px por módulo): decodificar el frame
      * completo a escala ≤1 nunca lo separa (causa real del «en
@@ -52357,7 +52357,7 @@ body.dark-mode .escaner-manual-input {
         return null;
     }
 
-    /* [v1.0.107] Gancho de diagnóstico/pruebas (no altera el flujo). */
+    /* [v1.0.108] Gancho de diagnóstico/pruebas (no altera el flujo). */
     window.__escanerLadder107 = {
         ladder: _decodificarLadderZxing,
         roi: _dibujarROIZxing,
@@ -52368,7 +52368,7 @@ body.dark-mode .escaner-manual-input {
      * canvas de trabajo, escalado a 1280px de ancho máximo: suficiente
      * para separar módulos de EAN-13 y barato de decodificar. */
     function _dibujarFrameZxing(video, rot) {
-        /* [v1.0.107] || .width/.height: acepta canvas además de <video>
+        /* [v1.0.108] || .width/.height: acepta canvas además de <video>
          * (diagnóstico/pruebas). En producción siempre es un video. */
         var vw = video.videoWidth || video.width, vh = video.videoHeight || video.height;
         if (!vw || !vh) return null;
@@ -52422,7 +52422,7 @@ body.dark-mode .escaner-manual-input {
             _streamNativo = stream;
             _trackNativo = stream.getVideoTracks()[0] || null;
             _aplicarFocoContinuo();
-            _subirResolucionSiPuede(); /* [v1.0.107] */
+            _subirResolucionSiPuede(); /* [v1.0.108] */
             _detectorNativo = null;
             _lectorZxing = _crearLectorZxing();
             _rotIdxZxing = 0;
@@ -52443,7 +52443,7 @@ body.dark-mode .escaner-manual-input {
             _escaneando = true;
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
-            console.info('[Escaner][v1.0.107] Motor B (ZXing embebido) activo. Resolución real: ' +
+            console.info('[Escaner][v1.0.108] Motor B (ZXing embebido) activo. Resolución real: ' +
                 (_videoNativo.videoWidth || '?') + 'x' + (_videoNativo.videoHeight || '?') +
                 '. Si el código sigue sin leerse: botón «Capturar y analizar».');
             _iniciarLoopZxing(sesion);
@@ -52479,7 +52479,7 @@ body.dark-mode .escaner-manual-input {
                 var rot = (_rotIdxZxing++ % 4) * 90;
                 setTimeout(function () {
                     try {
-                        /* [v1.0.107] Escalera ROI+ampliación (barata y
+                        /* [v1.0.108] Escalera ROI+ampliación (barata y
                          * resuelve códigos chicos de webcam de PC); el
                          * frame completo entra cada 4.º intento (rot 0)
                          * como barrido grueso. */
@@ -52519,7 +52519,7 @@ body.dark-mode .escaner-manual-input {
             }
             var escalas = [1, 0.7, 0.45];
             var rots = [0, 90, 180, 270];
-            /* [v1.0.107] 1ª pasada: ROI recortadas y AMPLIADAS (resuelve
+            /* [v1.0.108] 1ª pasada: ROI recortadas y AMPLIADAS (resuelve
              * los códigos chicos de la webcam de PC); 2ª pasada: frame
              * completo a escala 1 → 0,7 → 0,45 (igual que antes). Cada
              * intento decodifica un canvas chico: rápido. */
@@ -52559,7 +52559,7 @@ body.dark-mode .escaner-manual-input {
                     hallado = _decodificarCanvasZxing(c, lectorCaptura);
                 }
                 if (hallado) {
-                    console.info('[Escaner][v1.0.107] Captura manual decodificada (' +
+                    console.info('[Escaner][v1.0.108] Captura manual decodificada (' +
                       paso.etiqueta + ', rot ' + paso.rot + '°).');
                     _setStatus('¡Código detectado! ' + hallado.texto, 'success');
                     _onLecturaMotor(hallado.texto, _formatoZxAHtml5(hallado.formato), true);
