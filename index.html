@@ -18181,6 +18181,14 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         : _saldoEsperadoDe(turno);
       var dif = parseFloat(turno.diferencia);
       dif = isNaN(dif) ? 0 : dif;
+      /* [v1.0.106] Encabezado/pie de la config de Impresora: el
+       * detalle del turno imprime con todas las configuraciones. */
+      var ebp = { encabezado: '', pie: '' };
+      try {
+        if (window.Impresora && typeof Impresora._bloqueEncabezadoPie === 'function') {
+          ebp = Impresora._bloqueEncabezadoPie();
+        }
+      } catch (eBP7) { /* sin config: sin encabezado */ }
 
       var alerta = (enCaja < 0 || esperado < 0)
         ? '<div class="ct-alerta">⚠️ Efectivo en caja negativo: los egresos/retiros ' +
@@ -18234,6 +18242,8 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         '.ct-destacado { font-size: 1.25em; font-weight: bold; margin: 6px 0; }' +
         '.ct-alerta { border: 1px dashed #000; padding: 5px 6px; margin: 6px 0; text-align: left; }' +
         '</style></head><body>' +
+        ebp.encabezado +
+        '<div class="ct-sep"></div>' +
         '<div class="ct-titulo">=== DETALLE DEL TURNO ===</div>' +
         alerta +
         _b07FilaTicket('Turno:', (turno.id || '-')) +
@@ -18261,6 +18271,8 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         (turno.motivo_diferencia
           ? _b07FilaTicket('Motivo:', String(turno.motivo_diferencia)) : '') +
         productos +
+        '<div class="ct-sep"></div>' +
+        ebp.pie +
         '</body></html>';
     }
 
@@ -33830,6 +33842,15 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         filasDesglose += fila(etiqueta, String(a.desglose[k]));
       });
 
+      /* [v1.0.106] Encabezado/pie de la config (mismo criterio que
+       * el detalle de turno): el arqueo aplica todas las configuraciones. */
+      var ebpArq = { encabezado: '', pie: '' };
+      try {
+        if (window.Impresora && typeof Impresora._bloqueEncabezadoPie === 'function') {
+          ebpArq = Impresora._bloqueEncabezadoPie();
+        }
+      } catch (eBPA) { /* sin config: sin encabezado */ }
+
       var html =
         '<!DOCTYPE html><html><head><meta charset="utf-8">' +
         '<title>Arqueo de caja</title><style>' +
@@ -33840,6 +33861,8 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
           'h2 { font-size: 14px; text-align: center; margin: 0 0 8px; }' +
           '.sep { border-top: 1px dashed #000; margin: 6px 0; }' +
         '</style></head><body>' +
+          ebpArq.encabezado +
+          '<div class="sep"></div>' +
           '<h2>ARQUEO DE CAJA</h2>' +
           fila('Fecha', formatFechaHora(a.fecha)) +
           fila('Turno', a.turnoId || '-') +
@@ -33849,6 +33872,8 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
           fila('Contado',    fmt(a.total_contado), true) +
           fila('Esperado',   fmt(Math.max(0, a.esperado)), true) +
           fila('Diferencia', fmt(a.diferencia), true) +
+          '<div class="sep"></div>' +
+          ebpArq.pie +
         '</body></html>';
 
       /* [v1.0.105] Iframe oculto primero (sin popup: Chrome lo
@@ -46750,6 +46775,30 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }
   };
 
+  /* [v1.0.106] Encabezado/pie de la config para documentos internos
+   * (detalle de turno, arqueo, pedido): aplica TODO lo configurado en
+   * el panel de Impresora — logo, nombre del negocio, ubicación,
+   * teléfono, horarios (orden_encabezado) y mensaje_pie + fecha
+   * (orden_pie). 'numero' se omite: estos documentos no tienen
+   * número de ticket. Consumidores externos lo llaman con guard. */
+  Impresora._bloqueEncabezadoPie = function () {
+    try {
+      var c = Impresora.config || {};
+      var enc = '';
+      (c.orden_encabezado || _defaultsImpresora.orden_encabezado).forEach(function (elem) {
+        var cont = _contenidoElemento(elem, c, 'print', null);
+        if (cont) enc += '<div style="text-align:center;">' + cont + '</div>';
+      });
+      var pie = '';
+      (c.orden_pie || _defaultsImpresora.orden_pie).forEach(function (elem) {
+        if (elem === 'numero') return;
+        var cont = _contenidoElemento(elem, c, 'print', null);
+        if (cont) pie += '<div style="text-align:center;">' + cont + '</div>';
+      });
+      return { encabezado: enc, pie: pie };
+    } catch (eBP0) { return { encabezado: '', pie: '' }; }
+  };
+
   function _generarHTMLPedidoLocal(payload) {
     payload = payload || {};
     var prov = null;
@@ -46783,6 +46832,15 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     var thPU   = esTermica ? 'P/U' : 'P.Unit';
     var thSub  = esTermica ? 'Subt.' : 'Subtotal';
 
+    /* [v1.0.106] Encabezado/pie de la config: el pedido impreso usa
+     * todas las configuraciones (logo, negocio, horarios, mensaje). */
+    var ebpPed = { encabezado: '', pie: '' };
+    try {
+      if (typeof Impresora._bloqueEncabezadoPie === 'function') {
+        ebpPed = Impresora._bloqueEncabezadoPie();
+      }
+    } catch (eBPP) { /* sin config: sin encabezado */ }
+
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pedido</title>' +
       '<style>@page { size: ' + _cssPageSize(papel) + '; margin: ' + _margenPage(papel) + '; }' +
       'body { font-family: "' + _fuenteSegura(Impresora.config && Impresora.config.fuente) + '", monospace; font-size: ' +
@@ -46795,6 +46853,8 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       'th { border-bottom: 1px solid #000; }' +
       'th.pd-num, td.pd-num { width: 22%; text-align: right; white-space: nowrap; }' +
       '.pd-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2em; border-top: 2px solid #000; margin-top: 8px; padding-top: 6px; }</style></head><body>' +
+      ebpPed.encabezado +
+      '<div style="border-top:1px dashed #000;margin:8px 0;"></div>' +
       '<h2>PEDIDO</h2>' +
       (prov ? '<p class="pd-meta"><strong>Proveedor:</strong> ' + _escapeHtml(prov.nombre || '') + '</p>' : '') +
       (prov && prov.cuit ? '<p class="pd-meta"><strong>CUIT:</strong> ' + _escapeHtml(prov.cuit) + '</p>' : '') +
@@ -46802,6 +46862,8 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       '<table><tr><th>Producto</th><th class="pd-num">' + thCant + '</th><th class="pd-num">' + thPU + '</th><th class="pd-num">' + thSub + '</th></tr>' + items + '</table>' +
       '<div class="pd-total"><span>TOTAL</span><span>' + _escapeHtml(App.formatearMoneda(payload.total || 0)) + '</span></div>' +
       (payload.notas ? '<p class="pd-meta"><strong>Notas:</strong> ' + _escapeHtml(payload.notas) + '</p>' : '') +
+      '<div style="border-top:1px dashed #000;margin:8px 0;"></div>' +
+      ebpPed.pie +
       '</body></html>';
   }
 
@@ -50570,6 +50632,8 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 
     <div class="app-footer-brand">
       <strong id="footer-negocio">Kiosco &amp; Gestión</strong>
+      <span id="footer-version" title="Versión en ejecución (meta app-version)"
+            style="display:none;opacity:.7;font-size:11px;margin-left:6px;white-space:nowrap;"></span>
       <span id="footer-razon-social" style="display:none;">—</span>
       <span id="footer-cuit" style="display:none;">—</span>
     </div>
@@ -50940,6 +51004,19 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
   }
 
   async function _poblarFooter() {
+    /* [v1.0.106] Chip de versión VISIBLE en el footer: lee el meta
+     * app-version (el VersionChecker lo sincroniza en runtime). Sirve
+     * para verificar en el negocio qué build está corriendo sin abrir
+     * la consola: si no dice v1.0.106, el navegador cargó una copia
+     * vieja (caché) o el deploy no terminó de propagarse. */
+    try {
+      var versionEl = _el('footer-version');
+      if (versionEl) {
+        var metaV = document.querySelector('meta[name="app-version"]');
+        versionEl.textContent = 'v' + String((metaV && metaV.getAttribute('content')) || '?');
+        versionEl.style.display = '';
+      }
+    } catch (eVChip) { /* sin chip: no bloquea el footer */ }
     var datos = await _leerDatosComercio();
     var user  = _leerUsuarioLocal();
 
@@ -51659,6 +51736,10 @@ body.dark-mode .escaner-manual-input {
                     _videoNativo = null;
                 }
                 _detectorNativo = null;
+                /* [v1.0.106] Copiloto ZXing del Motor A. */
+                if (_copilotoTimer) { clearTimeout(_copilotoTimer); _copilotoTimer = null; }
+                _copilotoActivo = false;
+                _zxEnVuelo = false;
                 /* [v1.0.105] Estado del Motor B (ZXing embebido). */
                 _lectorZxing = null;
                 _canvasZxing = null;
@@ -51998,6 +52079,7 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
             _iniciarLoopNativo(sesion);
+            _programarCopilotoZxing(sesion); /* [v1.0.106] segunda pasada si el nativo queda mudo */
             return true;
         } catch (err) {
             _pararStream(_streamNativo);
@@ -52020,6 +52102,27 @@ body.dark-mode .escaner-manual-input {
                 _rafId = requestAnimationFrame(_paso);
                 return;
             }
+            /* [v1.0.106] Copiloto ZXing (misma cámara, otro decodificador). */
+            if (_copilotoActivo && !_zxEnVuelo && ts - _copilotoUltimoMs >= 220) {
+                _copilotoUltimoMs = ts;
+                _zxEnVuelo = true;
+                setTimeout(function () {
+                    try {
+                        if (!_copilotoActivo || !_lectorZxing) { _zxEnVuelo = false; return; }
+                        var rotCop = (_rotIdxZxing++ % 4) * 90;
+                        var canvasCop = _dibujarFrameZxing(_videoNativo, rotCop);
+                        var halladoCop = canvasCop
+                          ? _decodificarCanvasZxing(canvasCop, _lectorZxing) : null;
+                        _zxEnVuelo = false;
+                        if (!halladoCop) return;
+                        if (sesion !== _sesionId || !_escaneando) return;
+                        _onLecturaMotor(halladoCop.texto,
+                                        _formatoZxAHtml5(halladoCop.formato));
+                    } catch (eCop) {
+                        _zxEnVuelo = false;
+                    }
+                }, 0);
+            }
             if (ts - ultimoMs >= 33 && !_detectEnVuelo) { /* ~30 fps */
                 ultimoMs = ts;
                 _detectEnVuelo = true;
@@ -52040,7 +52143,47 @@ body.dark-mode .escaner-manual-input {
         _rafId = requestAnimationFrame(_paso);
     }
 
+    /* [v1.0.106] Programa la activación del copiloto ZXing: a los
+     * 2,5 s sin NINGUNA lectura del detector nativo se habilita la
+     * segunda pasada. Si el nativo leyó algo (aunque se rechace por
+     * validación), el copiloto no se activa: el nativo está vivo. */
+    function _programarCopilotoZxing(sesion) {
+        if (_copilotoTimer) { clearTimeout(_copilotoTimer); _copilotoTimer = null; }
+        _copilotoActivo = false;
+        var zxOK = (typeof window.ZXing !== 'undefined' &&
+            typeof window.ZXing.MultiFormatReader === 'function' &&
+            typeof window.ZXing.BinaryBitmap === 'function' &&
+            typeof window.ZXing.HTMLCanvasElementLuminanceSource === 'function');
+        if (!zxOK) return; /* sin ZXing embebido no hay copiloto */
+        _copilotoTimer = setTimeout(function () {
+            _copilotoTimer = null;
+            if (sesion !== _sesionId || !_escaneando) return;
+            if (_copilotoActivo) return;
+            try {
+                if (!_lectorZxing) {
+                    _lectorZxing = _crearLectorZxing();
+                    _rotIdxZxing = 0;
+                }
+                _copilotoActivo = true;
+                console.info('[Escaner][v1.0.106] Motor A sin lecturas: ' +
+                    'segunda pasada ZXing habilitada sobre el mismo video.');
+            } catch (eLz2) { /* sin copiloto esta sesión */ }
+        }, 2500);
+    }
+
     /* ── MOTOR B: ZXing EMBEBIDO (sin CDN) [v1.0.105] ────────── */
+    /* [v1.0.106] Estado del COPILOTO ZXing del Motor A: en algunas
+     * PCs de escritorio el BarcodeDetector nativo pasa el self-test
+     * (lee el canvas de prueba) pero sobre el <video> en vivo jamás
+     * devuelve lecturas. El copiloto corre ZXing embebido sobre el
+     * MISMO stream a partir de los 2,5 s sin resultados: nativo y
+     * ZXing comparten el embudo _onLecturaMotor (validación + doble
+     * lectura); la primera lectura válida gana. */
+    var _copilotoActivo = false;  /* segunda pasada ZXing habilitada */
+    var _zxEnVuelo = false;       /* decodificación del copiloto en curso */
+    var _copilotoTimer = null;    /* temporizador de activación */
+    var _copilotoUltimoMs = 0;    /* cadencia del copiloto */
+
     var _lectorZxing = null;      /* MultiFormatReader con hints */
     var _canvasZxing = null;      /* canvas de trabajo (fuera del DOM) */
     var _rotIdxZxing = 0;         /* ciclo de rotaciones 0/90/180/270 */
@@ -53961,6 +54104,49 @@ body.dark-mode .escaner-manual-input {
       '<p class="text-muted text-small" style="margin:8px 0 0;">📱 <strong>Navegadores:</strong> ' +
       'funciona en Chrome, Edge, Opera y Brave (celular y PC). <strong>No</strong> funciona en ' +
       'Firefox, Safari ni iPhone/iPad: es una limitación del navegador, no de la app.</p>' +
+      '</details>' +
+      /* [v1.0.106] Guía Zadig/WinUSB: en Windows el driver del
+       * fabricante toma la impresora y WebUSB no puede abrirla
+       * (SecurityError "Access denied"). El cambio de driver a WinUSB
+       * es de UNA sola vez y habilita el USB directo con corte exacto. */
+      '<details id="p08-usb-guia-zadig" style="margin-top:12px;">' +
+      '<summary style="cursor:pointer;font-weight:600;font-size:13px;">' +
+      '🪟 ¿"Access denied" en Windows? (habilitar USB directa)</summary>' +
+      '<ol style="margin:8px 0 0 18px;padding:0;font-size:13px;line-height:1.6;">' +
+      '<li>Descargá <strong>Zadig</strong> (gratuito, zadig.akeo.ie) y ejecutalo.</li>' +
+      '<li>Menú <strong>Options → List All Devices</strong>; elegí tu impresora ' +
+      '(aparece por nombre o "USB Printing Support").</li>' +
+      '<li>En el selector de driver de la derecha elegí <strong>WinUSB</strong> ' +
+      'y tocá <strong>Install Driver</strong> (unos segundos).</li>' +
+      '<li>Desconectá y reconectá el cable, volvé a tocar ' +
+      '<strong>"🔌 Conectar impresora USB"</strong> y aceptá el permiso.</li>' +
+      '</ol>' +
+      '<p class="text-muted text-small" style="margin:8px 0 0;">⚠️ Es un cambio de driver ' +
+      'de una sola vez: la impresora deja de usarse desde los programas de Windows ' +
+      '(se usa desde la app). Para volver atrás, reinstalá el driver del fabricante.</p>' +
+      '</details>' +
+      /* [v1.0.106] Guía "sale papel de más": causa = formulario del
+       * driver de Windows (típico 80×800 mm) que alimenta el formulario
+       * completo en vez del alto medido del documento. */
+      '<details id="p08-guia-papel-de-mas" style="margin-top:12px;">' +
+      '<summary style="cursor:pointer;font-weight:600;font-size:13px;">' +
+      '📄 ¿Sale papel de más (espacio en blanco)?</summary>' +
+      '<ol style="margin:8px 0 0 18px;padding:0;font-size:13px;line-height:1.6;">' +
+      '<li><strong>Un solo cambio en el diálogo:</strong> al imprimir, en ' +
+      '<strong>Tamaño de papel</strong> elegí la opción de 80 mm más corta que ' +
+      'tenga tu driver (p. ej. «80×297 mm» o «Receipt»). Chrome <strong>recuerda</strong> ' +
+      'la elección para las próximas impresiones.</li>' +
+      '<li><strong>Configurar el driver en Windows:</strong> Configuración → Impresoras ' +
+      '→ tu térmica → Preferencias/Propiedades de impresión → tamaño de papel: ' +
+      '80 mm de ancho y papel <strong>continuo (receipt)</strong> o la altura más corta ' +
+      'disponible. El formulario gigante (80×800) es el que tira los cm de blanco.</li>' +
+      '<li><strong>Corte exacto garantizado:</strong> activá <strong>USB directa</strong> ' +
+      '(con la guía de arriba si da "Access denied"). El ticket sale del largo exacto ' +
+      'del contenido y se corta solo, sin diálogo ni papel de más.</li>' +
+      '</ol>' +
+      '<p class="text-muted text-small" style="margin:8px 0 0;">La app ya recorta el papel ' +
+      'al contenido medido (consola: «Hoja térmica ajustada al contenido»); si aun así ' +
+      'sobra papel, es el formulario del driver: se corrige con los pasos de arriba.</p>' +
       '</details>';
 
     destino.appendChild(section);
