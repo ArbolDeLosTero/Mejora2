@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.114">
+  <meta name="app-version" content="1.0.113">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -15049,6 +15049,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         if (alto < 40) alto = 40;
         if (alto > 1500) alto = 1500;
       } catch (eMed) { /* sin preview: queda el techo seguro */ }
+      if (t !== 'A4' && alto <= parseInt(t, 10)) alto = parseInt(t, 10) + 1;
       var size = (t === 'A4') ? 'A4' : (t + 'mm ' + alto + 'mm');
       var style = document.getElementById('p03-page-size-dinamico');
       if (!style) {
@@ -31307,6 +31308,9 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
           /* [FIX-PESABLE-BALANZA] Un código de balanza (13 dígitos con
            * prefijo 2) se resuelve directo: producto + peso embebido. */
           var texto = inputBuscar.value.trim();
+          if (!texto) return;
+          /* Lector USB: el Enter llega antes del refresco con debounce. */
+          self.renderListaProductos(inputBuscar.value);
           if (/^\d{13}$/.test(texto.replace(/\D/g, ''))) {
             var bal = _parseCodigoBalanza(texto);
             if (bal && self._agregarDesdeBalanza(bal)) return;
@@ -31480,7 +31484,19 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
               window.__p03medirPageSizeAhora();
             }
           } catch (eMed3) {}
-          try { window.print(); } catch (e) { console.warn(e); }
+          var imprimirApp = function () {
+            try { window.print(); } catch (e) { console.warn(e); }
+          };
+          var prev = $('p03-ticket-preview');
+          if (!prev || typeof window.__impresoraIframeComun !== 'function') { imprimirApp(); return; }
+          var texto = String(prev.innerText || prev.textContent || '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').trim();
+          var doc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' +
+            '@page{margin:0}body{margin:0;color:#000;font:12px/1.45 "Courier New",monospace}' +
+            'pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}' +
+            '</style></head><body><pre>' + texto + '</pre></body></html>';
+          window.__impresoraIframeComun(doc, document.body.getAttribute('data-papel-ticket') || '80')
+            .then(function (ok) { if (!ok) imprimirApp(); });
         });
       }
       var btnNoImp = $('p03-btn-no-imprimio');
@@ -42173,24 +42189,20 @@ async function _safeLocalStorageRemove(key) {
         '<div class="total"><span>TOTAL</span><span>' +
         _escapeHtml(App.formatearMoneda(p.total || 0)) + '</span></div>' +
         (p.notas ? '<div class="notas"><strong>Notas:</strong> ' + _escapeHtml(p.notas) + '</div>' : '') +
-        /* [v1.0.105] Re-medición solo en térmica: 'A4 123mm' es
-         * inválido, A4 imprime su página fija. */
-        '<script>window.addEventListener("load",function(){' +
-        (ancho === 'A4'
-          ? 'setTimeout(function(){window.print();},100);'
-          : ('try{var b=document.body,d=document.documentElement;' +
-             'var h=Math.max(b.scrollHeight,b.offsetHeight,d?d.scrollHeight:0);' +
-             'if(h>10){var mm=Math.min(1500,Math.max(30,Math.ceil(h*25.4/96)+4));' +
-             'var st=document.createElement("style");' +
-             'st.textContent="@page{size:' + ancho + ' "+mm+"mm !important;margin:4mm !important;}";' +
-             'document.head.appendChild(st);}}catch(e){}' +
-             'setTimeout(function(){window.print();},100);')) +
-        '});<\/script>' +
         '</body></html>';
+      if (typeof window.__impresoraIframeComun === 'function' &&
+          await window.__impresoraIframeComun(html, ancho)) return;
       var ventana = window.open('', '_blank');
       if (!ventana) { _toast('Permitir ventanas emergentes', 'warning'); return; }
       ventana.document.write(html);
       ventana.document.close();
+      setTimeout(function () {
+        if (window.__impresoraAjustarAltoTermico) {
+          window.__impresoraAjustarAltoTermico(ventana, ancho);
+        }
+        ventana.focus();
+        ventana.print();
+      }, 300);
     };
     Pedidos.enviarWhatsApp = async function (id) {
       await _refrescarPedidos();
@@ -43670,7 +43682,23 @@ async function _safeLocalStorageRemove(key) {
 </script>
 
 <!-- ═════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 16 v11 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
+<!-- BLOQUE 16 v12 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
+<!--                                                                     -->
+<!-- CHANGELOG v12 (24/12/2026 — cierre del «papel de más» en PC):        -->
+<!--   🔴 FIX-B16-32 — _imprimirVentana espera IMÁGENES antes de medir    -->
+<!--               y print(): el popup de respaldo medía el alto con el   -->
+<!--               logo sin decodificar (espera fija 100/300 ms) → alto   -->
+<!--               mal medido → tira extra. Igual que el iframe: hasta    -->
+<!--               ~1.2 s esperando images[].complete (24 × 50 ms).       -->
+<!--   🔴 FIX-B16-33 — Guía del driver EN EL MOMENTO: la primera vez que  -->
+<!--               un dispositivo de escritorio imprime un ticket         -->
+<!--               térmico, aviso de UNA sola vez (localStorage) con los  -->
+<!--               2 pasos del formulario del driver (papel continuo      -->
+<!--               80 mm más corto en el diálogo + USB directa en el      -->
+<!--               panel). Causa raíz confirmada en consola: formulario   -->
+<!--               fijo 80×800 mm del driver = 80 cm de blanco antes +    -->
+<!--               remanente después. El @page ya sale medido             -->
+<!--               («Hoja térmica ajustada al contenido: 80mm x 40mm»).   -->
 <!--                                                                     -->
 <!-- CHANGELOG v11 (24/12/2026 — cierre del bug de impresión al 100%):   -->
 <!--   🔴 FIX-B16-30 — Vida del iframe de impresión: el <iframe> oculto    -->
@@ -43897,17 +43925,15 @@ async function _safeLocalStorageRemove(key) {
 <!--               (gobierna el @media print de B06 v7.2) y a la clave   -->
 <!--               p03_papel_impresion_v1 que B06 lee al iniciar.        -->
 <!--                                                                    -->
-<!-- Ubicación en «Mejora2-v1.0.97-PROMOS.html» (52.150 líneas):        -->
-<!-- separador+cabecera 42188–42356, CSS 42357–42457, JS 42458–47665.   -->
-<!-- Esa es la base sobre la que se generó esta v10; al insertar el     -->
-<!-- bloque el archivo se re-desplaza.                                  -->
+<!-- Ubicación en «Mejora2.html» v1.0.112 (58.106 líneas):            -->
+<!-- separador+cabecera 43672–44047, CSS 43913–44046, JS 44048–49912.   -->
 <!--                                                                    -->
-<!-- INTEGRACIÓN (copia entera y sustituir): en Mejora2-v1.0.97,        -->
+<!-- INTEGRACIÓN (copia entera y sustituir): en Mejora2.html v1.0.112,  -->
 <!-- reemplazar TODO el contenido desde la línea del separador ═══ que  -->
-<!-- abre el comentario de B16 (42188) hasta el </script> del bloque    -->
-<!-- (47665) inclusive, por TODO este archivo txt (separador+cabecera   -->
+<!-- abre el comentario de B16 (43672) hasta el </script> del bloque    -->
+<!-- (49912) inclusive, por TODO este archivo txt (separador+cabecera   -->
 <!-- + <style id="bloque-16-css"> + <script id="bloque-16-js">). Los    -->
-<!-- ids de style/script no cambian; B17 (que sigue en 47666+) intacto. -->
+<!-- ids de style/script no cambian; B17 (que sigue en 49914+) intacto. -->
 <!-- ═════════════════════════════════════════════════════════════════ -->
 
 <style id="bloque-16-css">
@@ -44081,7 +44107,7 @@ async function _safeLocalStorageRemove(key) {
   Object.assign(window.__B16__, {
     installed: true,
     state: _STATE,
-    version: 'v11',
+    version: 'v12',
     destroy: null /* se asigna al final */
   });
 
@@ -44499,7 +44525,7 @@ function _genId(prefix) {
   function _imprimirVentana(ventana) {
     if (!ventana) return;
     var _impreso = false;
-    function _hacerPrint() {
+    function _ejecutarPrint() {
       if (_impreso) return;
       _impreso = true;
       try {
@@ -44520,20 +44546,41 @@ function _genId(prefix) {
         ventana.print();
       } catch (e) {}
     }
+    /* [FIX-B16-32] Igual que el iframe: esperar a que las imágenes del
+     * documento (logo base64/URL) terminen de cargar ANTES de medir el
+     * alto y disparar print(). La espera fija de 100/300 ms medía con el
+     * logo sin decodificar → alto mal medido → tira extra. Techo ~1.2 s
+     * (24 × 50 ms) para no colgar el diálogo. */
+    function _esperarImagenesYPrint() {
+      var intentos = 0;
+      (function _chequeo() {
+        try {
+          var doc2 = ventana.document;
+          var imgs = (doc2 && doc2.images) ? doc2.images : [];
+          for (var iImg = 0; iImg < imgs.length; iImg++) {
+            if (!imgs[iImg].complete) {
+              if (++intentos < 24) return setTimeout(_chequeo, 50);
+              break;
+            }
+          }
+        } catch (eImg) { /* doc no accesible: sigue */ }
+        _ejecutarPrint();
+      })();
+    }
     try {
       var doc = ventana.document;
       if (doc && doc.readyState === 'complete') {
-        _safeSetTimeout(_hacerPrint, 100);
+        _safeSetTimeout(_esperarImagenesYPrint, 100);
       } else {
         try {
           ventana.addEventListener('load', function () {
-            _safeSetTimeout(_hacerPrint, 100);
+            _safeSetTimeout(_esperarImagenesYPrint, 100);
           });
         } catch (e) {}
-        _safeSetTimeout(_hacerPrint, 1500);
+        _safeSetTimeout(_ejecutarPrint, 1500);
       }
     } catch (e) {
-      _safeSetTimeout(_hacerPrint, 500);
+      _safeSetTimeout(_ejecutarPrint, 500);
     }
   }
 
@@ -44674,7 +44721,17 @@ function _genId(prefix) {
       /* [v1.0.103] Multi-ticket (.page-break): antes se salteaba y el
        * 'auto' inválido llegaba al driver. Ahora: alto de página =
        * el ticket/etiqueta MÁS ALTO (los cortes de página se mantienen). */
+      var anchoMm = parseInt(t, 10);
       var haySaltos = !!doc.querySelector('.page-break');
+      /* Un solo ticket: @page sin margen (sin encabezados del navegador ni
+       * segunda hoja); el margen pasa a ser padding del body. */
+      var base = doc.createElement('style');
+      base.textContent = 'html,body{height:auto !important;min-height:0 !important;}' +
+        (haySaltos ? '' : 'html,body{margin:0 !important;}' +
+          'body{display:flow-root !important;box-sizing:border-box !important;' +
+          'width:100% !important;max-width:' + anchoMm + 'mm !important;' +
+          'padding:2mm ' + (anchoMm === 58 ? 5 : 4) + 'mm !important;}');
+      doc.head.appendChild(base);
       var altoPx = 0;
       if (haySaltos) {
         var paginas = doc.querySelectorAll('.ticket-page');
@@ -44682,32 +44739,16 @@ function _genId(prefix) {
           altoPx = Math.max(altoPx, paginas[iPg].offsetHeight);
         }
       }
-      if (!altoPx) {
-        /* [v1.0.108] Medir SOLO la caja del body. El viejo Math.max
-         * incluía documentElement.scrollHeight, que dentro del iframe
-         * oculto de 600px devolvía el ALTO DEL VIEWPORT cuando el ticket
-         * era más chico → @page con papel en blanco al final en TODAS
-         * las impresiones térmicas. Neutralizamos además cualquier
-         * herencia de altura antes de medir. */
-        try {
-          var stH = doc.createElement('style');
-          stH.textContent = 'html,body{height:auto !important;min-height:0 !important;}';
-          doc.head.appendChild(stH);
-        } catch (eStH) {}
-        try {
-          altoPx = Math.round(doc.body.getBoundingClientRect().height);
-        } catch (eAlto1) {
-          altoPx = 0;
-        }
-        if (!altoPx || altoPx < 10) altoPx = doc.body.offsetHeight;
-      }
+      if (!altoPx) altoPx = doc.body.getBoundingClientRect().height;
       if (!altoPx || altoPx < 10) return;
-      var altoMm = Math.ceil((altoPx * 25.4 / 96) + 4); /* +4mm aire/margen */
-      if (altoMm < 25) altoMm = 25;
+      var altoMm = Math.ceil(altoPx * 25.4 / 96) + (haySaltos ? 5 : 2);
+      /* Nunca apaisado: con alto <= ancho Chrome rota la hoja y el driver
+       * la ubica en medio del formulario (papel en blanco antes y después). */
+      if (altoMm <= anchoMm) altoMm = anchoMm + 1;
       if (altoMm > 1500) altoMm = 1500;
       var st = doc.createElement('style');
       st.textContent = '@page { size: ' + t + 'mm ' + altoMm + 'mm !important; ' +
-        'margin: ' + _margenPage(t) + ' !important; }';
+        'margin: ' + (haySaltos ? _margenPage(t) : '0') + ' !important; }';
       doc.head.appendChild(st);
       console.info('[B16] Hoja térmica ajustada al contenido: ' + t + 'mm x ' + altoMm + 'mm');
     } catch (e) { /* sin ajuste: usa el @page estático del documento */ }
@@ -46303,6 +46344,34 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     return true;
   }
 
+  /* ─── [FIX-B16-33] Aviso único del formulario del driver ──── */
+  /* La causa raíz del «papel de más» en PC vive FUERA de la app: el
+   * formulario fijo del driver de Windows (típico 80×800 mm) alimenta
+   * el formulario completo aunque el @page salga medido (consola:
+   * «Hoja térmica ajustada al contenido»). Aviso de UNA sola vez por
+   * dispositivo en el primer ticket térmico de escritorio, con los 2
+   * pasos que lo resuelven. Con USB directa activa no aplica (el
+   * driver se salta y el corte es exacto). */
+  function _avisoFormularioDriverUnaVez() {
+    try {
+      var cfg = Impresora.config || {};
+      if (_papelSeguro(cfg.tamano_papel) === 'A4') return;
+      var usbActiva = cfg.usar_usb_directo === true &&
+        window.PrinterUSB &&
+        typeof PrinterUSB.isConnected === 'function' &&
+        PrinterUSB.isConnected();
+      if (usbActiva) return;
+      var esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (esMovil) return;
+      if (localStorage.getItem('b16_aviso_driver_v1')) return;
+      localStorage.setItem('b16_aviso_driver_v1', '1');
+      _toast('¿Sale papel de más? En el diálogo de impresión elegí el papel ' +
+        '80 mm MÁS CORTO (Receipt / 80×297) y activá USB directa en el panel ' +
+        'Impresora (guía Zadig incluida). No se vuelve a avisar.', 'info', 10000);
+      console.info('[Impresora][v1.0.113] Aviso único del formulario del driver mostrado (FIX-B16-33).');
+    } catch (eAv) { /* nunca bloquea la impresión */ }
+  }
+
   /* ─── Impresión de tickets ───────────────────────────────── */
   Impresora.imprimirTicketPrueba = function () {
     Impresora.imprimirTicket({
@@ -46320,6 +46389,8 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     /* [C1-I1] Apagada → sin ventana, con registro en el historial. */
     if (_impresoraApagada(true, { tipo: 'venta', payload: venta })) return false;
     try {
+      /* [FIX-B16-33] Aviso único del formulario del driver (escritorio). */
+      _avisoFormularioDriverUnaVez();
       var html = _generarHTMLTicket(venta, Impresora.config);
       /* [F3B-IFRAME] Sin pestaña nueva. El contrato boolean síncrono
        * de imprimirTicket se mantiene (B13/B19); si el iframe falla,
@@ -49826,7 +49897,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 500);
 _safeSetTimeout(_actualizarBadgeLogsMenu, 1500);
 _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 
-    console.info('[B16 v11] Arranque final completado.');
+    console.info('[B16 v12] Arranque final completado.');
   }
 
   /* ═══════════════════════════════════════════════════════════ */
@@ -51291,6 +51362,25 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 <!--     Validación: pipeline ZXing embebido probado en Node (EAN-13    -->
 <!--       a 3px y 1px por módulo, EAN-8, negativo sin falsos           -->
 <!--       positivos); enum fallback verificado contra 2.3.8 real.      -->
+<!--   v6 (2026-12-24) — PC: marco, contraste, zoom y selector de cámara. -->
+<!--     [V6-01] ESCALERA AL MARCO: nueva ROI «marco» 75%x30% (la MISMA   -->
+<!--       que dibuja .escaner-frame) como PRIMER peldaño; frame completo -->
+<!--       en los intentos fallidos PARES (antes: cada 4.º absoluto).     -->
+<!--       Cierra la incongruencia marco guía 75% vs ROI máxima 62%.      -->
+<!--     [V6-02] PRE-PROCESO: pasada de refuerzo en intentos fallidos    -->
+<!--       IMPARES con ctx.filter grayscale+contrast, upscaling SIN      -->
+<!--       suavizado (nearest) y GlobalHistogramBinarizer (2.º           -->
+<!--       binarizador): rescata imágenes blandas de webcams de PC con   -->
+<!--       foco fijo. También como 3.ª barrida de «Capturar y analizar». -->
+<!--     [V6-03] ZOOM + RESOLUCIÓN REAL: applyConstraints de zoom si el  -->
+<!--       track lo expone (webcams PC) y _subirResolucionSiPuede empuja -->
+<!--       hasta el máximo real del track (hasta 1920×1080), no 720 fijo. -->
+<!--     [V6-04] SELECTOR DE CÁMARA: tras el permiso lista videoinputs,  -->
+<!--       evita arrancar en una virtual (OBS/Snap/e2esoft/DroidCam) si  -->
+<!--       hay física, y agrega <select> para cambiar en vivo (persiste). -->
+<!--     [V6-05] GUÍA «LLENÁ LA FRANJA»: a los 6 s sin lectura, aviso    -->
+<!--       claro una vez por sesión (Motor B, el de las PC).             -->
+<!--     Tags de consola: [Escaner][v1.0.113].                           -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
 <!-- Carga de html5-qrcode desde CDN -->
@@ -51360,7 +51450,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
       }
       if (_zxInlineSirve()) {
         window.__m2BDMotor = 'zx-inline';
-        console.info('[Escaner][v1.0.108] Sin detector nativo real: ZXing embebido activo (sin CDN).');
+        console.info('[Escaner][v1.0.113] Sin detector nativo real: ZXing embebido activo (sin CDN).');
         if (window.__m2BDFinal) window.__m2BDFinal(true);
         return;
       }
@@ -51521,6 +51611,20 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
     min-width: 120px;
 }
 
+/* [V6-04] Selector de cámara (visible solo tras el permiso, con 2+). */
+#escaner-sel-camara {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px;
+    border: 2px solid var(--m2-border);
+    border-radius: var(--m2-radius-xs);
+    background: white;
+    color: var(--m2-text-dark);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
 /* [F2-03] Estado activo del botón de linterna. */
 .escaner-linterna-activa {
     background: var(--m2-warning) !important;
@@ -51605,6 +51709,9 @@ body.dark-mode .escaner-manual-input {
                 <button type="button" class="btn btn-secondary" id="escaner-btn-linterna" style="display: none;">
                     <i class="fa-solid fa-lightbulb"></i> Linterna
                 </button>
+                <!-- [V6-04] Selector de cámara: visible tras el permiso
+                     cuando hay más de una videoinput. -->
+                <select id="escaner-sel-camara" aria-label="Elegir cámara" style="display: none;"></select>
                 <!-- [v1.0.105] Captura manual: congela el frame y lo
                      analiza en 3 escalas × 4 rotaciones. -->
                 <button type="button" class="btn btn-secondary" id="escaner-btn-capturar">
@@ -51674,6 +51781,13 @@ body.dark-mode .escaner-manual-input {
     var _ultimaLectura = null;
     var _lecturasConsecutivas = 0;
     var _logRechazoHecho = false;
+
+    /* [V6-02/V6-03/V6-04/V6-05] Cámara elegida, catálogo, guía y refuerzos */
+    var _camIdElegida = '';          /* deviceId elegido ('' = automática) */
+    var _camarasLista = [];          /* videoinputs del último enumerate */
+    var _tArranqueEscaneo = 0;       /* instante de arranque del stream */
+    var _hintFranjaMostrado = false; /* guía «llená la franja» por sesión */
+    var _intentosFallidosZxing = 0;  /* alterna frame completo / contraste */
 
     /* ═══════════════════════════════════════════════════════════ */
     /* HELPERS                                                     */
@@ -52026,7 +52140,7 @@ body.dark-mode .escaner-manual-input {
                 promesa.then(function (codigos) {
                     var ok = !!(codigos && codigos.length &&
                                 String(codigos[0].rawValue || '').indexOf('4006381333931') !== -1);
-                    if (!ok) console.warn('[Escaner][v1.0.108] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
+                    if (!ok) console.warn('[Escaner][v1.0.113] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
                     _fin(ok);
                 }).catch(function () { _fin(false); });
                 setTimeout(function () { _fin(false); }, 900);
@@ -52063,7 +52177,8 @@ body.dark-mode .escaner-manual-input {
         var mapa = { ean_13: F.EAN_13, ean_8: F.EAN_8, upc_a: F.UPC_A,
                      upc_e: F.UPC_E, code_128: F.CODE_128, code_39: F.CODE_39,
                      itf: F.ITF, qr_code: F.QR_CODE };
-        return mapa[String(f || '').toLowerCase()] || null;
+        var v = mapa[String(f || '').toLowerCase()];
+        return v === undefined ? null : v; /* QR_CODE vale 0 */
     }
 
     function _pararStream(stream) {
@@ -52086,10 +52201,10 @@ body.dark-mode .escaner-manual-input {
         } catch (e) { /* cámara sin focusMode: foco automático del driver */ }
     }
 
-    /* [v1.0.108] En PC algunas webcams arrancan a 640×480 aunque se pidió
-     * HD (default del driver). Si el track soporta más, se sube después
-     * de arrancar: un EAN-13 a 40 cm necesita ≥3 px por módulo. Nunca
-     * bloquea ni falla el arranque. */
+    /* [V6-03 · v1.0.113] Resolución REAL del track: empuja hasta el
+     * máximo que la webcam declara (hasta 1920×1080) en vez de quedarse
+     * en 720 fijo. Y aplica zoom digital si el driver lo expone: en PC
+     * es la diferencia entre 2 y 6 px por módulo. Nunca bloquea. */
     function _subirResolucionSiPuede() {
         var t = _trackNativo;
         if (!t || typeof t.applyConstraints !== 'function') return;
@@ -52097,12 +52212,127 @@ body.dark-mode .escaner-manual-input {
             try {
                 var caps = (typeof t.getCapabilities === 'function') ? (t.getCapabilities() || {}) : {};
                 var wMax = (caps.width && caps.width.max) || 0;
-                if (wMax >= 1024) {
+                if (wMax >= 1920) {
+                    t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 } })
+                        .catch(function () {});
+                } else if (wMax >= 1280) {
                     t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } })
                         .catch(function () {});
                 }
+                _aplicarZoomSiPuede(t, caps);
             } catch (eUp) { /* cámara sin capabilities: nada que subir */ }
         }, 0);
+    }
+
+    /* [V6-03] Zoom digital moderado: 40% del rango o 2× base, lo menor. */
+    function _aplicarZoomSiPuede(track, caps) {
+        try {
+            var t = track || _trackNativo;
+            if (!t) return;
+            if (!caps) caps = (typeof t.getCapabilities === 'function') ? (t.getCapabilities() || {}) : {};
+            var z = caps.zoom;
+            if (!z || typeof z.min !== 'number' || typeof z.max !== 'number') return;
+            if (z.max <= z.min) return;
+            var objetivo = Math.min(z.min + (z.max - z.min) * 0.4, z.min * 2, z.max);
+            if (!(objetivo > z.min)) return;
+            t.applyConstraints({ advanced: [{ zoom: objetivo }] })
+                .then(function () {
+                    console.info('[Escaner][v1.0.113] Zoom digital aplicado: ' +
+                        objetivo.toFixed(2) + 'x.');
+                })
+                .catch(function () {});
+        } catch (eZ) { /* cámara sin zoom: no pasa nada */ }
+    }
+
+    /* [V6-04] Constraints de video con la cámara ELEGIDA (ideal, nunca
+     * exact: evita OverconstrainedError si el dispositivo desaparece). */
+    function _videoConstraints(wIdeal, hIdeal) {
+        var v = {};
+        if (typeof wIdeal === 'number' && wIdeal > 0) {
+            v.width = { ideal: wIdeal };
+            v.height = { ideal: hIdeal || 720 };
+        }
+        v.facingMode = { ideal: 'environment' };
+        if (_camIdElegida) v.deviceId = { ideal: _camIdElegida };
+        return v;
+    }
+
+    /* [V6-04] Catálogo de videoinputs (etiquetas recién tras el permiso). */
+    function _listarCamaras() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+            return Promise.resolve([]);
+        }
+        return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+            return (ds || []).filter(function (d) { return d.kind === 'videoinput'; });
+        }).catch(function () { return []; });
+    }
+
+    /* [V6-04] Cámaras virtuales conocidas (pantalla o teléfono como cámara). */
+    function _esCamaraVirtual(label) {
+        var l = String(label || '').toLowerCase();
+        return /(obs|virtual|snap ?camera|e2esoft|manycam|camtwist|droidcam|iriun|epoccam|camo|v4l2loopback)/.test(l);
+    }
+
+    /* [V6-04] Selector <select> del modal: repuebla y muestra si hay 2+. */
+    function _poblarSelectorCamaras(devices) {
+        var sel = _el('escaner-sel-camara');
+        if (!sel || !devices || devices.length < 2) return;
+        while (sel.firstChild) sel.removeChild(sel.firstChild);
+        var optAuto = document.createElement('option');
+        optAuto.value = '';
+        optAuto.textContent = 'Cámara: automática';
+        sel.appendChild(optAuto);
+        devices.forEach(function (d) {
+            var o = document.createElement('option');
+            o.value = d.deviceId;
+            o.textContent = (d.label || 'Cámara') +
+                (_esCamaraVirtual(d.label) ? ' (virtual)' : '');
+            sel.appendChild(o);
+        });
+        sel.value = _camIdElegida || '';
+        sel.style.display = '';
+        if (!sel.dataset.escanerBound) {
+            sel.dataset.escanerBound = '1';
+            sel.addEventListener('change', function () {
+                _camIdElegida = sel.value || '';
+                try { localStorage.setItem('escaner_cam_id_v1', _camIdElegida); } catch (eP) {}
+                var sesNueva = ++_sesionId;
+                _setStatus('Cambiando de cámara...', '');
+                _detenerCamara().then(function () {
+                    if (sesNueva !== _sesionId) return;
+                    _iniciarCamara(sesNueva);
+                });
+            });
+        }
+    }
+
+    /* [V6-04] Tras el permiso: si el stream activo cayó en una cámara
+     * VIRTUAL y hay físicas, cambia solito UNA vez (elección manual pasa
+     * a persistir, así no vuelve a auto-cambiar). Y repuebla el selector. */
+    function _asegurarCamaraFisica(sesion) {
+        _listarCamaras().then(function (ds) {
+            if (sesion !== _sesionId || !ds || !ds.length) return;
+            _camarasLista = ds;
+            var eleccionManual = false;
+            try { eleccionManual = !!localStorage.getItem('escaner_cam_id_v1'); } catch (eL) {}
+            var labelActiva = '';
+            try { labelActiva = (_trackNativo && _trackNativo.label) || ''; } catch (eT) {}
+            var fisicas = ds.filter(function (d) { return !_esCamaraVirtual(d.label); });
+            if (_esCamaraVirtual(labelActiva) && !eleccionManual && fisicas.length &&
+                fisicas[0].deviceId) {
+                _camIdElegida = fisicas[0].deviceId;
+                try { localStorage.setItem('escaner_cam_id_v1', _camIdElegida); } catch (eS) {}
+                _toast('Cámara virtual detectada: se usó "' + (fisicas[0].label || 'física') +
+                       '". Podés cambiarla con el selector.', 'info', 4500);
+                var sesNueva = ++_sesionId;
+                _detenerCamara().then(function () {
+                    if (sesNueva !== _sesionId) return;
+                    _iniciarCamara(sesNueva);
+                });
+                return;
+            }
+            _poblarSelectorCamaras(ds);
+        });
     }
 
     /* Marco verde sobre el código detectado (feedback de enfoque). */
@@ -52193,28 +52423,27 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Solicitando permisos de cámara...');
             var stream = null;
             try {
-                /* [B18 v4] ALTA resolución: a 640×480 un EAN-13 visto a
+                /* [V6-03] ALTA resolución: a 640×480 un EAN-13 visto a
                  * ~40cm queda con ~2px por módulo y ninguna librería lo
                  * separa; con 1080p/720p el mismo código rinde 4-8px por
-                 * módulo y decodifica a la primera. */
+                 * módulo y decodifica a la primera. La cámara ELEGIDA
+                 * (selector/anti-virtual) viaja dentro de las constraints. */
                 stream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1920 }, height: { ideal: 1080 },
-                             facingMode: { ideal: 'environment' } },
+                    video: _videoConstraints(1920, 1080),
                     audio: false
                 });
             } catch (e1) {
                 if (sesion !== _sesionId) return false;
                 try {
                     stream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: { ideal: 1280 }, height: { ideal: 720 },
-                                 facingMode: { ideal: 'environment' } },
+                        video: _videoConstraints(1280, 720),
                         audio: false
                     });
                 } catch (e2) {
                     if (sesion !== _sesionId) return false;
                     /* Último intento relajado (cámaras sin HD ni facingMode). */
                     stream = await navigator.mediaDevices.getUserMedia(
-                        { video: { facingMode: { ideal: 'environment' } }, audio: false });
+                        { video: _videoConstraints(), audio: false });
                 }
             }
             if (sesion !== _sesionId) { _pararStream(stream); return false; }
@@ -52239,8 +52468,12 @@ body.dark-mode .escaner-manual-input {
             _sesionCamara = sesion;
             _camaraInicializada = true;
             _escaneando = true;
+            _tArranqueEscaneo = Date.now(); /* [V6-05] guía a los 6 s */
+            _hintFranjaMostrado = false;    /* [V6-05] */
+            _intentosFallidosZxing = 0;     /* [V6-02] alterna refuerzos */
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
+            _asegurarCamaraFisica(sesion);  /* [V6-04] anti-virtual + selector */
             _iniciarLoopNativo(sesion);
             _programarCopilotoZxing(sesion); /* [v1.0.106] segunda pasada si el nativo queda mudo */
             return true;
@@ -52277,7 +52510,7 @@ body.dark-mode .escaner-manual-input {
                         var halladoCop = _decodificarLadderZxing(_videoNativo, _lectorZxing,
                             rotCop, ((_rotIdxZxing % 4) === 1));
                         _zxEnVuelo = false;
-                        if (!halladoCop) return;
+                        if (!halladoCop) { _intentosFallidosZxing++; return; }
                         if (sesion !== _sesionId || !_escaneando) return;
                         _onLecturaMotor(halladoCop.texto,
                                         _formatoZxAHtml5(halladoCop.formato));
@@ -52393,11 +52626,17 @@ body.dark-mode .escaner-manual-input {
         return lector;
     }
 
-    function _decodificarCanvasZxing(canvas, lector) {
+    /* [V6-02] conHist: usa GlobalHistogramBinarizer (si el UMD lo
+     * exporta) en vez de Hybrid: en ROIs chicas y blandas el histograma
+     * global separa mejor los dos picos de luminancia. */
+    function _decodificarCanvasZxing(canvas, lector, conHist) {
         try {
             var Z = window.ZXing;
             var lum = new Z.HTMLCanvasElementLuminanceSource(canvas);
-            var bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(lum));
+            var Bina = (conHist && typeof Z.GlobalHistogramBinarizer === 'function')
+                ? Z.GlobalHistogramBinarizer
+                : Z.HybridBinarizer;
+            var bmp = new Z.BinaryBitmap(new Bina(lum));
             var r = lector.decode(bmp);
             lector.reset();
             return { texto: r.getText(), formato: r.getBarcodeFormat() };
@@ -52407,21 +52646,23 @@ body.dark-mode .escaner-manual-input {
         }
     }
 
-    /* [v1.0.108] ESCALERA DE DECODIFICACIÓN ROI + ampliación: en
+    /* [V6-01 · v1.0.113] ESCALERA DE DECODIFICACIÓN ROI + ampliación: en
      * computadoras la webcam tiene foco fijo y el código de barras queda
      * CHICO dentro del frame (1,5-3 px por módulo): decodificar el frame
      * completo a escala ≤1 nunca lo separa (causa real del «en
-     * computadoras no detecta»). Se recorta la zona central (donde está
-     * el marco guía) y se AMPLÍA antes de decodificar. Bonus: decodificar
-     * un canvas chico cuesta 3-5 veces menos que el frame completo
-     * (antes quedaba ~1 intento por segundo). */
+     * computadoras no detecta»). Se recorta la zona central y se AMPLÍA
+     * antes de decodificar; un canvas chico cuesta 3-5 veces menos.
+     * [V6-01] La 1.ª ROI es la del MARCO GUÍA (75% × 30%, la que dibuja
+     * .escaner-frame): lo que ves es EXACTAMENTE lo primero que se lee
+     * (antes la ROI máxima era 62% y el marco pedía 75%). */
     var _ROIS_LADDER = [
-        { frW: 0.22, frH: 0.18, destino: 1000, nombre: 'mini' },
+        { frW: 0.75, frH: 0.30, destino: 1200, nombre: 'marco' },
+        { frW: 0.62, frH: 0.42, destino: 1000, nombre: 'amplia' },
         { frW: 0.34, frH: 0.26, destino: 1100, nombre: 'ajustada' },
-        { frW: 0.62, frH: 0.42, destino: 1000, nombre: 'amplia' }
+        { frW: 0.22, frH: 0.18, destino: 1000, nombre: 'mini' }
     ];
 
-    function _dibujarROIZxing(video, rot, roi, anchoDestino) {
+    function _dibujarROIZxing(video, rot, roi, anchoDestino, conFiltro) {
         var vw = video.videoWidth || video.width,
             vh = video.videoHeight || video.height;
         if (!vw || !vh) return null;
@@ -52442,27 +52683,42 @@ body.dark-mode .escaner-manual-input {
         ctx.save();
         ctx.translate(_canvasZxing.width / 2, _canvasZxing.height / 2);
         if (rot) ctx.rotate(rot * Math.PI / 180);
-        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingEnabled = false; /* [V6-02] nearest: bordes */
+        if (conFiltro) { /* [V6-02] gris + contraste (GPU, con fallback) */
+            try { ctx.filter = 'grayscale(1) contrast(1.45)'; } catch (eF) {}
+        }
         ctx.drawImage(video, rx, ry, rw, rh, -dw / 2, -dh / 2, dw, dh);
+        try { ctx.filter = 'none'; } catch (eF2) {}
         ctx.restore();
         return _canvasZxing;
     }
 
-    /* mini → ajustada → amplia → (opcional) frame completo. Cubre desde
-     * códigos al ~7 % del ancho del frame hasta los que llenan el marco
-     * guía. Devuelve la PRIMERA lectura del decodificador (la validación
-     * GS1 sigue en _onLecturaMotor). */
+    /* [V6-01/V6-02] Orden: marco (75%) → amplia → ajustada → mini. En
+     * cada intento fallido se alterna el refuerzo: f PAR → frame completo
+     * (barrido grueso); f IMPAR → ROIs con contraste + nearest +
+     * GlobalHistogram. Devuelve la PRIMERA lectura (la validación GS1
+     * sigue en _onLecturaMotor). */
     function _decodificarLadderZxing(video, lector, rot, conFrameCompleto) {
-        for (var iRl = 0; iRl < _ROIS_LADDER.length; iRl++) {
-            var roi = _ROIS_LADDER[iRl];
-            var h = _decodificarCanvasZxing(
-                _dibujarROIZxing(video, rot, roi, roi.destino), lector);
+        var iRl, roi, h;
+        for (iRl = 0; iRl < _ROIS_LADDER.length; iRl++) {
+            roi = _ROIS_LADDER[iRl];
+            h = _decodificarCanvasZxing(
+                _dibujarROIZxing(video, rot, roi, roi.destino, false), lector, false);
             if (h) return h;
         }
         if (conFrameCompleto) {
             var cf = _dibujarFrameZxing(video, rot);
-            var hf = cf ? _decodificarCanvasZxing(cf, lector) : null;
+            var hf = cf ? _decodificarCanvasZxing(cf, lector, false) : null;
             if (hf) return hf;
+        }
+        /* [V6-02] Pasada de refuerzo (1 de cada 2 intentos fallidos). */
+        if ((Math.floor(_intentosFallidosZxing / 4) % 2) === 1) {
+            for (iRl = 0; iRl < _ROIS_LADDER.length; iRl++) {
+                roi = _ROIS_LADDER[iRl];
+                h = _decodificarCanvasZxing(
+                    _dibujarROIZxing(video, rot, roi, roi.destino, true), lector, true);
+                if (h) return h;
+            }
         }
         return null;
     }
@@ -52508,23 +52764,23 @@ body.dark-mode .escaner-manual-input {
             _setStatus('Solicitando permisos de cámara...');
             var stream = null;
             try {
+                /* [V6-04] La cámara elegida viaja como 'ideal' dentro de
+                 * las constraints (nunca exact: sin OverconstrainedError). */
                 stream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1920 }, height: { ideal: 1080 },
-                             facingMode: { ideal: 'environment' } },
+                    video: _videoConstraints(1920, 1080),
                     audio: false
                 });
             } catch (e1) {
                 if (sesion !== _sesionId) return false;
                 try {
                     stream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: { ideal: 1280 }, height: { ideal: 720 },
-                                 facingMode: { ideal: 'environment' } },
+                        video: _videoConstraints(1280, 720),
                         audio: false
                     });
                 } catch (e2) {
                     if (sesion !== _sesionId) return false;
                     stream = await navigator.mediaDevices.getUserMedia(
-                        { video: { facingMode: { ideal: 'environment' } }, audio: false });
+                        { video: _videoConstraints(), audio: false });
                 }
             }
             if (sesion !== _sesionId) { _pararStream(stream); return false; }
@@ -52551,9 +52807,13 @@ body.dark-mode .escaner-manual-input {
             _sesionCamara = sesion;
             _camaraInicializada = true;
             _escaneando = true;
+            _tArranqueEscaneo = Date.now(); /* [V6-05] guía a los 6 s */
+            _hintFranjaMostrado = false;    /* [V6-05] */
+            _intentosFallidosZxing = 0;     /* [V6-02] alterna refuerzos */
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
-            console.info('[Escaner][v1.0.108] Motor B (ZXing embebido) activo. Resolución real: ' +
+            _asegurarCamaraFisica(sesion);  /* [V6-04] anti-virtual + selector */
+            console.info('[Escaner][v1.0.113] Motor B (ZXing embebido) activo. Resolución real: ' +
                 (_videoNativo.videoWidth || '?') + 'x' + (_videoNativo.videoHeight || '?') +
                 '. Si el código sigue sin leerse: botón «Capturar y analizar».');
             _iniciarLoopZxing(sesion);
@@ -52581,6 +52841,11 @@ body.dark-mode .escaner-manual-input {
                 _rafId = requestAnimationFrame(_paso);
                 return;
             }
+            /* [V6-05] A los 6 s sin lectura: guía clara, una vez por sesión. */
+            if (!_hintFranjaMostrado && Date.now() - _tArranqueEscaneo > 6000) {
+                _hintFranjaMostrado = true;
+                _setStatus('Acercá el código: llená la franja del recuadro', '');
+            }
             if (ts - ultimoMs >= 110 && !_detectEnVuelo) { /* ~9 fps de análisis */
                 ultimoMs = ts;
                 _detectEnVuelo = true;
@@ -52589,14 +52854,15 @@ body.dark-mode .escaner-manual-input {
                 var rot = (_rotIdxZxing++ % 4) * 90;
                 setTimeout(function () {
                     try {
-                        /* [v1.0.108] Escalera ROI+ampliación (barata y
-                         * resuelve códigos chicos de webcam de PC); el
-                         * frame completo entra cada 4.º intento (rot 0)
-                         * como barrido grueso. */
-                        var conCompleto = ((_rotIdxZxing % 4) === 1);
+                        /* [V6-01] Escalera ROI+ampliación (barata y resuelve
+                         * códigos chicos de webcam de PC): la ROI «marco»
+                         * (75%) va primero; en los fallidos pares entra el
+                         * frame completo y en los impares la pasada con
+                         * contraste + GlobalHistogram [V6-02]. */
+                        var conCompleto = ((Math.floor(_intentosFallidosZxing / 4) % 2) === 0);
                         var hallado = _decodificarLadderZxing(_videoNativo, _lectorZxing, rot, conCompleto);
                         _detectEnVuelo = false;
-                        if (!hallado) return;
+                        if (!hallado) { _intentosFallidosZxing++; return; }
                         if (sesion !== _sesionId || !_escaneando) return;
                         _onLecturaMotor(hallado.texto, _formatoZxAHtml5(hallado.formato));
                     } catch (eLoop) {
@@ -52669,7 +52935,7 @@ body.dark-mode .escaner-manual-input {
                     hallado = _decodificarCanvasZxing(c, lectorCaptura);
                 }
                 if (hallado) {
-                    console.info('[Escaner][v1.0.108] Captura manual decodificada (' +
+                    console.info('[Escaner][v1.0.113] Captura manual decodificada (' +
                       paso.etiqueta + ', rot ' + paso.rot + '°).');
                     /* [V4-04] El éxito lo pinta _onLecturaMotor SOLO si la
                      * validación (verificador GS1) aprueba la lectura. */
@@ -52682,9 +52948,30 @@ body.dark-mode .escaner-manual-input {
                     return;
                 }
             }
+            /* [V6-02] 3.ª barrida: contraste + nearest + GlobalHistogram
+             * (último intento para webcams de foco fijo con imagen blanda). */
+            for (var iR3 = 0; iR3 < rots.length; iR3++) {
+                for (var iRo3 = 0; iRo3 < _ROIS_LADDER.length; iRo3++) {
+                    var roiCon = _ROIS_LADDER[iRo3];
+                    var halladoCon = _decodificarCanvasZxing(
+                        _dibujarROIZxing(_videoNativo, rots[iR3], roiCon, roiCon.destino, true),
+                        lectorCaptura, true);
+                    if (halladoCon) {
+                        console.info('[Escaner][v1.0.113] Captura manual decodificada (ROI ' +
+                          roiCon.nombre + ' contraste, rot ' + rots[iR3] + '°).');
+                        var okCon = _onLecturaMotor(halladoCon.texto,
+                                                    _formatoZxAHtml5(halladoCon.formato), true);
+                        if (!okCon) {
+                            _setStatus('Código leído pero rechazado: ' + halladoCon.texto, 'error');
+                            _toast('El código "' + halladoCon.texto + '" no pasó la validación. Probá de nuevo o ingresalo manualmente.', 'warning', 4500);
+                        }
+                        return;
+                    }
+                }
+            }
             _toast('No se pudo leer el código. Acercate, apuntalo bien y probá de nuevo.', 'warning', 4000);
         } catch (eCap) {
-            console.warn('[Escaner][v1.0.105] Captura manual falló:', eCap);
+            console.warn('[Escaner][v1.0.113] Captura manual falló:', eCap);
         } finally {
             _capturandoZxing = false;
             try { if (btnCap) btnCap.disabled = false; } catch (eB) {}
@@ -52941,8 +53228,6 @@ body.dark-mode .escaner-manual-input {
             navigator.vibrate(200);
         }
 
-        return true; /* [v4] lectura confirmada */
-
         /* [F2-01] 4) stop + clear ANTES de programar el callback. */
         _detenerCamara().then(function () {
             var callback = _callbackExito;
@@ -52959,6 +53244,7 @@ body.dark-mode .escaner-manual-input {
                 _cerrarModal('modal-escaner-camara');
             }
         });
+        return true; /* lectura confirmada: DESPUÉS de programar el callback */
     }
 
     function _onScanFailure(error) {
@@ -53229,49 +53515,6 @@ body.dark-mode .escaner-manual-input {
     window.Escaner = Escaner;
 
 })();
-
-/* ═══════════════════════════════════════════════════════════════
-   [F2-04] QA DE ESCANEO — 5 casos sobre el dispositivo real
-   (Plan de Acción v4, paso 2.4; criterio de cierre de la Fase 2)
-
-   1) Tres productos distintos con EAN-13 de estantería, uno tras
-      otro: cada lectura devuelve SU código. El fantasma 77941558
-      no puede reaparecer sin su etiqueta presente.
-   2) Un EAN-8 argentino real: debe pasar el módulo 10 y mostrarse
-      con su toast. Con verificador inválido se descarta y queda
-      una línea [Escaner][F2-02] en consola.
-   3) Un código de balanza (13 dígitos, prefijo 2): debe llegar
-      COMPLETO al POS (13 dígitos) y resolver el pesable vía
-      [FIX-PESABLE-BALANZA]. Si la balanza del negocio usa un
-      verificador no estándar, acá se verá el descarte en consola
-      y se agregará la excepción prefijo-2.
-   4) Cámara apuntando al vacío durante 15 segundos: no se emite
-      ningún código (ni siquiera con frames borrosos: la doble
-      lectura + verificador lo impiden).
-   5) Apertura y cierre rápido repetido del escáner (5 veces,
-      incluyendo Escape y clic fuera): sin errores de consola, sin
-      callbacks huérfanos y con un solo stream de cámara por vez
-      (verificar con chrome://webrtc-internals que no quedan
-      streams vivos tras cerrar).
-   Adicional de la fase: medir a ojo el tiempo de detección y el
-   comportamiento del foco (foco continuo activo) contra v1.0.83,
-   y probar los tres puntos de entrada: POS, buscador de Stock y
-   alta de producto con GTIN.
-
-   QA v4 (2026-12-24):
-   6) Motor A (Android/ChromeOS): el recuadro verde se ve alrededor
-      del código al detectarlo y desaparece solo (~300 ms); al
-      detener el escáner el canvas del recuadro queda eliminado.
-   7) Abrir el sistema desde file:// o por http:// sin localhost:
-      el modal muestra el aviso de HTTPS, NO se cierra solo, el
-      ingreso manual sigue funcionando y Detener/X limpia todo.
-   8) Cámara con permiso denegado: el mensaje queda visible en el
-      status (el modal ya no se autocierra) y el toast se muestra
-      una sola vez.
-   9) EAN-13 con verificador inválido vía "Capturar y analizar":
-      status de rechazo + toast; la cámara sigue activa para
-      reintentar.
-   ═══════════════════════════════════════════════════════════════ */
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════════ --><!-- ═══════════════════════════════════════════════════════════════════ -->
