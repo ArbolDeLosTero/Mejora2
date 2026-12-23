@@ -1,11 +1,11 @@
 {
-  "version": "1.0.114",
+  "version": "1.0.115",
   "semver": {
     "mayor": 1,
     "menor": 0,
-    "parche": 114
+    "parche": 115
   },
-  "fecha": "2026-12-23T20:37:50-03:00",
+  "fecha": "2026-12-23T20:38:48-03:00",
   "canal": "stable",
   "obligatoria": false,
   "min_version_compatible": "1.0.0",
