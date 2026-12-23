@@ -2,10 +2,58 @@ rules_version = '2';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FIRESTORE SECURITY RULES — Mejora 2
-// v1.13 — 17/12/2026 — agrega la subcolección promos (B6/B7, anticipada)
-// Base textual: v1.12 (12/12/2026, impresiones) — nada previo se modifica
+// v1.14 — 22/12/2026 — promos ACTIVAS (B6/B7 existen en el código v1.0.102)
+// Base textual: v1.13 (17/12/2026, promos) — NADA funcional se modifica
 // Proyecto: mejora2-9eec7
 // ═══════════════════════════════════════════════════════════════════════════
+//
+// 🔵 CHANGELOG DE v1.14 (22/12/2026) — ACTIVACIÓN DOCUMENTAL DE /PROMOS
+// (Auditoría contra Mejora2 v1.0.102 del 22/12/2026. ÚNICO cambio: la
+// documentación. NINGUNA regla funcional, allowlist, guard o caso de
+// simulador se modifica NI reordena: el cuerpo del servicio es la v1.13
+// TEXTUAL.)
+//
+//   ⚠️ DEPLOY (mismo ritual que v1.12/v1.13): ANTES de publicar, guardá
+//   copia de la versión vigente (consola → Firestore → Reglas → historial,
+//   o CLI: firebase firestore rules get). Después: Playground con el CASO
+//   33 + regresión de los casos 1, 2, 5, 6, 10, 13, 32 → publicar → prueba
+//   real en dos dispositivos (cola de impresiones sincronizando y cero
+//   permission-denied nuevos).
+//
+//   📌 POR QUÉ ESTA VERSIÓN: la v1.13 anticipó la regla de /promos cuando
+//   B6/B7 eran PENDIENTES (0 ocurrencias de PromosCore). En v1.0.102 el
+//   bloque B20 ya está integrado: PromosCore existe y ESCRIBE — el panel
+//   Stock → Promociones guarda con Data.set('promos', id, promo) y el POS
+//   (B7) las lee. La regla anticipada pasó de "puerta esperando" a
+//   "camino en uso": esta versión lo documenta para que la próxima
+//   auditoría no busque un desfasaje que ya no existe.
+//
+//   📌 INVENTARIO DEL PAYLOAD REAL DE PROMOS (verificado contra el código
+//   v1.0.102, PromosCore.guardarDesdeModal + Data.set que agrega _ts y
+//   _device): id, nombre, precio_total, productos[] (productoId, nombre,
+//   precioUnitario, cantidad, lotes?[] con loteId, fecha_vencimiento,
+//   precio_compra), dias[], fecha_inicio, fecha_fin, activa, creado, _ts,
+//   _device. SE MANTIENE SIN hasOnly a propósito (misma lección que v1.12
+//   con impresiones y v1.13 con promos): el failure mode mudo de
+//   permission-denied con catch silencioso en el cliente es peor que la
+//   puerta abierta a admins de SU comercio. Endurecer después es trivial;
+//   desenredar un deny silencioso en producción, no.
+//
+//   📌 DEVOLUCIONES (Proveedores-1 de v1.0.102): el snapshot `entrega`
+//   de la acreditación ahora incluye fecha_vencimiento en aceptados[] y
+//   rechazados[]. La regla de devoluciones no valida forma (patrón de
+//   las hermanas de negocio) → el campo nuevo pasa sin cambios de reglas.
+//
+//   📌 DIAGNÓSTICO DE LOS ERRORES DE CONSOLA DEL 21/12/2026 (Stock1/
+//   Provedores1/General1): los POST/GET a firestore.googleapis.com con
+//   net::ERR_BLOCKED_BY_CLIENT y los 400 del canal WebChannel NO son
+   //  reglas — son un BLOQUEADOR de contenido (uBlock/AdGuard) sobre el
+   //  propio dominio de Firestore + interferencia QUIC. Las reglas no
+   //  pueden (ni deben) "arreglar" eso. Acción correcta: desactivar el
+   //  bloqueador para arbodelosterro.github.io o añadir
+   //  @@||firestore.googleapis.com^$important a la lista blanca. En el
+   //  cliente v1.0.102 se activó experimentalAutoDetectLongPolling para
+   //  degradar a long polling cuando el canal largo muere.
 //
 // 🔵 CHANGELOG DE v1.13 (17/12/2026) — SUBCOLECCIÓN /PROMOS (B6/B7, ANTICIPADA)
 // (Plan de Acción v2, bloques B6 PROMOS-PANEL y B7 PROMOS-POS. ÚNICO cambio
@@ -1692,9 +1740,11 @@ service cloud.firestore {
       //   · write:   SOLO admin del comercio (create/update/delete); el
       //              cajero no define promos.
       //   · SIN hasOnly a propósito: el payload real de PromosCore no
-      //     existe todavía (B6 pendiente). Cuando exista, inventariar
-      //     campos y endurecer (lección FIX-R33: nunca validar contra
-      //     supuestos).
+      //     [ACTUALIZADO v1.14] B6/B7 EXISTEN desde Mejora2 v1.0.102
+      //     (PromosCore + POS): la regla está EN USO. Inventario del
+      //     payload real verificado en el changelog v1.14 (arriba).
+      //     Se mantiene sin hasOnly por la lección FIX-R33 (nunca
+      //     validar contra supuestos; endurecer después es trivial).
       //   · Super-admin FUERA (dato de negocio del comercio, decisión
       //     v1.8 mantenida).
       // ─────────────────────────────────────────────────────────────────
