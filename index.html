@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.108">
+  <meta name="app-version" content="1.0.107">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -18226,6 +18226,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         '<style>' +
         '@page { size: ' + _b07CssPageSize(c.tamano_papel) + '; margin: ' + _b07MargenPage(c.tamano_papel) + '; }' +
         'body { font-family: "' + fuente + '", monospace; font-size: ' + letra + 'px;' +
+        (c.negritas ? ' font-weight: bold;' : '') +
         /* [v1.0.102] border-box + overflow visible: el detalle del turno
          * entra EXACTO al papel (centrado) y nada queda afuera. */
         ' width: ' + _b07AnchoPapel(c.tamano_papel) + 'px;' +
@@ -33851,14 +33852,31 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         }
       } catch (eBPA) { /* sin config: sin encabezado */ }
 
+      /* [v1.0.107] El arqueo aplica TODAS las configuraciones del panel
+       * de Impresora (papel, margen @page, fuente, tamaño de letra,
+       * negritas): antes iba fijo monospace 12px, margen 4mm y body
+       * medido en mm (= 80mm de body dentro de 72mm imprimibles →
+       * desborde). Mismo criterio que el detalle del turno. Tablas
+       * locales: los helpers _b07* viven en otro closure. */
+      var cfgArq = cfg || {};
+      var _pA = _pArq;
+      var _anchosPxArq = { '58': 204, '80': 279, '100': 348 };
+      var _margenesArq = { '58': '1mm 2mm', '80': '2mm 3mm', '100': '2mm 4mm' };
+      var fuenteArq = String(cfgArq.fuente || 'Courier New');
+      if (['Courier New', 'monospace', 'sans-serif', 'serif'].indexOf(fuenteArq) === -1) fuenteArq = 'Courier New';
+      var letraArq = parseInt(cfgArq.tamano_letra, 10) || 12;
+
       var html =
         '<!DOCTYPE html><html><head><meta charset="utf-8">' +
         '<title>Arqueo de caja</title><style>' +
-          /* [v1.0.103] alto explícito; el fino lo hace el ajuste previo */ 
-          '@page { size: ' + ancho + ' 200mm; margin: 4mm; }' +
-          'body { width: ' + ancho + '; margin: 0; padding: 0;' +
-                 ' font-family: monospace; font-size: 12px; color: #000; }' +
-          'h2 { font-size: 14px; text-align: center; margin: 0 0 8px; }' +
+          /* [v1.0.103] alto explícito; el fino lo hace el ajuste previo */
+          '@page { size: ' + _pA + 'mm 200mm; margin: ' + (_margenesArq[_pA] || '2mm 3mm') + '; }' +
+          'body { width: ' + (_anchosPxArq[_pA] || 279) + 'px; box-sizing: border-box;' +
+                 ' margin: 0 auto; padding: 2mm;' +
+                 ' font-family: "' + fuenteArq + '", monospace; font-size: ' + letraArq + 'px;' +
+                 ' color: #000; overflow: visible; overflow-wrap: break-word;' +
+                 (cfgArq.negritas ? ' font-weight: bold;' : '') + ' }' +
+          'h2 { font-size: 1.2em; text-align: center; margin: 0 0 8px; }' +
           '.sep { border-top: 1px dashed #000; margin: 6px 0; }' +
         '</style></head><body>' +
           ebpArq.encabezado +
@@ -44607,10 +44625,23 @@ function _genId(prefix) {
         }
       }
       if (!altoPx) {
-        altoPx = Math.max(
-          doc.body.scrollHeight,
-          doc.body.offsetHeight,
-          doc.documentElement ? doc.documentElement.scrollHeight : 0);
+        /* [v1.0.107] Medir SOLO la caja del body. El viejo Math.max
+         * incluía documentElement.scrollHeight, que dentro del iframe
+         * oculto de 600px devolvía el ALTO DEL VIEWPORT cuando el ticket
+         * era más chico → @page con papel en blanco al final en TODAS
+         * las impresiones térmicas. Neutralizamos además cualquier
+         * herencia de altura antes de medir. */
+        try {
+          var stH = doc.createElement('style');
+          stH.textContent = 'html,body{height:auto !important;min-height:0 !important;}';
+          doc.head.appendChild(stH);
+        } catch (eStH) {}
+        try {
+          altoPx = Math.round(doc.body.getBoundingClientRect().height);
+        } catch (eAlto1) {
+          altoPx = 0;
+        }
+        if (!altoPx || altoPx < 10) altoPx = doc.body.offsetHeight;
       }
       if (!altoPx || altoPx < 10) return;
       var altoMm = Math.ceil((altoPx * 25.4 / 96) + 4); /* +4mm aire/margen */
@@ -46696,7 +46727,7 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
 
     return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pesables</title>' +
       '<style>@page { size: ' + (esTermica ? papel + 'mm 120mm' : 'A4') + '; margin: 0; }' +
-      'body { font-family: Arial, sans-serif; font-size: 11px; margin: 0; padding: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      'body { font-family: Arial, sans-serif; font-size: ' + (parseInt(c.tamano_letra, 10) || 11) + 'px; margin: 0; padding: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.etiqueta-pesable { display: block; width: ' + (esTermica ? '100%' : '62mm') + '; min-height: 38mm; border: 1px dashed #999; padding: 3mm; margin: 0 auto 2mm auto; box-sizing: border-box; vertical-align: top; page-break-inside: avoid; overflow: hidden; text-align: center; overflow-wrap: break-word; }' +
       '.ep-nombre { font-weight: bold; font-size: 13px; margin-bottom: 2mm; text-align: center; }' +
       '.ep-codigo { font-family: monospace; font-size: 10px; color: #555; margin-bottom: 2mm; }' +
@@ -46845,7 +46876,9 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       '<style>@page { size: ' + _cssPageSize(papel) + '; margin: ' + _margenPage(papel) + '; }' +
       'body { font-family: "' + _fuenteSegura(Impresora.config && Impresora.config.fuente) + '", monospace; font-size: ' +
       (parseInt(Impresora.config && Impresora.config.tamano_letra, 10) || 12) + 'px;' +
-      ' width: ' + _anchoPorTamano(papel) + 'px; padding: ' + _paddingBody(papel) + '; margin: 0 auto; }' +
+      (Impresora.config && Impresora.config.negritas ? ' font-weight: bold;' : '') +
+      ' width: ' + _anchoPorTamano(papel) + 'px; box-sizing: border-box; padding: ' +
+      _paddingBody(papel) + '; margin: 0 auto; overflow-wrap: break-word; }' +
       'h2 { border-bottom: 2px solid #000; padding-bottom: 6px; margin: 0 0 10px; font-size: 1.3em; text-align: center; }' +
       '.pd-meta { margin: 4px 0; }' +
       'table { width: 100%; border-collapse: collapse; margin: 10px 0; table-layout: fixed; }' +
@@ -51251,7 +51284,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
       }
       if (_zxInlineSirve()) {
         window.__m2BDMotor = 'zx-inline';
-        console.info('[Escaner][v1.0.105] Sin detector nativo real: ZXing embebido activo (sin CDN).');
+        console.info('[Escaner][v1.0.107] Sin detector nativo real: ZXing embebido activo (sin CDN).');
         if (window.__m2BDFinal) window.__m2BDFinal(true);
         return;
       }
@@ -51895,7 +51928,7 @@ body.dark-mode .escaner-manual-input {
                 promesa.then(function (codigos) {
                     var ok = !!(codigos && codigos.length &&
                                 String(codigos[0].rawValue || '').indexOf('4006381333931') !== -1);
-                    if (!ok) console.warn('[Escaner][v1.0.105] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
+                    if (!ok) console.warn('[Escaner][v1.0.107] BarcodeDetector nativo expuesto pero NO decodifica (stub): se usa ZXing embebido.');
                     _fin(ok);
                 }).catch(function () { _fin(false); });
                 setTimeout(function () { _fin(false); }, 900);
@@ -51953,6 +51986,25 @@ body.dark-mode .escaner-manual-input {
                  .catch(function () {});
             }
         } catch (e) { /* cámara sin focusMode: foco automático del driver */ }
+    }
+
+    /* [v1.0.107] En PC algunas webcams arrancan a 640×480 aunque se pidió
+     * HD (default del driver). Si el track soporta más, se sube después
+     * de arrancar: un EAN-13 a 40 cm necesita ≥3 px por módulo. Nunca
+     * bloquea ni falla el arranque. */
+    function _subirResolucionSiPuede() {
+        var t = _trackNativo;
+        if (!t || typeof t.applyConstraints !== 'function') return;
+        setTimeout(function () {
+            try {
+                var caps = (typeof t.getCapabilities === 'function') ? (t.getCapabilities() || {}) : {};
+                var wMax = (caps.width && caps.width.max) || 0;
+                if (wMax >= 1024) {
+                    t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } })
+                        .catch(function () {});
+                }
+            } catch (eUp) { /* cámara sin capabilities: nada que subir */ }
+        }, 0);
     }
 
     /* Marco verde sobre el código detectado (feedback de enfoque). */
@@ -52060,6 +52112,7 @@ body.dark-mode .escaner-manual-input {
             _streamNativo = stream;
             _trackNativo = stream.getVideoTracks()[0] || null;
             _aplicarFocoContinuo();
+            _subirResolucionSiPuede(); /* [v1.0.107] */
             _detectorNativo = new window.BarcodeDetector({ formats: formatos });
 
             var cont = _el('escaner-qr-reader');
@@ -52110,9 +52163,9 @@ body.dark-mode .escaner-manual-input {
                     try {
                         if (!_copilotoActivo || !_lectorZxing) { _zxEnVuelo = false; return; }
                         var rotCop = (_rotIdxZxing++ % 4) * 90;
-                        var canvasCop = _dibujarFrameZxing(_videoNativo, rotCop);
-                        var halladoCop = canvasCop
-                          ? _decodificarCanvasZxing(canvasCop, _lectorZxing) : null;
+                        /* [v1.0.107] Misma escalera ROI+ampliación. */
+                        var halladoCop = _decodificarLadderZxing(_videoNativo, _lectorZxing,
+                            rotCop, ((_rotIdxZxing % 4) === 1));
                         _zxEnVuelo = false;
                         if (!halladoCop) return;
                         if (sesion !== _sesionId || !_escaneando) return;
@@ -52244,11 +52297,80 @@ body.dark-mode .escaner-manual-input {
         }
     }
 
+    /* [v1.0.107] ESCALERA DE DECODIFICACIÓN ROI + ampliación: en
+     * computadoras la webcam tiene foco fijo y el código de barras queda
+     * CHICO dentro del frame (1,5-3 px por módulo): decodificar el frame
+     * completo a escala ≤1 nunca lo separa (causa real del «en
+     * computadoras no detecta»). Se recorta la zona central (donde está
+     * el marco guía) y se AMPLÍA antes de decodificar. Bonus: decodificar
+     * un canvas chico cuesta 3-5 veces menos que el frame completo
+     * (antes quedaba ~1 intento por segundo). */
+    var _ROIS_LADDER = [
+        { frW: 0.22, frH: 0.18, destino: 1000, nombre: 'mini' },
+        { frW: 0.34, frH: 0.26, destino: 1100, nombre: 'ajustada' },
+        { frW: 0.62, frH: 0.42, destino: 1000, nombre: 'amplia' }
+    ];
+
+    function _dibujarROIZxing(video, rot, roi, anchoDestino) {
+        var vw = video.videoWidth || video.width,
+            vh = video.videoHeight || video.height;
+        if (!vw || !vh) return null;
+        var rw = Math.max(16, Math.round(vw * roi.frW));
+        var rh = Math.max(16, Math.round(vh * roi.frH));
+        var rx = Math.round((vw - rw) / 2), ry = Math.round((vh - rh) / 2);
+        var up = anchoDestino / rw;
+        if (up < 1) up = 1;
+        if (up > 4) up = 4;
+        var dw = Math.max(16, Math.round(rw * up));
+        var dh = Math.max(16, Math.round(rh * up));
+        var rotado = (rot === 90 || rot === 270);
+        if (!_canvasZxing) _canvasZxing = document.createElement('canvas');
+        _canvasZxing.width = rotado ? dh : dw;
+        _canvasZxing.height = rotado ? dw : dh;
+        var ctx = _canvasZxing.getContext('2d', { willReadFrequently: true });
+        ctx.clearRect(0, 0, _canvasZxing.width, _canvasZxing.height);
+        ctx.save();
+        ctx.translate(_canvasZxing.width / 2, _canvasZxing.height / 2);
+        if (rot) ctx.rotate(rot * Math.PI / 180);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(video, rx, ry, rw, rh, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+        return _canvasZxing;
+    }
+
+    /* mini → ajustada → amplia → (opcional) frame completo. Cubre desde
+     * códigos al ~7 % del ancho del frame hasta los que llenan el marco
+     * guía. Devuelve la PRIMERA lectura del decodificador (la validación
+     * GS1 sigue en _onLecturaMotor). */
+    function _decodificarLadderZxing(video, lector, rot, conFrameCompleto) {
+        for (var iRl = 0; iRl < _ROIS_LADDER.length; iRl++) {
+            var roi = _ROIS_LADDER[iRl];
+            var h = _decodificarCanvasZxing(
+                _dibujarROIZxing(video, rot, roi, roi.destino), lector);
+            if (h) return h;
+        }
+        if (conFrameCompleto) {
+            var cf = _dibujarFrameZxing(video, rot);
+            var hf = cf ? _decodificarCanvasZxing(cf, lector) : null;
+            if (hf) return hf;
+        }
+        return null;
+    }
+
+    /* [v1.0.107] Gancho de diagnóstico/pruebas (no altera el flujo). */
+    window.__escanerLadder107 = {
+        ladder: _decodificarLadderZxing,
+        roi: _dibujarROIZxing,
+        crearLector: _crearLectorZxing
+    };
+
     /* Dibuja el frame actual del video (con rotación opcional) en el
      * canvas de trabajo, escalado a 1280px de ancho máximo: suficiente
      * para separar módulos de EAN-13 y barato de decodificar. */
     function _dibujarFrameZxing(video, rot) {
-        var vw = video.videoWidth, vh = video.videoHeight;
+        /* [v1.0.107] || .width/.height: acepta canvas además de <video>
+         * (diagnóstico/pruebas). En producción siempre es un video. */
+        var vw = video.videoWidth || video.width, vh = video.videoHeight || video.height;
         if (!vw || !vh) return null;
         var maxAncho = 1280;
         var escala = Math.min(1, maxAncho / vw);
@@ -52300,6 +52422,7 @@ body.dark-mode .escaner-manual-input {
             _streamNativo = stream;
             _trackNativo = stream.getVideoTracks()[0] || null;
             _aplicarFocoContinuo();
+            _subirResolucionSiPuede(); /* [v1.0.107] */
             _detectorNativo = null;
             _lectorZxing = _crearLectorZxing();
             _rotIdxZxing = 0;
@@ -52320,6 +52443,9 @@ body.dark-mode .escaner-manual-input {
             _escaneando = true;
             _setStatus('Apuntá el código de barras al recuadro', 'success');
             _prepararLinterna();
+            console.info('[Escaner][v1.0.107] Motor B (ZXing embebido) activo. Resolución real: ' +
+                (_videoNativo.videoWidth || '?') + 'x' + (_videoNativo.videoHeight || '?') +
+                '. Si el código sigue sin leerse: botón «Capturar y analizar».');
             _iniciarLoopZxing(sesion);
             return true;
         } catch (err) {
@@ -52353,8 +52479,12 @@ body.dark-mode .escaner-manual-input {
                 var rot = (_rotIdxZxing++ % 4) * 90;
                 setTimeout(function () {
                     try {
-                        var canvas = _dibujarFrameZxing(_videoNativo, rot);
-                        var hallado = canvas ? _decodificarCanvasZxing(canvas, _lectorZxing) : null;
+                        /* [v1.0.107] Escalera ROI+ampliación (barata y
+                         * resuelve códigos chicos de webcam de PC); el
+                         * frame completo entra cada 4.º intento (rot 0)
+                         * como barrido grueso. */
+                        var conCompleto = ((_rotIdxZxing % 4) === 1);
+                        var hallado = _decodificarLadderZxing(_videoNativo, _lectorZxing, rot, conCompleto);
                         _detectEnVuelo = false;
                         if (!hallado) return;
                         if (sesion !== _sesionId || !_escaneando) return;
@@ -52389,29 +52519,51 @@ body.dark-mode .escaner-manual-input {
             }
             var escalas = [1, 0.7, 0.45];
             var rots = [0, 90, 180, 270];
+            /* [v1.0.107] 1ª pasada: ROI recortadas y AMPLIADAS (resuelve
+             * los códigos chicos de la webcam de PC); 2ª pasada: frame
+             * completo a escala 1 → 0,7 → 0,45 (igual que antes). Cada
+             * intento decodifica un canvas chico: rápido. */
+            var pasos = [];
+            for (var iR1 = 0; iR1 < rots.length; iR1++) {
+                for (var iRo = 0; iRo < _ROIS_LADDER.length; iRo++) {
+                    var roiCap = _ROIS_LADDER[iRo];
+                    pasos.push({ roi: roiCap, rot: rots[iR1],
+                                 etiqueta: 'ROI ' + roiCap.nombre });
+                }
+            }
+            for (var iE1 = 0; iE1 < escalas.length; iE1++) {
+                for (var iR2 = 0; iR2 < rots.length; iR2++) {
+                    pasos.push({ escala: escalas[iE1], rot: rots[iR2], etiqueta: 'escala ' + escalas[iE1] });
+                }
+            }
             var c = document.createElement('canvas');
             var ctx = c.getContext('2d', { willReadFrequently: true });
-            for (var iE = 0; iE < escalas.length; iE++) {
-                var dw = Math.max(1, Math.round(vw * escalas[iE]));
-                var dh = Math.max(1, Math.round(vh * escalas[iE]));
-                for (var iR = 0; iR < rots.length; iR++) {
-                    var rot = rots[iR];
-                    var rotado = (rot === 90 || rot === 270);
+            for (var iP = 0; iP < pasos.length; iP++) {
+                var paso = pasos[iP];
+                var hallado = null;
+                if (paso.roi) {
+                    hallado = _decodificarCanvasZxing(
+                        _dibujarROIZxing(_videoNativo, paso.rot, paso.roi, paso.roi.destino),
+                        lectorCaptura);
+                } else {
+                    var dw = Math.max(1, Math.round(vw * paso.escala));
+                    var dh = Math.max(1, Math.round(vh * paso.escala));
+                    var rotado = (paso.rot === 90 || paso.rot === 270);
                     c.width = rotado ? dh : dw;
                     c.height = rotado ? dw : dh;
                     ctx.save();
                     ctx.translate(c.width / 2, c.height / 2);
-                    if (rot) ctx.rotate(rot * Math.PI / 180);
+                    if (paso.rot) ctx.rotate(paso.rot * Math.PI / 180);
                     ctx.drawImage(_videoNativo, -dw / 2, -dh / 2, dw, dh);
                     ctx.restore();
-                    var hallado = _decodificarCanvasZxing(c, lectorCaptura);
-                    if (hallado) {
-                        console.info('[Escaner][v1.0.105] Captura manual decodificada (escala ' +
-                          escalas[iE] + ', rot ' + rot + '°).');
-                        _setStatus('¡Código detectado! ' + hallado.texto, 'success');
-                        _onLecturaMotor(hallado.texto, _formatoZxAHtml5(hallado.formato), true);
-                        return;
-                    }
+                    hallado = _decodificarCanvasZxing(c, lectorCaptura);
+                }
+                if (hallado) {
+                    console.info('[Escaner][v1.0.107] Captura manual decodificada (' +
+                      paso.etiqueta + ', rot ' + paso.rot + '°).');
+                    _setStatus('¡Código detectado! ' + hallado.texto, 'success');
+                    _onLecturaMotor(hallado.texto, _formatoZxAHtml5(hallado.formato), true);
+                    return;
                 }
             }
             _toast('No se pudo leer el código. Acercate, apuntalo bien y probá de nuevo.', 'warning', 4000);
