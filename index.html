@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.111">
+  <meta name="app-version" content="1.0.108">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -43670,8 +43670,26 @@ async function _safeLocalStorageRemove(key) {
 </script>
 
 <!-- ═════════════════════════════════════════════════════════════════ -->
-<!-- BLOQUE 16 v10 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
+<!-- BLOQUE 16 v11 — IMPRESORA + IMPUESTOS + CUENTA + ARCA (CONSOLIDADO) -->
 <!--                                                                     -->
+<!-- CHANGELOG v11 (24/12/2026 — cierre del bug de impresión al 100%):   -->
+<!--   🔴 FIX-B16-30 — Vida del iframe de impresión: el <iframe> oculto    -->
+<!--               ya NO se destruye 400 ms después de print(). La promesa -->
+<!--               resuelve igual (cero cambios en los callers), pero el   -->
+<!--               nodo se retira recién en afterprint (diálogo del SO     -->
+<!--               cerrado) o tras un techo de gracia de 60 s. Removerlo   -->
+<!--               con el diálogo abierto puede anular el trabajo de      -->
+<!--               impresión en Chrome (preview vacía / nada sale).       -->
+<!--   🔴 FIX-B16-31 — _imprimirVentana se autoprotege: justo antes de     -->
+<!--               ventana.print() re-recorta la hoja térmica al alto     -->
+<!--               real del contenido (__impresoraAjustarAltoTermico).    -->
+<!--               TODO camino por ventana (B07 turno, B14 arqueo, B15    -->
+<!--               pedidos, respaldos de B16 y futuros) queda blindado    -->
+<!--               aunque el caller olvide el recorte: si el @page        -->
+<!--               dinámico no llegara a aplicarse, el driver térmico     -->
+<!--               alimenta su formulario largo (~80 cm de hoja en       -->
+<!--               blanco). Idempotente, costo cero.                      -->
+<!--                                                                      -->
 <!-- CHANGELOG v10 (Plan de Acción 19/12/2026 · ítems del Bloque C que   -->
 <!--   viven en B16 + conservación de los parches ya vivos en v1.0.97):  -->
 <!--   🔴 C1 · I1 — INTERRUPTOR MAESTRO de impresión (usar_impresora).   -->
@@ -44063,7 +44081,7 @@ async function _safeLocalStorageRemove(key) {
   Object.assign(window.__B16__, {
     installed: true,
     state: _STATE,
-    version: 'v6',
+    version: 'v11',
     destroy: null /* se asigna al final */
   });
 
@@ -44484,7 +44502,23 @@ function _genId(prefix) {
     function _hacerPrint() {
       if (_impreso) return;
       _impreso = true;
-      try { ventana.focus(); ventana.print(); } catch (e) {}
+      try {
+        /* [FIX-B16-31] Seguro transversal: recorta la hoja térmica al
+         * alto real del contenido JUSTO antes de print(). Los callers
+         * ya lo aplican casi todos; acá queda blindado TODO camino por
+         * ventana (B07/B14/B15, respaldos de B16 y futuros): si el
+         * @page dinámico no llegara, el driver térmico alimentaría su
+         * formulario largo (~80 cm de hoja en blanco). Idempotente. */
+        try {
+          if (typeof window.__impresoraAjustarAltoTermico === 'function') {
+            window.__impresoraAjustarAltoTermico(
+              ventana,
+              (window.Impresora && Impresora.config && Impresora.config.tamano_papel));
+          }
+        } catch (eAjV) { /* sin ajuste: usa el @page del documento */ }
+        ventana.focus();
+        ventana.print();
+      } catch (e) {}
     }
     try {
       var doc = ventana.document;
@@ -44517,13 +44551,37 @@ function _genId(prefix) {
       var iframe = null;
       function _limpiar() {
         try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {}
+        iframe = null;
       }
+      /* [FIX-B16-30] La promesa resuelve aparte de la limpieza del DOM:
+       * el iframe debe SOBREVIVIR mientras el diálogo de impresión del
+       * SO siga abierto (destruirlo al 400 ms puede anular el trabajo
+       * de impresión en Chrome: preview vacía / nada sale). Se retira
+       * recién en afterprint o tras 60 s de gracia. */
       function _terminar(ok) {
         if (asentado) return;
         asentado = true;
         clearTimeout(timeout);
-        _limpiar();
         resolve(ok);
+        if (ok && iframe) {
+          try {
+            var wImp = iframe.contentWindow;
+            if (wImp && typeof wImp.addEventListener === 'function') {
+              var _yaFuera = false;
+              var _quitarUna = function () {
+                if (_yaFuera) return;
+                _yaFuera = true;
+                setTimeout(_limpiar, 200);
+              };
+              wImp.addEventListener('afterprint', _quitarUna);
+            }
+          } catch (eAf) { /* sin afterprint: cubre el techo de gracia */ }
+          /* Techo de gracia: navegadores sin afterprint o diálogo
+           * abierto por mucho rato. Timer plano: debe correr SIEMPRE. */
+          setTimeout(_limpiar, 60000);
+        } else {
+          _limpiar();
+        }
       }
       var timeout = setTimeout(function () { _terminar(false); }, 30000);
       try {
@@ -49768,7 +49826,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 500);
 _safeSetTimeout(_actualizarBadgeLogsMenu, 1500);
 _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 
-    console.info('[B16 v10] Arranque final completado.');
+    console.info('[B16 v11] Arranque final completado.');
   }
 
   /* ═══════════════════════════════════════════════════════════ */
@@ -49838,7 +49896,7 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 
   /* Exponer destroy público. */
   window.Bloque16.destroy = _destroyGlobal;
-  window.Bloque16.version = 'v10';
+  window.Bloque16.version = 'v11';
   window.__B16__.destroy = _destroyGlobal;
 
   /* ═══════════════════════════════════════════════════════════ */
@@ -51165,10 +51223,6 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 })();
 </script>
 
-<!-- ╔══════════════════════════════════════════════════════════════════════╗ -->
-<!-- ║  FIN BLOQUE 17 v1                                                    ║ -->
-<!-- ╚══════════════════════════════════════════════════════════════════════╝ -->
-
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 <!-- BLOQUE 18 — INTEGRACIÓN DE CÁMARA Y ESCÁNER DE CÓDIGOS DE BARRAS   -->
 <!--                                                                    -->
@@ -51215,6 +51269,28 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 <!--     ~30 fps (Motor A, detección <300 ms + marco verde) con         -->
 <!--     fallback ZXing sin flags frágiles (Motor B). Foco continuo     -->
 <!--     soft vía track (sin OverconstrainedError). Respaldo de CDN.    -->
+<!--   v4 (2026-12-24) — CIERRE: revisión integral del bloque.           -->
+<!--     [V4-01] MARCO VERDE ROTO: el canvas .escaner-caja-canvas se    -->
+<!--       creaba SIN CSS: quedaba en el flujo del contenedor (aspect-  -->
+<!--       ratio fijo + overflow hidden), el recuadro verde del Motor A -->
+<!--       nunca se veía y podía desbordar el modal. Ahora es overlay   -->
+<!--       absoluto sobre el video y se elimina al detener la cámara.   -->
+<!--     [V4-02] CONTEXTO INSEGURO: en file:// o http:// no existe      -->
+<!--       navigator.mediaDevices y el arranque moría con un TypeError  -->
+<!--       genérico ("Error al acceder a la cámara"). Nuevo guard con   -->
+<!--       mensaje claro: el escáner necesita HTTPS o localhost. Causa  -->
+<!--       típica del "en la computadora no abre la cámara".            -->
+<!--     [V4-03] ERROR VISIBLE: si la cámara falla, el modal YA NO se   -->
+<!--       cierra solo: el error queda legible en el status y el        -->
+<!--       ingreso manual sigue operativo (se conserva el callback).    -->
+<!--     [V4-04] CAPTURA HONESTA: "Capturar y analizar" ya no pinta     -->
+<!--       éxito antes de validar; si el código leído se rechaza por    -->
+<!--       verificador inválido, se avisa en vez de quedarse mudo.      -->
+<!--     [V4-05] Motor C (html5-qrcode) incluye ITF en su lista de      -->
+<!--       formatos, igual que Motor A y Motor B.                       -->
+<!--     Validación: pipeline ZXing embebido probado en Node (EAN-13    -->
+<!--       a 3px y 1px por módulo, EAN-8, negativo sin falsos           -->
+<!--       positivos); enum fallback verificado contra 2.3.8 real.      -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
 <!-- Carga de html5-qrcode desde CDN -->
@@ -51331,6 +51407,20 @@ _safeSetTimeout(_actualizarBadgeLogsMenu, 3000);
 #escaner-qr-reader {
     width: 100%;
     aspect-ratio: 16 / 9;
+    /* [V4-01] Referencia para el overlay del marco verde. */
+    position: relative;
+}
+
+/* [V4-01] El canvas que dibuja el recuadro verde (Motor A) debe
+ * superponerse al video: sin estas reglas caía al flujo del
+ * contenedor, no se veía y desbordaba el modal. */
+#escaner-qr-reader .escaner-caja-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
 /* Navegadores sin aspect-ratio: placeholder alto como el diseño viejo. */
@@ -51778,6 +51868,14 @@ body.dark-mode .escaner-manual-input {
                 _canvasZxing = null;
                 _capturandoZxing = false;
                 if (habiaNativo) {
+                    /* [V4-01] El canvas del marco verde no sobrevive al stop. */
+                    var contCaja = _el('escaner-qr-reader');
+                    if (contCaja) {
+                        var cajaVieja = contCaja.querySelector('.escaner-caja-canvas');
+                        if (cajaVieja && cajaVieja.parentNode) {
+                            cajaVieja.parentNode.removeChild(cajaVieja);
+                        }
+                    }
                     console.info('[Escaner] Cámara detenida y recursos liberados (motor nativo).');
                 }
 
@@ -52046,6 +52144,18 @@ body.dark-mode .escaner-manual-input {
     async function _iniciarCamara(sesion) {
         if (!_el('escaner-qr-reader')) {
             console.warn('[Escaner] Contenedor "escaner-qr-reader" no encontrado.');
+            return false;
+        }
+        /* [V4-02] Sin getUserMedia la página se abre desde file:// o
+         * http:// (no HTTPS/localhost): los tres motores morirían con
+         * un TypeError genérico. Mensaje explícito y salida limpia. */
+        if (!window.isSecureContext || !navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            console.error('[Escaner][V4-02] Contexto inseguro o sin mediaDevices (isSecureContext=' +
+                window.isSecureContext + '). La cámara requiere HTTPS o localhost.');
+            var mSeg = 'El escáner necesita HTTPS o localhost. Si abrís el sistema desde un archivo o por IP, la cámara no está disponible.';
+            _setStatus(mSeg, 'error');
+            _toast(mSeg, 'error', 7000);
             return false;
         }
         /* [B18 v4] Espera BREVE (máx 1600ms) al sondeo nativo/polyfill:
@@ -52561,8 +52671,14 @@ body.dark-mode .escaner-manual-input {
                 if (hallado) {
                     console.info('[Escaner][v1.0.108] Captura manual decodificada (' +
                       paso.etiqueta + ', rot ' + paso.rot + '°).');
-                    _setStatus('¡Código detectado! ' + hallado.texto, 'success');
-                    _onLecturaMotor(hallado.texto, _formatoZxAHtml5(hallado.formato), true);
+                    /* [V4-04] El éxito lo pinta _onLecturaMotor SOLO si la
+                     * validación (verificador GS1) aprueba la lectura. */
+                    var okLectura = _onLecturaMotor(hallado.texto,
+                                                    _formatoZxAHtml5(hallado.formato), true);
+                    if (!okLectura) {
+                        _setStatus('Código leído pero rechazado: ' + hallado.texto, 'error');
+                        _toast('El código "' + hallado.texto + '" no pasó la validación. Probá de nuevo o ingresalo manualmente.', 'warning', 4500);
+                    }
                     return;
                 }
             }
@@ -52589,6 +52705,7 @@ body.dark-mode .escaner-manual-input {
                     Html5QrcodeSupportedFormats.UPC_E,
                     Html5QrcodeSupportedFormats.CODE_128,
                     Html5QrcodeSupportedFormats.CODE_39,
+                    Html5QrcodeSupportedFormats.ITF, /* [V4-05] coherencia con A y B */
                     Html5QrcodeSupportedFormats.QR_CODE
                 ];
             }
@@ -52779,9 +52896,12 @@ body.dark-mode .escaner-manual-input {
 
     /* [B18 v3] Punto ÚNICO de lectura (Motor A nativo y Motor B ZXing).
      * Mantiene íntegras la validación [F2-02] y la doble lectura. */
+    /* [v4] Devuelve true si la lectura llegó a confirmarse; false si se
+     * descartó (sesión cerrada o validación). Captura manual usa el
+     * retorno para avisar al usuario. */
     function _onLecturaMotor(decodedText, formato, inmediato) {
-        if (!_escaneando) return; /* frame tardío de una sesión ya cerrada */
-        if (_sesionCamara !== _sesionId) return; /* [F2-01] stream de sesión cancelada */
+        if (!_escaneando) return false; /* frame tardío de una sesión ya cerrada */
+        if (_sesionCamara !== _sesionId) return false; /* [F2-01] stream de sesión cancelada */
 
         /* [F2-02] 1) Validación: lo que no pasa, no cuenta y no entra al POS. */
         var veredicto = _validarLectura(decodedText, { result: { format: formato } });
@@ -52790,7 +52910,7 @@ body.dark-mode .escaner-manual-input {
                 _logRechazoHecho = true; /* solo la primera por sesión */
                 console.warn('[Escaner][F2-02] Lectura descartada (' + veredicto.motivo + '): "' + String(decodedText) + '"');
             }
-            return;
+            return false;
         }
 
         /* [F2-02] 2) Doble lectura consecutiva del mismo valor dentro
@@ -52804,7 +52924,7 @@ body.dark-mode .escaner-manual-input {
         }
         /* [v1.0.105] `inmediato` (captura manual ya validada) salta la
          * doble lectura: un frame congelado se decodifica una sola vez. */
-        if (_lecturasConsecutivas < 2 && !inmediato) return;
+        if (_lecturasConsecutivas < 2 && !inmediato) return false;
 
         /* 3) Lectura confirmada: cortar el stream ANTES de cualquier otra cosa. */
         var sesion = _sesionId;
@@ -52820,6 +52940,8 @@ body.dark-mode .escaner-manual-input {
         if (navigator.vibrate) {
             navigator.vibrate(200);
         }
+
+        return true; /* [v4] lectura confirmada */
 
         /* [F2-01] 4) stop + clear ANTES de programar el callback. */
         _detenerCamara().then(function () {
@@ -52893,9 +53015,11 @@ body.dark-mode .escaner-manual-input {
                 if (sesion !== _sesionId) return;
                 var ok = await _iniciarCamara(sesion);
                 if (!ok && sesion === _sesionId) {
+                    /* [V4-03] El fallo NO cierra el modal: el mensaje de
+                     * error queda legible en el status y el ingreso
+                     * manual sigue disponible. _callbackExito se conserva
+                     * para esa ruta; detener()/X la limpian al cerrar. */
                     _nuevaSesion();
-                    _callbackExito = null;
-                    _cerrarModal('modal-escaner-camara');
                 }
             }, 300);
         },
@@ -53133,6 +53257,20 @@ body.dark-mode .escaner-manual-input {
    comportamiento del foco (foco continuo activo) contra v1.0.83,
    y probar los tres puntos de entrada: POS, buscador de Stock y
    alta de producto con GTIN.
+
+   QA v4 (2026-12-24):
+   6) Motor A (Android/ChromeOS): el recuadro verde se ve alrededor
+      del código al detectarlo y desaparece solo (~300 ms); al
+      detener el escáner el canvas del recuadro queda eliminado.
+   7) Abrir el sistema desde file:// o por http:// sin localhost:
+      el modal muestra el aviso de HTTPS, NO se cierra solo, el
+      ingreso manual sigue funcionando y Detener/X limpia todo.
+   8) Cámara con permiso denegado: el mensaje queda visible en el
+      status (el modal ya no se autocierra) y el toast se muestra
+      una sola vez.
+   9) EAN-13 con verificador inválido vía "Capturar y analizar":
+      status de rechazo + toast; la cámara sigue activa para
+      reintentar.
    ═══════════════════════════════════════════════════════════════ */
 </script>
 
