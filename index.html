@@ -15049,8 +15049,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         if (alto < 40) alto = 40;
         if (alto > 1500) alto = 1500;
       } catch (eMed) { /* sin preview: queda el techo seguro */ }
-      if (t !== 'A4' && alto <= parseInt(t, 10)) alto = parseInt(t, 10) + 1;
-      var size = (t === 'A4') ? 'A4' : (t + 'mm ' + alto + 'mm');
+      var size = (t === 'A4') ? 'A4' : 'auto';
       var style = document.getElementById('p03-page-size-dinamico');
       if (!style) {
         style = document.createElement('style');
@@ -29235,6 +29234,9 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
 
         App.navegar('menu');
 
+        /* La config de impresora se carga al entrar, no recién al abrir su panel. */
+        if (window.Impresora && typeof Impresora.init === 'function') Impresora.init();
+
         /* [F4.2b / Plan v3 paso 8] Restaurar el último panel del
          * usuario (por uid; lo guarda B16 en el handler de
          * [data-panel]). Solo paneles seguros; si el último fue 'pos'
@@ -29258,7 +29260,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
             App.navegar(ultimoPanel);
             var modulosPanel = {
               pos: window.POS, caja: window.Caja, stock: null,
-              proveedores: window.Proveedores, impresora: window.Impresora,
+              proveedores: window.Proveedores, impresora: null,
               impuestos: window.Impuestos, cuenta: window.Cuenta
             };
             var modPanel = modulosPanel[ultimoPanel];
@@ -31301,6 +31303,54 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
           ? App.debounce(function (e) { self.renderListaProductos(e.target.value); }, 180)
           : function (e) { self.renderListaProductos(e.target.value); };
 
+        var normCod = function (c) {
+          /* UPC-A (12) y EAN-13 con cero inicial son el mismo código. */
+          return String(c || '').trim().toLowerCase().replace(/^0+(?=\d{8,}$)/, '');
+        };
+        var buscarPorCodigo = function (codigo) {
+          var n = normCod(codigo);
+          return n && self.productos.find(function (p) {
+            return normCod(p.codigo || p.codigo_barras) === n;
+          });
+        };
+        var agregarPorCodigo = function (codigo) {
+          var prod = buscarPorCodigo(codigo);
+          if (prod) {
+            self.agregarAlTicket(prod.id);
+            toast('Agregado: ' + (prod.nombre || codigo), 'success', 2500);
+            return;
+          }
+          var bal = _parseCodigoBalanza(codigo);
+          if (bal && self._agregarDesdeBalanza(bal)) return;
+          toast('Producto no encontrado: ' + codigo + '. Podés crearlo ahora.', 'warning', 5000);
+          self.abrirModalProductoManual(codigo);
+        };
+        self._agregarPorCodigo = agregarPorCodigo;
+
+        /* Lector USB (actúa como teclado) sin el foco en un campo. */
+        var buf = '', ultima = 0, fin = null;
+        var soltar = function () {
+          clearTimeout(fin);
+          var c = buf; buf = '';
+          if (c.length >= 4) agregarPorCodigo(c);
+        };
+        document.addEventListener('keydown', function (e) {
+          var vista = document.getElementById('vista-pos');
+          if (!vista || !vista.classList.contains('activa') ||
+              document.querySelector('.modal.active') ||
+              /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') ||
+              e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.timeStamp - ultima > 80) buf = '';
+          ultima = e.timeStamp;
+          if (e.key === 'Enter' || e.key === 'Tab') {
+            if (buf.length >= 4) { e.preventDefault(); e.stopPropagation(); soltar(); }
+          } else if (e.key.length === 1) {
+            buf += e.key;
+            clearTimeout(fin);
+            fin = setTimeout(function () { if (buf.length >= 8) soltar(); }, 150);
+          }
+        }, true);
+
         inputBuscar.addEventListener('input', buscar);
         inputBuscar.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter') return;
@@ -31309,6 +31359,12 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
            * prefijo 2) se resuelve directo: producto + peso embebido. */
           var texto = inputBuscar.value.trim();
           if (!texto) return;
+          if (buscarPorCodigo(texto)) {
+            agregarPorCodigo(texto);
+            inputBuscar.value = '';
+            self.renderListaProductos('');
+            return;
+          }
           /* Lector USB: el Enter llega antes del refresco con debounce. */
           self.renderListaProductos(inputBuscar.value);
           if (/^\d{13}$/.test(texto.replace(/\D/g, ''))) {
@@ -31351,26 +31407,7 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
         btnEscanear.addEventListener('click', function () {
           if (window.Escaner && typeof Escaner.escanear === 'function') {
             Escaner.escanear(function (codigo) {
-              if (!codigo) return;
-              var prod = self.productos.find(function (p) {
-                return String(p.codigo || p.codigo_barras || '') === String(codigo);
-              });
-              /* [FIX-PESABLE-BALANZA] Si no hay coincidencia exacta,
-               * se prueba el formato de balanza: código + peso. */
-              if (!prod) {
-                var bal = _parseCodigoBalanza(codigo);
-                if (bal && self._agregarDesdeBalanza(bal)) return;
-              }
-              if (prod) {
-                self.agregarAlTicket(prod.id);
-                toast('Agregado: ' + (prod.nombre || codigo), 'success', 2500);
-              } else {
-                toast(
-                  'Producto no encontrado: ' + codigo + '. Podés crearlo ahora.',
-                  'warning', 5000
-                );
-                self.abrirModalProductoManual(codigo);
-              }
+              if (codigo && self._agregarPorCodigo) self._agregarPorCodigo(codigo);
             });
           } else {
             abrirModal('modal-p03-escanear');
@@ -31484,19 +31521,12 @@ body.dark-mode .p07-rec-item { background: rgba(255,255,255,.04); }
               window.__p03medirPageSizeAhora();
             }
           } catch (eMed3) {}
-          var imprimirApp = function () {
-            try { window.print(); } catch (e) { console.warn(e); }
-          };
-          var prev = $('p03-ticket-preview');
-          if (!prev || typeof window.__impresoraIframeComun !== 'function') { imprimirApp(); return; }
-          var texto = String(prev.innerText || prev.textContent || '')
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').trim();
-          var doc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' +
-            '@page{margin:0}body{margin:0;color:#000;font:12px/1.45 "Courier New",monospace}' +
-            'pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}' +
-            '</style></head><body><pre>' + texto + '</pre></body></html>';
-          window.__impresoraIframeComun(doc, document.body.getAttribute('data-papel-ticket') || '80')
-            .then(function (ok) { if (!ok) imprimirApp(); });
+          if (window.Impresora && typeof Impresora.imprimirTicket === 'function' &&
+              self._ventaEnPreview) {
+            Impresora.imprimirTicket(self._ventaEnPreview);
+            return;
+          }
+          try { window.print(); } catch (e) { console.warn(e); }
         });
       }
       var btnNoImp = $('p03-btn-no-imprimio');
@@ -44744,13 +44774,12 @@ function _genId(prefix) {
       var altoMm = Math.ceil(altoPx * 25.4 / 96) + (haySaltos ? 5 : 2);
       /* Nunca apaisado: con alto <= ancho Chrome rota la hoja y el driver
        * la ubica en medio del formulario (papel en blanco antes y después). */
-      if (altoMm <= anchoMm) altoMm = anchoMm + 1;
-      if (altoMm > 1500) altoMm = 1500;
       var st = doc.createElement('style');
-      st.textContent = '@page { size: ' + t + 'mm ' + altoMm + 'mm !important; ' +
-        'margin: ' + (haySaltos ? _margenPage(t) : '0') + ' !important; }';
+      /* Sin tamaño propio: una hoja distinta a la del driver se CENTRA en
+       * ella (blanco antes y después). Con 'auto' el ticket sale arriba. */
+      st.textContent = '@page { size: auto; margin: ' + (haySaltos ? _margenPage(t) : '0') + '; }';
       doc.head.appendChild(st);
-      console.info('[B16] Hoja térmica ajustada al contenido: ' + t + 'mm x ' + altoMm + 'mm');
+      console.info('[B16] Ticket ' + t + 'mm, contenido ' + altoMm + 'mm (hoja: la del driver)');
     } catch (e) { /* sin ajuste: usa el @page estático del documento */ }
   }
   window.__impresoraAjustarAltoTermico = _ajustarAltoTermico;
@@ -45076,7 +45105,14 @@ function _genId(prefix) {
       configLocal = raw ? JSON.parse(raw) : null;
     } catch (e) { configLocal = null; }
 
+    /* Gana la copia guardada más recientemente: una nube desactualizada
+     * (sin red, sin permiso o escritura fallida) no pisa lo local. */
     var base = configRemota || configLocal || {};
+    if (configRemota && configLocal &&
+        (configLocal._guardado_en || 0) > (configRemota._guardado_en || 0)) {
+      base = Object.assign({}, configRemota, configLocal,
+        { modo_fiscal: configRemota.modo_fiscal || configLocal.modo_fiscal });
+    }
     Impresora.config = _cloneConfigImpresora(base);
 
     /* [C4-I4] Migración: configs guardadas antes de este fix no traían
@@ -45200,13 +45236,14 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     }
 
     try {
+      Impresora.config._guardado_en = Date.now();
       localStorage.setItem(_impresoraConfigKey(), JSON.stringify(Impresora.config));
       if (_dataLista()) {
         /* Escribimos el objeto completo. Los campos que no tocamos
          * (por ejemplo, si en el futuro se agregan otros) ya están
          * fusionados con lo que había en Firestore. */
         var ctNuevo = Object.assign({}, ctActual, Impresora.config);
-        await Data.update('config', 'comercio', { config_ticket: ctNuevo });
+        await Data.update('config', 'comercio', { config_ticket: JSON.parse(JSON.stringify(ctNuevo)) });
       }
       Impresora.actualizarPreview();
       _espejarPapelAGlobal(c.tamano_papel); /* [FIX-16-13] */
@@ -47087,6 +47124,11 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
     ];
     ids.forEach(function (par) {
       _bindImp(_el(par[0]), 'click', par[1]);
+    });
+    /* Autoguardado: cada cambio del panel queda persistido. */
+    var autoGuardar = _debounce(function () { Impresora.guardarConfig(); }, 800);
+    _P08_IDS_APAGABLES.concat(['p08-horarios-container']).forEach(function (id) {
+      if (id !== 'p08-logo' && id.indexOf('-btn-') === -1) _bindImp(_el(id), 'change', autoGuardar);
     });
 
     /* [FIX-COLA-REGISTRO] Filtros del registro de impresiones. */
@@ -54932,6 +54974,7 @@ body.dark-mode .escaner-manual-input {
   function _guardarConfigLocal() {
     try {
       if (window.Impresora && Impresora.config) {
+        Impresora.config._guardado_en = Date.now();
         localStorage.setItem(_espejoConfigKey(), JSON.stringify(Impresora.config));
       }
     } catch (e) { /* modo privado: no es crítico */ }
