@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.125">
+  <meta name="app-version" content="1.0.119">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -54487,8 +54487,61 @@ body.dark-mode .escaner-manual-input {
 
   /* ─────────────────────────────────────────────────────────── */
   /* GENERACIÓN DE COMANDOS ESC/POS                              */
+  /* [v18.5.2] Soporte de LOGO como bitmap GS v 0 (ruta USB/BT)  */
   /* ─────────────────────────────────────────────────────────── */
-  function _buildTicketBytes(venta, config) {
+  function _dotsPorPapel(config) {
+    var p = String((config && config.tamano_papel) || '58');
+    if (p === '80' || p === '100' || p === 'A4') return 576;
+    return 384; /* 58 mm = ancho nativo del cabezal */
+  }
+
+  var _logoRasterCache = { src: null, dots: 0, bytes: null };
+
+  async function _logoRasterBytes(config, dots) {
+    var src = config && config.logo;
+    if (!src || typeof src !== 'string' || src.indexOf('data:image') !== 0) return null;
+    if (_logoRasterCache.src === src && _logoRasterCache.dots === dots && _logoRasterCache.bytes) {
+      return _logoRasterCache.bytes;
+    }
+    var img = await new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { reject(new Error('logo ilegible')); };
+      im.src = src;
+    });
+    var dotsW = Math.floor(dots / 8) * 8; /* múltiplo de 8 px */
+    if (!img.width || !img.height) return null;
+    var h = Math.max(1, Math.min(2048, Math.round(img.height * (dotsW / img.width))));
+    var canvas = document.createElement('canvas');
+    canvas.width = dotsW; canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, dotsW, h); /* PNG transparentes */
+    ctx.drawImage(img, 0, 0, dotsW, h);
+    var data = ctx.getImageData(0, 0, dotsW, h).data;
+    var rowBytes = dotsW / 8;
+    var out = new Uint8Array(rowBytes * h);
+    for (var y = 0; y < h; y++) {
+      for (var xb = 0; xb < rowBytes; xb++) {
+        var byte = 0, bit = 0x80;
+        for (var k = 0; k < 8; k++) {
+          var idx = (y * dotsW + xb * 8 + k) * 4;
+          var lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 128) byte |= bit; /* oscuro = 1 */
+          bit >>= 1;
+        }
+        out[y * rowBytes + xb] = byte;
+      }
+    }
+    /* GS v 0 m xL xH yL yH data */
+    var cmd = new Uint8Array(8 + out.length);
+    cmd.set([0x1D, 0x76, 0x30, 0x00, rowBytes & 0xFF, (rowBytes >> 8) & 0xFF, h & 0xFF, (h >> 8) & 0xFF], 0);
+    cmd.set(out, 8);
+    _logoRasterCache = { src: src, dots: dots, bytes: cmd };
+    return cmd;
+  }
+
+  async function _buildTicketBytes(venta, config) {
     /* [T-B185-04] Ancho parametrizado por tamaño de papel. */
     var lineWidth = _lineWidthPorPapel(config);
     var parts = [];
@@ -54512,6 +54565,12 @@ body.dark-mode .escaner-manual-input {
 
     /* ─── Encabezado centrado ─── */
     B(CMD.ALIGN_CENTER);
+
+    /* [v18.5.2] Logo centrado (GS v 0). Si falla, sale sin logo. */
+    try {
+      var logoBytes = await _logoRasterBytes(config, _dotsPorPapel(config));
+      if (logoBytes) { parts.push(logoBytes); L(''); }
+    } catch (eLogo) { console.warn('[PrinterUSB] Logo omitido:', eLogo); }
 
     var nombre = _normalizarTexto(config.nombre_negocio || 'MI COMERCIO');
     var nombreLines = _wrapText(nombre, lineWidth);
@@ -54997,7 +55056,7 @@ body.dark-mode .escaner-manual-input {
         return false;
       }
       try {
-        var bytes = _buildTicketBytes(venta, config);
+        var bytes = await _buildTicketBytes(venta, config);
         console.info('[PrinterUSB] Enviando ' + bytes.length + ' bytes al printer');
         return await self._send(bytes);
       } catch (e) {
@@ -56157,25 +56216,26 @@ body.dark-mode .escaner-manual-input {
         /* 2. Ruta Bluetooth directa si está activada y conectada. */
         var usarBT = Impresora.config && Impresora.config.bt_directo === true;
         if (usarBT && PrinterBT.isConnected()) {
-          var bytes = null;
           try {
             if (window.PrinterUSB && typeof PrinterUSB.generarBytes === 'function') {
-              bytes = PrinterUSB.generarBytes(venta, Impresora.config);
-            }
-          } catch (eB) { bytes = null; }
-          if (bytes) {
-            PrinterBT.send(bytes).then(function (ok) {
-              if (ok) {
-                _toast('Ticket impreso por Bluetooth', 'success', 2500);
-              } else {
-                _toast('Falló la impresión Bluetooth; se usa el diálogo del sistema.', 'warning', 5000);
+              Promise.resolve(PrinterUSB.generarBytes(venta, Impresora.config)).then(function (bytes) {
+                if (!bytes) { origImprimir.call(Impresora, venta); return; }
+                PrinterBT.send(bytes).then(function (ok) {
+                  if (ok) {
+                    _toast('Ticket impreso por Bluetooth', 'success', 2500);
+                  } else {
+                    _toast('Falló la impresión Bluetooth; se usa el diálogo del sistema.', 'warning', 5000);
+                    origImprimir.call(Impresora, venta);
+                  }
+                }).catch(function () {
+                  origImprimir.call(Impresora, venta);
+                });
+              }).catch(function () {
                 origImprimir.call(Impresora, venta);
-              }
-            }).catch(function () {
-              origImprimir.call(Impresora, venta);
-            });
-            return true;
-          }
+              });
+              return true;
+            }
+          } catch (eB) { /* cae al diálogo del sistema */ }
         }
         if (usarBT && !PrinterBT.isConnected() && tipoComp !== 'ticket') {
           _toast('No hay impresora Bluetooth conectada: se imprime con el diálogo del sistema.', 'info', 4000);
