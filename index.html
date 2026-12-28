@@ -321,7 +321,7 @@
   <!-- app-version: leída por App.getVersion() (B10) y por el
        VersionChecker del bloque final. Sincronizable desde
        version.json vía GitHub Action (§5.2 auditoría). -->
-  <meta name="app-version" content="1.0.126">
+  <meta name="app-version" content="1.0.119">
 
   <title>Sistema de Gestión para Kioscos y Almacenes</title>
 
@@ -45019,6 +45019,21 @@ function _genId(prefix) {
       enc.splice(pos, 0, elem);
     });
     if (pie.indexOf('mensaje_pie') === -1) pie.unshift('mensaje_pie');
+    /* [FIX-ORDEN-IMPRESORA] fecha y numero también son default del pie:
+     * un drag de builds viejos podía descartarlos (solo se reparaban
+     * los 5 del encabezado). Se reinsertan en su posición default
+     * relativa (mensaje_pie → fecha → numero) delante del primer
+     * default posterior que siga en el pie; si no hay, al final. */
+    var pieDefaults = ['mensaje_pie', 'fecha', 'numero'];
+    pieDefaults.forEach(function (elem, idx) {
+      if (pie.indexOf(elem) !== -1) return;
+      var pos = pie.length;
+      for (var j = idx + 1; j < pieDefaults.length; j++) {
+        var k = pie.indexOf(pieDefaults[j]);
+        if (k !== -1) { pos = k; break; }
+      }
+      pie.splice(pos, 0, elem);
+    });
     cfg.orden_encabezado = enc;
     cfg.orden_pie = pie;
   }
@@ -46102,11 +46117,33 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       ? document.querySelector('.p08-zona-encabezado')
       : document.querySelector('.p08-zona-pie');
     if (!zona) return;
-    var nuevoOrden = Array.from(zona.querySelectorAll('.p08-elemento-arrastrable')).map(function (e) {
-      return e.dataset.elem;
-    });
-    if (tipo === 'encabezado') Impresora.config.orden_encabezado = nuevoOrden;
-    else Impresora.config.orden_pie = nuevoOrden;
+    /* [FIX-ORDEN-IMPRESORA] Fusionar en vez de reemplazar: el DOM del
+     * preview solo contiene los elementos VISIBLES (sin logo subido,
+     * horarios off, mensaje_pie vacío, fecha/numero off no se pintan);
+     * reemplazar el array con el DOM los descartaba para siempre.
+     * Los visibles van en su nuevo orden de arrastre y los ocultos se
+     * reinsertan en su posición relativa guardada: delante del primer
+     * elemento que en la config guardada iba después de ellos; si no
+     * hay, al final. */
+    var ordenActual = (tipo === 'encabezado')
+      ? Impresora.config.orden_encabezado
+      : Impresora.config.orden_pie;
+    if (!Array.isArray(ordenActual)) ordenActual = [];
+    var visibles = Array.from(zona.querySelectorAll('.p08-elemento-arrastrable'))
+      .map(function (e) { return e.dataset.elem; });
+    var fusion = visibles.slice();
+    for (var i = ordenActual.length - 1; i >= 0; i--) {
+      var elem = ordenActual[i];
+      if (!elem || fusion.indexOf(elem) !== -1) continue;
+      var pos = fusion.length;
+      for (var j = i + 1; j < ordenActual.length; j++) {
+        var k = fusion.indexOf(ordenActual[j]);
+        if (k !== -1) { pos = k; break; }
+      }
+      fusion.splice(pos, 0, elem);
+    }
+    if (tipo === 'encabezado') Impresora.config.orden_encabezado = fusion;
+    else Impresora.config.orden_pie = fusion;
   }
 
   function _getPos(e) {
@@ -47083,6 +47120,18 @@ Impresora.obtenerConfig = function () { return _cloneConfigImpresora(Impresora.c
       });
       return { encabezado: enc, pie: pie };
     } catch (eBP0) { return { encabezado: '', pie: '' }; }
+  };
+
+  /* [FIX-ORDEN-IMPRESORA] Texto plano de horarios para las rutas
+   * ESC/POS (USB/Bluetooth directo, B18.5): misma agrupación
+   * R2-HORARIOS que el preview y la impresión HTML. Acepta una config
+   * opcional para que el impreso use EXACTAMENTE la config con la que
+   * se generó el ticket (snapshot); si no viene, usa la config viva.
+   * Guard defensivo: si falla devuelve '' y el ticket sale sin
+   * horarios (nunca tumba la impresión). */
+  Impresora._textoHorarios = function (cfg) {
+    try { return _formatearHorarios(cfg || Impresora.config || {}); }
+    catch (eTH) { return ''; }
   };
 
   function _generarHTMLPedidoLocal(payload) {
@@ -54541,6 +54590,15 @@ body.dark-mode .escaner-manual-input {
     return cmd;
   }
 
+  /* ═══════════════════════════════════════════════════════════ */
+  /* [FIX-ORDEN-IMPRESORA] _buildTicketBytes respeta el orden      */
+  /* configurado en el panel Impresora (orden_encabezado y         */
+  /* orden_pie de B16/P08), igual que la ruta HTML                 */
+  /* (_generarHTMLTicket). Antes: logo HARDCODEADO primero,        */
+  /* fecha/numero en el medio y mensaje_pie al final, ignorando    */
+  /* el diseño del ticket. Cada elemento se renderiza solo si su   */
+  /* condición de visibilidad (idéntica a la ruta HTML) lo permite.*/
+  /* ═══════════════════════════════════════════════════════════ */
   async function _buildTicketBytes(venta, config) {
     /* [T-B185-04] Ancho parametrizado por tamaño de papel. */
     var lineWidth = _lineWidthPorPapel(config);
@@ -54560,49 +54618,139 @@ body.dark-mode .escaner-manual-input {
     function L(str) { T(str); T('\n'); }
     function SEP() { L('-'.repeat(lineWidth)); }
 
+    /* [FIX-ORDEN-IMPRESORA] Zonas según la config (fallback = defaults
+     * de B16). Configs legacy sin los arrays caen al orden por defecto:
+     * mismo comportamiento que la ruta HTML. */
+    var ordenEncabezado = (config && Array.isArray(config.orden_encabezado) &&
+                           config.orden_encabezado.length)
+      ? config.orden_encabezado
+      : ['logo', 'nombre', 'ubicacion', 'telefono', 'horarios'];
+    var ordenPie = (config && Array.isArray(config.orden_pie) &&
+                    config.orden_pie.length)
+      ? config.orden_pie
+      : ['mensaje_pie', 'fecha', 'numero'];
+
+    /* Render de UN elemento configurado. Devuelve true si imprimió
+     * algo. Nunca lanza: un elemento roto no tumba el ticket. */
+    async function _elemEscpos(elem) {
+      elem = String(elem || '');
+      switch (elem) {
+        case 'logo': {
+          if (!(config && config.logo)) return false;
+          try {
+            var logoBytes = await _logoRasterBytes(config, _dotsPorPapel(config));
+            if (!logoBytes) return false;
+            parts.push(logoBytes);
+            L('');
+            return true;
+          } catch (eLogo) {
+            console.warn('[PrinterUSB] Logo omitido:', eLogo);
+            return false;
+          }
+        }
+        case 'nombre': {
+          var nombre = _normalizarTexto((config && config.nombre_negocio) || '');
+          if (!nombre) return false;
+          B(CMD.DOUBLE_H);
+          _wrapText(nombre, lineWidth).forEach(function (l) { L(l); });
+          B(CMD.NORMAL);
+          return true;
+        }
+        case 'ubicacion': {
+          var ubic = _normalizarTexto((config && config.ubicacion) || '');
+          if (!ubic) return false;
+          _wrapText(ubic, lineWidth).forEach(function (l) { L(l); });
+          return true;
+        }
+        case 'telefono': {
+          var tel = _normalizarTexto((config && config.telefono) || '');
+          if (!tel) return false;
+          L('Tel: ' + tel);
+          return true;
+        }
+        case 'horarios': {
+          if (!(config && config.mostrar_horarios)) return false;
+          /* [FIX-ORDEN-IMPRESORA] El texto viene de B16 vía
+           * Impresora._textoHorarios() (misma agrupación R2-HORARIOS
+           * que preview e impresión HTML). Sin helper (build viejo):
+           * no imprime nada y sigue el ticket. */
+          var hor = '';
+          try {
+            if (window.Impresora && typeof Impresora._textoHorarios === 'function') {
+              /* [FIX-ORDEN-IMPRESORA] Se pasa la MISMA config del ticket,
+               * no la viva: preview = impuesto aunque se imprima con un
+               * snapshot. */
+              hor = String(Impresora._textoHorarios(config) || '');
+            }
+          } catch (eHor) { hor = ''; }
+          if (!String(hor).trim()) return false;
+          String(hor).split('\n').forEach(function (l) { L(l); });
+          return true;
+        }
+        case 'mensaje_pie': {
+          var pieTxt = _normalizarTexto((config && config.mensaje_pie) || '');
+          if (!pieTxt) return false;
+          _wrapText(pieTxt, lineWidth).forEach(function (l) { L(l); });
+          return true;
+        }
+        case 'fecha': {
+          if (!(config && config.mostrar_fecha)) return false;
+          L(_formatFechaHora((venta && venta.fecha) || Date.now()));
+          return true;
+        }
+        case 'numero': {
+          /* [FIX-NUMERO-FACTURA] Paridad con _nodoContenidoElemento de
+           * B16: la rama factura NO depende de mostrar_numero; el
+           * «Ticket #» sí. Se usa «Nro.» (ASCII seguro) porque
+           * _normalizarTexto elimina el «°». */
+          var esFactura = config &&
+            String(config.tipo_comprobante || 'ticket').indexOf('factura') === 0;
+          var fiscalesOK = false;
+          var pvRaw = '';
+          try {
+            if (window.Impresora && typeof Impresora._fiscalesCompletos === 'function') {
+              fiscalesOK = !!Impresora._fiscalesCompletos();
+            }
+            if (window.Impresora && Impresora._fiscalesCache) {
+              pvRaw = String(Impresora._fiscalesCache.punto_venta || '');
+            }
+          } catch (eFisc) { fiscalesOK = false; }
+          if (esFactura && fiscalesOK) {
+            var pv4 = (pvRaw.replace(/\D/g, '') || '1').slice(-4).padStart(4, '0');
+            var numFact = (parseInt((venta && venta.numero), 10) > 0)
+              ? parseInt(venta.numero, 10)
+              : (parseInt((venta && venta.ticket_numero), 10) || 0);
+            L('Factura Nro. ' + pv4 + '-' +
+              (numFact ? String(numFact).padStart(8, '0') : '--------'));
+            return true;
+          }
+          if (!(config && config.mostrar_numero)) return false;
+          L('Ticket #' + String((venta && venta.ticket_numero) || 0).padStart(5, '0'));
+          return true;
+        }
+      }
+      return false;
+    }
+
     /* Init */
     B(CMD.INIT);
 
-    /* ─── Encabezado centrado ─── */
+    /* ─── Zona ENCABEZADO: en el orden configurado ─── */
     B(CMD.ALIGN_CENTER);
-
-    /* [v18.5.2] Logo centrado (GS v 0). Si falla, sale sin logo. */
-    try {
-      var logoBytes = await _logoRasterBytes(config, _dotsPorPapel(config));
-      if (logoBytes) { parts.push(logoBytes); L(''); }
-    } catch (eLogo) { console.warn('[PrinterUSB] Logo omitido:', eLogo); }
-
-    var nombre = _normalizarTexto(config.nombre_negocio || 'MI COMERCIO');
-    var nombreLines = _wrapText(nombre, lineWidth);
-    B(CMD.DOUBLE_H);
-    nombreLines.forEach(function (l) { L(l); });
-    B(CMD.NORMAL);
-
-    if (config.ubicacion) {
-      _wrapText(_normalizarTexto(config.ubicacion), lineWidth)
-        .forEach(function (l) { L(l); });
-    }
-    if (config.telefono) {
-      L('Tel: ' + _normalizarTexto(config.telefono));
+    for (var iEnc = 0; iEnc < ordenEncabezado.length; iEnc++) {
+      await _elemEscpos(ordenEncabezado[iEnc]);
     }
 
-    /* ─── Datos del ticket ─── */
+    /* ─── Datos del turno (no configurables) ─── */
     B(CMD.ALIGN_LEFT);
     SEP();
-
-    var numTicket = String(venta.ticket_numero || 0).padStart(5, '0');
-    L('Ticket #' + numTicket);
-
-    if (config.mostrar_fecha !== false) {
-      L(_formatFechaHora(venta.fecha || Date.now()));
-    }
-    if (venta.cajero) {
-      L('Cajero: ' + _normalizarTexto(venta.cajero));
+    if (venta && venta.cajero) {
+      L('Cajero: ' + _normalizarTexto(String(venta.cajero)));
     }
     SEP();
 
     /* ─── Ítems ─── */
-    var items = Array.isArray(venta.items) ? venta.items : [];
+    var items = Array.isArray(venta && venta.items) ? venta.items : [];
     items.forEach(function (it) {
       var nombreIt = _normalizarTexto(it.nombre || 'Producto');
       _wrapText(nombreIt, lineWidth).forEach(function (l) { L(l); });
@@ -54616,27 +54764,26 @@ body.dark-mode .escaner-manual-input {
     SEP();
 
     /* ─── Total (doble altura) ─── */
-    var total = _fmtPlain(venta.total || 0);
+    var total = _fmtPlain((venta && venta.total) || 0);
     B(CMD.BOLD_DOUBLE_H);
     L(_twoColLine('TOTAL:', total, lineWidth));
     B(CMD.NORMAL);
 
-    if (venta.metodo_pago) {
+    if (venta && venta.metodo_pago) {
       L(_twoColLine('Pago:', _normalizarTexto(String(venta.metodo_pago)), lineWidth));
     }
-    if (venta.monto_recibido) {
+    if (venta && venta.monto_recibido) {
       L(_twoColLine('Recibido:', _fmtPlain(venta.monto_recibido), lineWidth));
     }
-    if (venta.vuelto) {
+    if (venta && venta.vuelto) {
       L(_twoColLine('Vuelto:', _fmtPlain(venta.vuelto), lineWidth));
     }
     SEP();
 
-    /* ─── Footer centrado ─── */
-    if (config.mensaje_pie) {
-      B(CMD.ALIGN_CENTER);
-      _wrapText(_normalizarTexto(config.mensaje_pie), lineWidth)
-        .forEach(function (l) { L(l); });
+    /* ─── Zona PIE: en el orden configurado ─── */
+    B(CMD.ALIGN_CENTER);
+    for (var iPie = 0; iPie < ordenPie.length; iPie++) {
+      await _elemEscpos(ordenPie[iPie]);
     }
 
     /* Feed + corte */
