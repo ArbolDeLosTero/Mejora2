@@ -2,10 +2,196 @@ rules_version = '2';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FIRESTORE SECURITY RULES — Mejora 2
-// v1.14 — 22/12/2026 — promos ACTIVAS (B6/B7 existen en el código v1.0.102)
-// Base textual: v1.13 (17/12/2026, promos) — NADA funcional se modifica
+// v1.16 — 01/01/2027 — Pasos 1.1b + 1.2 del plan (bypass B-1 cerrado y
+// logs_errores con topes + estado 'resuelto' exclusivo del admin)
+// Base textual: v1.15 (28/12/2026, hardening F1-F7)
 // Proyecto: mejora2-9eec7
 // ═══════════════════════════════════════════════════════════════════════════
+//
+// 🔴🔴🔴 CHANGELOG DE v1.16 (01/01/2027) — PASOS 1.1b Y 1.2 DEL PLAN
+// (Aplicado SOLO tras verificar cada punto contra el código real
+// index (2).html: _CAJEROS_NACEN_ACTIVOS ya es false en línea 9804 y
+// Cuenta.crearCajero de B05 (~10830) ya escribe el shape B-2 — 0 call
+// sites del shape B-1 en todo el archivo. Caminos A-F, Caso A/B-2 y
+// poderes del super-admin SE CONSERVAN. Validar en el simulador los
+// CASOS NUEVOS 40-42 + regresión de los casos 1, 2, 5, 10, 13, 32-39.)
+//
+//   ⚠️ DEPLOY (mismo ritual que v1.12-v1.15): ANTES de publicar, guardá
+//   copia de la versión vigente (consola → Firestore → Reglas →
+//   historial, o CLI: firebase firestore rules get). Después: Playground
+//   (casos 40-42 + regresión) → publicar → prueba real: alta de cajero
+//   desde B05 y desde el modal P10 de B16, activación del cajero por
+//   Camino F (token del Device ID), y subida/re-subida de logs de error
+//   desde un cajero (debe pasar) y desde el Panel (debe seguir pasando).
+//
+//   🔴 FIX-B1 (Paso 1.1b — cierre del bypass de cajeros activos): la rama
+//     Caso B-1 (alta rápida B05) seguía aceptando licencia_activa == true
+//     en create: cualquier admin con licencia activa podía, POR REGLAS,
+//     crear un cajero directamente ACTIVO sin pasar por el token del
+//     Device ID (Camino F). El código actual ya NO emite ese shape
+//     (_CAJEROS_NACEN_ACTIVOS = false y B05 escribe el shape B-2), así
+//     que la rama B-1 se ELIMINA por completo: B-2 (cajero PENDIENTE,
+//     licencia_activa == false) queda como ÚNICO camino de creación por
+//     admin. La activación posterior sigue por Camino F o super-admin
+//     (sin cambios). Nota: el cajero recién creado NO puede leer/escribir
+//     datos del comercio (FIX-R15 exige licencia_activa true) hasta
+//     activar su licencia — comportamiento deseado del Paso 1.1.
+//
+//   🔴 FIX-A6 (Paso 1.2 — logs_errores: topes de tamaño + 'resuelto'
+//     exclusivo del admin/super-admin):
+//     · CREATE: topes de tamaño sobre el payload REAL de
+//       Data.subirLogError (index (2).html ~28268): codigo <= 40,
+//       titulo <= 500, contexto map <= 30 claves (o string <= 4000 para
+//       payloads legados), detalles/stack null, string <= 20000 o map
+//       <= 30 claves. OJO: el plan original exigía contexto/detalles/
+//       stack "is string", pero el payload real manda OBJETOS (contexto)
+//       y NULL (detalles/stack): exigir string habría denegado TODO log
+//       legítimo (misma familia del FIX-A5 de v1.15). Limitación
+//       documentada: las reglas no miden bytes de un map; el tope de
+//       claves (30) + el límite de doc de 1 MB de Firestore acotan el
+//       abuso de forma razonable.
+//     · UPDATE del MIEMBRO (DOS ramas): el enum de estado pasa de
+//       ['nuevo','revisando','resuelto'] a ['nuevo','revisando'] —
+//       'resuelto' es decisión del admin/super-admin (Paso 9.3 del
+//       plan); antes un cajero podía marcar 'resuelto' su propio error
+//       y ocultarlo al Panel (derrota toda la telemetría). La rama de
+//       RE-SUBIDA valida además los mismos topes de tamaño que el
+//       create (si no, el miembro podía crear un log chico y agrandarlo
+//       por update, burlando los topes).
+//     · Admin y super-admin siguen sin límites (sin cambios).
+//
+// 🔴🔴🔴 CHANGELOG DE v1.15 (28/12/2026) — HARDENING DE LA AUDITORÍA (F1-F7)
+// (Auditoría profunda del 28/12/2026, PARTE 2 (reglas), aplicada SOLO tras
+// verificar cada punto contra el código real (build local 1.0.119 y repo
+// 1.0.125 — los sitios auditados son idénticos línea por línea) y contra el
+// árbol del repo. Los caminos A-F, los Casos A/B-1/B-2 y los poderes del
+// super-admin SE CONSERVAN. Validar en el simulador los CASOS NUEVOS 34-39
+// + regresión de los casos 1, 2, 5, 6, 10, 13, 32 y 33.)
+//
+//   ⚠️ DEPLOY (mismo ritual que v1.12/v1.13/v1.14): ANTES de publicar,
+//   guardá copia de la versión vigente (consola → Firestore → Reglas →
+//   historial, o CLI: firebase firestore rules get). Después: Playground
+//   (casos 34-39 + regresión) → publicar → prueba real en dos dispositivos
+//   (cola de impresiones sincronizando, POS vendiendo, alta de cajero
+//   desde el modal P10 de B16, y cero permission-denied nuevos).
+//
+//   🔴 FIX-A1 (F1, CRÍTICO — cierre de la ESCALADA SELF-SERVICE): Camino F
+//     y Camino A aceptaban el comercioId de CUALQUIER comercio al transitar
+//     null/'' → valor: un self-signup recién registrado (pagador_uid null)
+//     podía declararse rol 'admin' de un comercio ajeno → isAdmin() legado
+//     (FIX-R23) → bootstrap admins/{uid} → control total del comercio.
+//     FIX: la transición de comercioId SOLO vale hacia un comercio SIN
+//     configurar (esComercioSinConfigurar: !exists(comercios/{cid}/config/
+//     comercio)). El dueño que activa su comercio NUEVO sigue PASS (la
+//     activación precede al bootstrap del config, Caso 2); tomar un
+//     comercio YA configurado → FAIL. Rescate de docs legados (comercioId
+//     null de un comercio existente): pasa por el super-admin del Panel
+//     Admin (poder de dueño, FIX-R25). El cierre definitivo sigue siendo
+//     F3 server-side (validación del token), como documenta v1.10.
+//
+//   🔴 FIX-A2 (F2, CRÍTICO — rama muerta del alta de cajeros): el Caso B-2
+//     exigía licencia_activa == true, pero el payload REAL de
+//     Cuenta.crearCajero rama "CREAR CUENTA NUEVA" (v1.0.119/v1.0.125,
+//     [FIX-CAJERO-PENDIENTE]) escribe FALSE con terminos_aceptados +
+//     terminos_version 'v1.0' + ultimo_login null: el set() daba
+//     permission-denied SIEMPRE y la cuenta Auth quedaba huérfana (cada
+//     alta desde el modal P10 fallaba). FIX: B-2 exige licencia_activa
+//     == false (cajero PENDIENTE; se activa después por Camino F con el
+//     token del Device ID, o por el super-admin). B-1 (B05 crearCajero,
+//     _CAJEROS_NACEN_ACTIVOS true, con 'terminos') queda EXACTAMENTE igual.
+//
+//   🟠 FIX-A3 (F4 — validación de payloads en colecciones de negocio):
+//     · productos: el UPDATE de PRECIOS (precio, precio_venta,
+//       precio_compra, precio_oferta, porcentaje_oferta) queda EXCLUSIVO
+//       del admin del comercio: un cajero ya no puede cambiar el precio
+//       de un producto existente (sí puede CREAR productos — flujo POS —
+//       y tocar stock/lotes/proveedor; verificado contra B04/B14/B15).
+//       SIN hasOnly a propósito: _normalizarProducto hace passthrough de
+//       campos externos (Enricher OFP/PC: _marca, _ofp_enriched_at,
+//       _precio_venta_sugerido...); una allowlist cerrada rompería
+//       importaciones y enriquecimiento (lección FIX-R33).
+//     · ventas: el update del MIEMBRO queda acotado a los campos de
+//       facturación ARCA (cae, cae_vencimiento, numero_comprobante,
+//       estado + _ts_actualizacion que agrega Data.update): inventario
+//       verificado (3 únicos update del código, Arca.facturarVenta).
+//       Un cajero ya NO puede reescribir total/items/fecha de una venta
+//       histórica. Admin del comercio sin límites. El CREATE no lleva
+//       hasOnly (el payload de registrarVenta evoluciona con cada
+//       bloque: items de promo 13-ZZ-B...).
+//     · devoluciones: hasOnly del payload real de B15 (id, proveedor_id,
+//       fecha, items, total, estado 'pendiente', notas, fecha_acreditacion
+//       null, device_id + _ts/_device) + update acotado a lo que el código
+//       escribe (items / estado cancelado / acreditado + entrega +
+//       _ts_actualizacion).
+//     · impresiones: ENDURECIDA con hasOnly de los 10 campos verificados
+//       en v1.12 y RE-verificados contra v1.0.125 (tipo, estado, usuario,
+//       rol, dispositivo, titulo, total, creado, intentos, actualizado):
+//       el set+merge reenvía la MISMA forma, create y update comparten
+//       lista. Si la cola agrega un campo nuevo → AGREGARLO A LA LISTA
+//       (el catch del cliente es silencioso: un deny acá se ve como cola
+//       que no sincroniza, igual que FIX-R39).
+//     · promos: hasOnly del inventario v1.14 (PromosCore/_normalizarPromo)
+//       + _ts/_device de Data.set. Solo admin escribe (sin cambio).
+//     · historico_compras: SIN hasOnly a propósito: el payload es la
+//       factura OCR (stub v3 con _ingresados/_sin_match/_items_sin_match/
+//       _estado y OCR real pendiente) — validar forma HOY sería validar
+//       contra supuestos (lección FIX-R33, misma de v1.12/v1.13).
+//
+//   🟠 FIX-A4 (F6 — presupuesto de accesos a documentos): factorización de
+//     los helpers con let (un único acceso por doc): isAdmin (hasta 8 →
+//     3 accesos), belongsToComercio (6 → 1), myComercioId (2 → 1),
+//     licenciaActivaEfectiva (3 → 1), isSuperAdmin (4 → 1 en el camino
+//     por doc, conservando adminExists() como cortocircuito limpio),
+//     bootstraps de config/admins (varios → 1). SEMÁNTICA IDÉNTICA:
+//     mismos guards, mismas ramas, mismo resultado para los casos del
+//     simulador. Las cadenas de update de usuarios pasan de ~14 accesos
+//     a ≤10 (límite por request).
+//
+//   🟠 FIX-A5 (F7 — logs_errores: update del miembro en DOS ramas + enum):
+//     · RE-SUBIDA (loop de B11 / migración): SOLO los 14 campos del
+//       payload de create (simetría create↔update; antes titulo/contexto/
+//       detalles/stack/_device quedaban fuera de la allowlist y una
+//       re-subida desde OTRO device daba deny mudo y el log quedaba
+//       encolado para siempre), con las mismas validaciones de valores
+//       que el create.
+//     · ESTADO / ENVÍO: enum CERRADO ['nuevo','revisando','resuelto']
+//       (create 'nuevo' B10 23542/27502; PanelAdmin 'revisando' 2924 /
+//       'resuelto' 2954; la app BORRA el log al marcarlo resuelto) +
+//       enviado_por_usuario booleano (marcarLogEnviadoPorUsuario).
+//     Admin y super-admin siguen sin límites (sin cambios).
+//
+//   ⚪ DECISIONES Y CORRECCIONES A LA AUDITORÍA (documentadas, sin cambio
+//   funcional):
+//     · F5 (configuracion pública): CONFIRMADO que es requisito del login
+//       — _cargarDocumentoLegal lee SIN sesión (30283). Se deja público y
+//       la decisión queda explícita en la regla (FIX-R38 intacto).
+//     · "Reglas muertas clientes/programas/historial_errores": FALSO en
+//       la auditoría — las usa PanelAdmin_v3.5.html (programas 811/992/
+//       1071/1073, historial_errores 1257, clientes 1812/1897/1928).
+//       Se MANTIENEN tal cual (FIX-R25).
+//     · tickets_pendientes/movimientos SIN match A PROPÓSITO: 0 call sites
+//       en el código (solo constan en PREFIJOS_COLECCION, línea 26400);
+//       abrir puertas sin usuario contradice el fail-loud del diseño.
+//       Acción de código: quitarlos del mapa (ver PENDIENTES DE CÓDIGO).
+//     · turnos: verificado — las queries de cajeros YA filtran
+//       usuario_uid == uid() (B07 onSnapshot, filtros). Sin cambio.
+//
+//   ⚠️ PENDIENTES DE CÓDIGO (no arreglables en reglas — MENSAJE DE
+//   TRASPASO al bloque Mejora2):
+//     · F3: las queries de email SIN filtro de comercio (Cuenta.crearCajero
+//       48458 y el check on-blur del modal P10 48860) siguen DENEGADAS
+//       para admins por comercio (la regla de read exige
+//       comercioId == myComercioId()): el catch traga el error y puede
+//       duplicarse la cuenta. Agregar .where('comercioId','==',cid) con el
+//       patrón FIX-05-H (línea 10902) y verificar unicidad de email vía
+//       backend (Admin SDK / Cloud Function).
+//     · Quitar tickets_pendientes y movimientos de PREFIJOS_COLECCION.
+//     · Auditoría PARTE 3 (repo): dependabot.yml e ISSUE_TEMPLATE/ a
+//       .github/ (R1); SW_VERSION derivada de version.json (R2); clave de
+//       caché del SW unificada con/sin query (R3); firebase.json sin
+//       hosting/headers (R4, limitación de GitHub Pages); índices de
+//       logs_errores vacíos en firestore.indexes.json (R7). R5 (catalogo
+//       .gz) y R6 (íconos PNG) YA están resueltos en el repo actual.
 //
 // 🔵 CHANGELOG DE v1.14 (22/12/2026) — ACTIVACIÓN DOCUMENTAL DE /PROMOS
 // (Auditoría contra Mejora2 v1.0.102 del 22/12/2026. ÚNICO cambio: la
@@ -681,6 +867,12 @@ rules_version = '2';
 //      super: el bootstrap prohíbe nivel 'super'). Mitigaciones actuales:
 //      comercioId con sufijo aleatorio no enumerable vía queries y
 //      reglas que exigen match por doc. Cierre real: F3.
+//      [CERRADO PARCIALMENTE v1.15/F1] La toma de un comercio YA
+//      CONFIGURADO (con config/comercio) está denegada en reglas
+//      (esComercioSinConfigurar en Camino F y Camino A). Queda abierta
+//      solo la captura de un comercio NUEVO aún no activado (race con
+//      el dueño legítimo; comercioId no enumerable). Cierre definitivo:
+//      F3 server-side.
 //    · [NUEVO v1.10] La desactivación de licencia desde el panel NO es
 //      durable: el usuario con token puede re-activarse por Camino F
 //      (garantía intencional de FIX-R22 desde v1.5). Bloqueo punitivo
@@ -784,6 +976,9 @@ rules_version = '2';
 //       al del doc): update usuarios con los 7 campos → PASS (FIX-R22,
 //       Camino F). Tocar email/fecha_registro/términos/pagador_uid →
 //       FAIL. Salto de comercioId a otro valor seteado → FAIL.
+//       [ACTUALIZADO v1.15/F1] PASS solo si el comercio destino NO tiene
+//       config/comercio; si el comercio YA está configurado → FAIL (el
+//       rescate pasa por el super-admin del Panel Admin, FIX-R25).
 //   14. Dueño SIN doc admins/{uid} (rol 'admin' + licencia_tipo 'admin'
 //       + pagador_uid null): lista usuarios y logs del panel → PASS
 //       (FIX-R23). Cajero con pagador_uid seteado → FAIL.
@@ -824,6 +1019,10 @@ rules_version = '2';
 //       estado string corto, timestamp number → PASS. estado numérico o
 //       contador 0 → FAIL. Admin del comercio cambia estado sin límites
 //       → PASS. Super-admin en logs de cualquier comercio → PASS.
+//       [ACTUALIZADO v1.15/F7] "estado string corto" ahora SOLO vale
+//       dentro del enum ['nuevo','revisando','resuelto']; un string
+//       arbitrario (p. ej. 'pepe') → FAIL. La re-subida del loop de B11
+//       (14 campos) pasa por la rama RE-SUBIDA (Caso 39).
 //   24. [FIX-R31] Admin de un comercio escribe
 //       configuracion/documentos_legales → FAIL. Super-admin escribe →
 //       PASS. Read SIN autenticar → PASS (se mantiene: lo usa el login).
@@ -863,6 +1062,30 @@ rules_version = '2';
 //       Super-admin lee promos → FAIL (decisión v1.8: dato de negocio).
 //       Regresión: query del POS sobre promos (orderBy/where) → PASS
 //       (la regla de read no usa resource.data).
+//   34. [v1.15/F1] Self-signup → Camino F o Camino A con el comercioId de
+//       un comercio YA configurado (existe config/comercio) → FAIL.
+//       Con un comercioId NUEVO (sin config) → PASS (primera activación
+//       del dueño intacta, Caso 2). Re-activación/renovación sin cambiar
+//       comercioId → PASS.
+//   35. [v1.15/F2] Crear cajero desde el modal P10 de B16 (cuenta nueva:
+//       licencia_activa false + terminos_aceptados + ultimo_login null)
+//       → PASS. El cajero pendiente se activa después por Camino F
+//       (token + Device ID) → PASS. Alta desde B05 (licencia true +
+//       'terminos') → PASS (B-1 intacto).
+//   36. [v1.15/F4] Cajero intenta update del precio de un producto →
+//       FAIL. Cajero descuenta stock / vincula proveedor / carga lotes
+//       → PASS. Cajero CREA producto → PASS. Admin cambia precio → PASS.
+//   37. [v1.15/F4] Cajero update de venta tocando cae/estado
+//       (facturación ARCA) → PASS. Cajero reescribe total/items/fecha
+//       de una venta → FAIL. Admin del comercio → PASS.
+//   38. [v1.15/F4] Miembro crea devolución con el payload real → PASS;
+//       update de items/estado/entrega → PASS; cualquier otro campo →
+//       FAIL. Impresiones con los 10 campos (set y merge) → PASS; campo
+//       extra → FAIL. Promos por admin con el inventario v1.14 → PASS.
+//   39. [v1.15/F7] Miembro re-sube un log (14 campos del create) → PASS.
+//       Miembro marca enviado (enviado_por_usuario + fecha_envio) →
+//       PASS. Miembro pone estado 'inventado' → FAIL;
+//       'revisando'/'resuelto' → PASS. Admin sin límites → PASS.
 //
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -890,8 +1113,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/usuarios/$(uid()));
     }
 
+    // [v1.15 / F6] Un solo acceso a documentos (antes exist()+get()).
+    // Solo se invoca tras isAdmin() (cortocircuito), así que el doc
+    // siempre existe cuando se evalúa.
     function myComercioId() {
-      return userExists() ? userDoc().data.comercioId : null;
+      let u = get(/databases/$(database)/documents/usuarios/$(uid())).data;
+      return u.comercioId;
     }
 
     // Admin = doc en admins/{uid} con activo == true (fuente autoritativa).
@@ -908,10 +1135,12 @@ service cloud.firestore {
     // `data.licencia_activa === false`, Mejora2 20479), así que las
     // reglas replican esa semántica: campo ausente = activo;
     // false explícito = bloqueado (FIX-R15 se mantiene).
+    // [v1.15 / F6] Un solo acceso: el get() da error→false si el doc no
+    // existe (mismo resultado que el userExists() == false anterior).
     function licenciaActivaEfectiva() {
-      return userExists() &&
-             (!('licencia_activa' in userDoc().data) ||
-              userDoc().data.licencia_activa == true);
+      let u = isSignedIn() ? get(/databases/$(database)/documents/usuarios/$(uid())).data : null;
+      return u != null &&
+             (!('licencia_activa' in u) || u.licencia_activa == true);
     }
 
     // [FIX-R23] isAdmin resiliente para la migración:
@@ -928,22 +1157,32 @@ service cloud.firestore {
     // aunque el doc admins/{uid} no exista; cuando la app haga el
     // bootstrap (Licencia.activar, Mejora2 20938-20956) o se cree el
     // doc a mano, el camino autoritativo manda.
+    // [v1.15 / F6] 3 accesos en el peor caso (antes hasta 8): un get()
+    // del doc usuario (compartido por licencia y camino legado) +
+    // exists()+get() del doc admins. Semántica idéntica a FIX-R23.
     function isAdmin() {
+      let u = isSignedIn() ? get(/databases/$(database)/documents/usuarios/$(uid())).data : null;
+      let licenciaOk = u != null &&
+             (!('licencia_activa' in u) || u.licencia_activa == true);
       return isSignedIn() &&
-             userExists() &&
-             licenciaActivaEfectiva() &&
+             licenciaOk &&
              (
                (adminExists() &&
                 get(/databases/$(database)/documents/admins/$(uid())).data.activo == true) ||
-               (
-                 ('rol' in userDoc().data) &&
-                 userDoc().data.rol == 'admin' &&
-                 ('licencia_tipo' in userDoc().data) &&
-                 userDoc().data.licencia_tipo == 'admin' &&
-                 (!('pagador_uid' in userDoc().data) ||
-                  userDoc().data.pagador_uid == null)
-               )
+               esAdminLegado(u)
              );
+    }
+
+    // [v1.15 / F6] Camino LEGADO de isAdmin (FIX-R23) extraído: mismo
+    // guard, sobre el doc ya leído una sola vez.
+    function esAdminLegado(u) {
+      return u != null &&
+             ('rol' in u) &&
+             u.rol == 'admin' &&
+             ('licencia_tipo' in u) &&
+             u.licencia_tipo == 'admin' &&
+             (!('pagador_uid' in u) ||
+              u.pagador_uid == null);
     }
 
     function isAdminOf(comercioId) {
@@ -998,11 +1237,19 @@ service cloud.firestore {
                esSuperAdminPorEmail() ||
                (
                  adminExists() &&
-                 get(/databases/$(database)/documents/admins/$(uid())).data.activo == true &&
-                 'nivel' in get(/databases/$(database)/documents/admins/$(uid())).data &&
-                 get(/databases/$(database)/documents/admins/$(uid())).data.nivel == 'super'
+                 esSuperAdminPorDoc()
                )
              );
+    }
+
+    // [v1.15 / F6] Camino AUTORITATIVO con UNA sola lectura del doc de
+    // admins (antes: 3 get() del mismo path). adminExists() sigue como
+    // cortocircuito limpio (doc ausente = false sin error).
+    function esSuperAdminPorDoc() {
+      let d = get(/databases/$(database)/documents/admins/$(uid())).data;
+      return d.activo == true &&
+             'nivel' in d &&
+             d.nivel == 'super';
     }
 
     // [v1.7] Dueño del sistema por EMAIL, SIN exigir email_verified.
@@ -1020,11 +1267,14 @@ service cloud.firestore {
     // pierde el acceso a los datos hasta reactivarse; un doc legado
     // sin el campo deja de quedar bloqueado en falso (era la causa de
     // los permission-denied masivos de la v1.4 en la consola).
+    // [v1.15 / F6] Un solo acceso a documentos (antes 6). Mismo
+    // resultado: doc ausente → false; comercioId distinto → false;
+    // licencia false explícita → false (FIX-R15/FIX-R21 intactos).
     function belongsToComercio(comercioId) {
-      return isSignedIn() &&
-             userExists() &&
-             userDoc().data.comercioId == comercioId &&
-             licenciaActivaEfectiva();
+      let u = isSignedIn() ? get(/databases/$(database)/documents/usuarios/$(uid())).data : null;
+      return u != null &&
+             u.comercioId == comercioId &&
+             (!('licencia_activa' in u) || u.licencia_activa == true);
     }
 
     // ¿Alguno de estos campos cambió en el update?
@@ -1061,6 +1311,17 @@ service cloud.firestore {
              request.resource.data.dispositivos.size() >= 1;
     }
 
+    // [v1.15 / FIX-A1 (F1)] Un comercio "configurado" (ya tiene
+    // config/comercio) ya tiene dueño: la activación self-service
+    // (Camino F y Camino A) SOLO puede apuntar a un comercio NUEVO.
+    // Así se cierra la escalada: self-signup → rol 'admin' de un
+    // comercio ajeno → isAdmin() legado → bootstrap admins/{uid}.
+    // El rescate de docs legados de un comercio existente pasa por el
+    // super-admin (PanelAdmin, poder de dueño FIX-R25).
+    function esComercioSinConfigurar(cid) {
+      return !exists(/databases/$(database)/documents/comercios/$(cid)/config/comercio);
+    }
+
     // [FIX-R22 / Camino F] Activación self-service UNIVERSAL: cubre el
     // update de 7 campos que Licencia.activar (Mejora2 20863-20871)
     // envía sobre CUALQUIER estado previo del doc:
@@ -1080,7 +1341,8 @@ service cloud.firestore {
     //     admin|cajero, licencia_tipo == rol, comercioId string no
     //     vacío, dispositivos list;
     //   · comercioId solo transita de null/ausente/'' a valor: NUNCA
-    //     salta de un comercio seteado a otro.
+    //     salta de un comercio seteado a otro. [v1.15 / FIX-A1] Y SOLO
+    //     hacia un comercio SIN config (esComercioSinConfigurar).
     // ⚠️ targetUserId es OBLIGATORIO (mismo motivo que
     // isRenovacionLicencia): sin él, cualquiera podría activar el doc
     // de otro. Se evalúa PRIMERO en el update (ver Camino F allí).
@@ -1112,9 +1374,15 @@ service cloud.firestore {
              request.resource.data.dispositivos is list &&
              (
                !changedAny(['comercioId']) ||
-               !('comercioId' in resource.data) ||
-               resource.data.comercioId == null ||
-               resource.data.comercioId == ''
+               (
+                 // [v1.15 / FIX-A1 (F1)] La transición null/'' → valor
+                 // SOLO vale hacia un comercio sin config: cierra la
+                 // toma de un comercio existente (escalada self-service).
+                 (!('comercioId' in resource.data) ||
+                  resource.data.comercioId == null ||
+                  resource.data.comercioId == '') &&
+                 esComercioSinConfigurar(request.resource.data.comercioId)
+               )
              );
     }
 
@@ -1147,6 +1415,8 @@ service cloud.firestore {
     // [FIX-R12 / D4] Camino D: auto-activación del device del cajero
     // (rama BUG-16-D, líneas 20196-20216). Reemplazo exacto:
     // dispositivos pasa de tamaño 0 a tamaño 1 y nada más cambia.
+    // [v1.15/F2] Los cajeros PENDIENTES (B-2, licencia false) no pasan
+    // por acá: su activación es el Camino F (o el super-admin).
     function isAutoActivacionCajero(targetUserId) {
       return targetUserId == uid() &&
              resource.data.licencia_activa == true &&
@@ -1213,11 +1483,12 @@ service cloud.firestore {
     // crea el config inicial de su comercio UNA VEZ, si no existe.
     // [FIX-R21] licencia vía licenciaActivaEfectiva() (docs legados).
     function isBootstrappingComercio(comercioId, configId) {
-      return isSignedIn() &&
-             userExists() &&
-             userDoc().data.rol == 'admin' &&
-             userDoc().data.comercioId == comercioId &&
-             licenciaActivaEfectiva() &&
+      // [v1.15 / F6] Un solo acceso al doc usuario (antes 4).
+      let u = isSignedIn() ? get(/databases/$(database)/documents/usuarios/$(uid())).data : null;
+      return u != null &&
+             u.rol == 'admin' &&
+             u.comercioId == comercioId &&
+             (!('licencia_activa' in u) || u.licencia_activa == true) &&
              configId == 'comercio' &&
              !exists(/databases/$(database)/documents/comercios/$(comercioId)/config/comercio);
     }
@@ -1232,19 +1503,21 @@ service cloud.firestore {
     // null desde el Caso A) bootstrapea. Los checks con 'in' evitan
     // errores con docs legados a los que les falte el campo.
     function isBootstrappingAdmin() {
+      // [v1.15 / F6] Un solo acceso al doc usuario (antes 8).
+      let u = isSignedIn() ? get(/databases/$(database)/documents/usuarios/$(uid())).data : null;
       return isSignedIn() &&
+             u != null &&
              !adminExists() &&
-             userExists() &&
-             licenciaActivaEfectiva() &&
-             ('rol' in userDoc().data) &&
-             userDoc().data.rol == 'admin' &&
-             ('licencia_tipo' in userDoc().data) &&
-             userDoc().data.licencia_tipo == 'admin' &&
-             (!('pagador_uid' in userDoc().data) ||
-              userDoc().data.pagador_uid == null) &&
-             userDoc().data.comercioId != null &&
-             ('dispositivos' in userDoc().data) &&
-             userDoc().data.dispositivos.size() > 0;
+             (!('licencia_activa' in u) || u.licencia_activa == true) &&
+             ('rol' in u) &&
+             u.rol == 'admin' &&
+             ('licencia_tipo' in u) &&
+             u.licencia_tipo == 'admin' &&
+             (!('pagador_uid' in u) ||
+              u.pagador_uid == null) &&
+             u.comercioId != null &&
+             ('dispositivos' in u) &&
+             u.dispositivos.size() > 0;
     }
 
 
@@ -1253,9 +1526,10 @@ service cloud.firestore {
     // ═══════════════════════════════════════════════════════════════════════
     //
     // READ:    uno mismo, o admin del mismo comercio.
-    // CREATE:  Caso A (self-signup en blanco) o Caso B-1/B-2 (cajero
+    // CREATE:  Caso A (self-signup en blanco) o Caso B-2 (cajero
     //          creado por un admin con licencia activa; shape de B05 o
-    //          del modal P10 de B16 — FIX-R16 + FIX-R19). Caso A con
+    //          del modal P10 de B16 — FIX-R16 + FIX-R19; [v1.15/F2]
+    //          B-2 nace PENDIENTE, licencia_activa false). Caso A con
     //          hasOnly del shape real (FIX-R34).
     // UPDATE:  Camino F: activación self-service universal (FIX-R22).
     //          Camino A: self con blocklist + allowlist de campos (FIX-R29)
@@ -1312,42 +1586,30 @@ service cloud.firestore {
           request.resource.data.terminos_version is string
         ) ||
 
-        // Caso B (FIX-R16 + FIX-R19): admin del comercio, con licencia
-        // efectivamente activa (FIX-R21), crea el perfil del cajero. El
-        // email del cajero es derivado (alias +cajeroN), por eso NO se
-        // compara con el token del admin. DOS shapes según el panel que
-        // lo cree:
-        //   · B-1: alta rápida de B05 crearCajero (v2, líneas 7600-7613):
-        //     12 campos, con 'terminos' (server timestamp).
-        //   · B-2: modal P10 de B16 Cuenta.crearCajero, rama "CREAR
-        //     CUENTA NUEVA" (v2, líneas 35771-35786): 14 campos, con
-        //     terminos_aceptados + terminos_version + ultimo_login y
-        //     SIN 'terminos'.
+        // Caso B (FIX-R16 + FIX-R19 + v1.15/F2 + [v1.16/FIX-B1]): admin
+        // del comercio, con licencia efectivamente activa (FIX-R21),
+        // crea el perfil del cajero. El email del cajero es derivado
+        // (alias +cajeroN), por eso NO se compara con el token del admin.
+        // UN SOLO shape desde v1.16:
+        //   · B-2: modal P10 de B16 Cuenta.crearCajero Y alta rápida de
+        //     B05 crearCajero (AMBOS paneles escribir el mismo payload
+        //     desde el código actual: 14 campos, con terminos_aceptados +
+        //     terminos_version + ultimo_login y SIN 'terminos').
+        //     [v1.15 / FIX-A2 (F2)] El payload REAL del código escribe
+        //     licencia_activa FALSE. [v1.16 / FIX-B1] La rama B-1 antigua
+        //     (shape con 'terminos', licencia_activa == true) se ELIMINA:
+        //     era el último bypass por el que un admin creaba cajeros
+        //     directamente ACTIVOS por reglas, y el código actual ya no
+        //     emite ese shape (0 call sites: _CAJEROS_NACEN_ACTIVOS =
+        //     false). El cajero nace PENDIENTE y se activa después por
+        //     Camino F (Licencia.activar) o por el super-admin.
         (
           // [FIX-R32] licenciaActivaEfectiva() eliminado de aquí: isAdmin()
           // ya la incluye (misma semántica, un get() menos por evaluación).
           isAdmin() &&
 
-          // ── Caso B-1 (FIX-R16): shape de B05 crearCajero. ──
-          (
-            request.resource.data.keys().hasOnly([
-              'email', 'nombre', 'apellido', 'negocio', 'comercioId',
-              'rol', 'licencia_activa', 'licencia_tipo', 'pagador_uid',
-              'dispositivos', 'fecha_registro', 'terminos'
-            ]) &&
-            request.resource.data.rol == 'cajero' &&
-            request.resource.data.licencia_activa == true &&
-            request.resource.data.licencia_tipo == 'cajero' &&
-            request.resource.data.pagador_uid == uid() &&
-            request.resource.data.comercioId == myComercioId() &&
-            request.resource.data.dispositivos == [] &&
-            request.resource.data.email is string &&
-            request.resource.data.email.size() > 0 &&
-            request.resource.data.fecha_registro == request.time &&
-            request.resource.data.terminos == request.time
-          ) ||
-
-          // ── Caso B-2 (FIX-R19): shape del modal P10 de B16. ──
+          // ── Caso B-2 (FIX-R19 + [v1.15/F2] + [v1.16/FIX-B1]):
+          //    cajero PENDIENTE — ÚNICO camino de creación por admin. ──
           (
             request.resource.data.keys().hasOnly([
               'email', 'nombre', 'apellido', 'negocio', 'rol',
@@ -1356,7 +1618,9 @@ service cloud.firestore {
               'ultimo_login', 'terminos_version', 'terminos_aceptados'
             ]) &&
             request.resource.data.rol == 'cajero' &&
-            request.resource.data.licencia_activa == true &&
+            // [v1.15 / FIX-A2] FALSE: es el valor real que escribe el
+            // código (la cuenta nace sin activar).
+            request.resource.data.licencia_activa == false &&
             request.resource.data.licencia_tipo == 'cajero' &&
             request.resource.data.pagador_uid == uid() &&
             request.resource.data.comercioId == myComercioId() &&
@@ -1430,11 +1694,13 @@ service cloud.firestore {
             isActivacionInicialCompleta()
           ) &&
 
-          // comercioId: solo null → valor (una sola vez).
+          // comercioId: solo null → valor (una sola vez) y SOLO hacia
+          // un comercio sin config [v1.15 / FIX-A1 (F1)].
           (
             !changedAny(['comercioId']) ||
             (resource.data.comercioId == null &&
-             request.resource.data.comercioId != null)
+             request.resource.data.comercioId != null &&
+             esComercioSinConfigurar(request.resource.data.comercioId))
           ) &&
 
           // licencia_activa: solo false → true.
@@ -1645,10 +1911,24 @@ service cloud.firestore {
       // ─────────────────────────────────────────────────────────────────
       // PRODUCTOS — el cajero crea productos rápidos desde el POS y
       // descuenta stock al vender. Delete solo admin.
+      //   [v1.15 / FIX-A3 (F4)] El UPDATE de PRECIOS (precio, precio_venta,
+      //   precio_compra, precio_oferta, porcentaje_oferta) es EXCLUSIVO del
+      //   admin: un cajero ya no cambia precios de un producto existente
+      //   (sí CREAR productos — flujo POS — y tocar stock/lotes/proveedor,
+      //   verificado: 22108 lotes, 23818/41555 proveedor_id, 42877
+      //   lotes+stock_total; el Enricher toca _marca/_presentacion/... y
+      //   NUNCA precio). SIN hasOnly a propósito: _normalizarProducto hace
+      //   passthrough de campos externos (Enricher OFP/PC) — una allowlist
+      //   cerrada rompería importaciones y enriquecimiento (FIX-R33).
       // ─────────────────────────────────────────────────────────────────
       match /productos/{productoId} {
         allow read: if belongsToComercio(comercioId);
-        allow create, update: if belongsToComercio(comercioId);
+        allow create: if belongsToComercio(comercioId);
+        allow update: if belongsToComercio(comercioId) &&
+                      (!changedAny(['precio', 'precio_venta',
+                                    'precio_compra', 'precio_oferta',
+                                    'porcentaje_oferta']) ||
+                       isAdminOf(comercioId));
         allow delete: if isAdminOf(comercioId);
       }
 
@@ -1663,10 +1943,21 @@ service cloud.firestore {
       // ─────────────────────────────────────────────────────────────────
       // VENTAS — el cajero crea y actualiza (facturación ARCA). El
       // código no borra ventas; delete solo admin por si acaso.
+      //   [v1.15 / FIX-A3 (F4)] Update del MIEMBRO acotado a los campos
+      //   de facturación ARCA + _ts_actualizacion (Data.update): son los
+      //   ÚNICOS update del código (Arca.facturarVenta 49276/49284/49294).
+      //   Un cajero ya NO puede reescribir total/items/fecha de una venta
+      //   histórica. Admin sin límites. CREATE sin hasOnly: el payload de
+      //   registrarVenta evoluciona con cada bloque (items de promo...).
       // ─────────────────────────────────────────────────────────────────
       match /ventas/{ventaId} {
         allow read: if belongsToComercio(comercioId);
-        allow create, update: if belongsToComercio(comercioId);
+        allow create: if belongsToComercio(comercioId);
+        allow update: if isAdminOf(comercioId) ||
+                        (belongsToComercio(comercioId) &&
+                         onlyTouches(['cae', 'cae_vencimiento',
+                                      'numero_comprobante', 'estado',
+                                      '_ts_actualizacion']));
         allow delete: if isAdminOf(comercioId);
       }
 
@@ -1686,7 +1977,28 @@ service cloud.firestore {
       // ─────────────────────────────────────────────────────────────────
       match /devoluciones/{devId} {
         allow read: if belongsToComercio(comercioId);
-        allow create, update: if belongsToComercio(comercioId);
+        // [v1.15 / FIX-A3 (F4)] hasOnly del payload real de B15
+        // (guardarDevolución: id, proveedor_id, fecha, items, total,
+        // estado 'pendiente', notas, fecha_acreditacion null, device_id
+        // + _ts/_device de Data.set) y update acotado a lo que el código
+        // escribe (items 42826, estado 'cancelado' 42937, estado
+        // 'acreditado'+fecha_acreditacion+entrega 43372 + _ts_actualizacion).
+        allow create: if belongsToComercio(comercioId) &&
+                        request.resource.data.keys().hasOnly([
+                          'id', 'proveedor_id', 'fecha', 'items', 'total',
+                          'estado', 'notas', 'fecha_acreditacion',
+                          'device_id', '_ts', '_device'
+                        ]) &&
+                        request.resource.data.total is number &&
+                        request.resource.data.fecha is number &&
+                        request.resource.data.items is list &&
+                        request.resource.data.estado is string &&
+                        request.resource.data.notas is string &&
+                        request.resource.data.fecha_acreditacion == null;
+        allow update: if belongsToComercio(comercioId) &&
+                        onlyTouches(['items', 'estado',
+                                     'fecha_acreditacion', 'entrega',
+                                     '_ts_actualizacion']);
         allow delete: if isAdminOf(comercioId);
       }
 
@@ -1722,6 +2034,12 @@ service cloud.firestore {
       // HISTÓRICO DE COMPRAS (FIX-R17) — los miembros registran compras
       // (saveHistorico, línea 25197, sin guard en el código); delete
       // solo admin.
+      //   [v1.15 / FIX-A3 (F4)] SIN hasOnly a propósito: el payload es la
+      //   factura OCR (stub v3: fecha, numero, proveedor, cant_items,
+      //   monto_total, items + _ingresados/_sin_match/_items_sin_match/
+      //   _estado/_stub, OCR real pendiente) — validar forma HOY sería
+      //   validar contra supuestos (lección FIX-R33). Revisar cuando el
+      //   OCR real defina su shape.
       // ─────────────────────────────────────────────────────────────────
       match /historico_compras/{compraId} {
         allow read: if belongsToComercio(comercioId);
@@ -1750,7 +2068,20 @@ service cloud.firestore {
       // ─────────────────────────────────────────────────────────────────
       match /promos/{promoId} {
         allow read: if belongsToComercio(comercioId);
-        allow create, update, delete: if isAdminOf(comercioId);
+        // [v1.15 / FIX-A3 (F4)] hasOnly del inventario v1.14
+        // (PromosCore.guardar/_normalizarPromo + _ts/_device de
+        // Data.set), re-verificado contra v1.0.125. Solo admin escribe
+        // (sin cambio); el POS solo lee.
+        allow create, update: if isAdminOf(comercioId) &&
+                        request.resource.data.keys().hasOnly([
+                          'id', 'nombre', 'precio_total', 'productos',
+                          'dias', 'fecha_inicio', 'fecha_fin', 'activa',
+                          'creado', '_ts', '_device'
+                        ]) &&
+                        request.resource.data.precio_total is number &&
+                        request.resource.data.productos is list &&
+                        request.resource.data.dias is list;
+        allow delete: if isAdminOf(comercioId);
       }
 
       // ─────────────────────────────────────────────────────────────────
@@ -1768,7 +2099,19 @@ service cloud.firestore {
       // ─────────────────────────────────────────────────────────────────
       match /impresiones/{impId} {
         allow read: if belongsToComercio(comercioId);
-        allow create, update: if belongsToComercio(comercioId);
+        // [v1.15 / FIX-A3 (F4)] ENDURECIDA: hasOnly de los 10 campos del
+        // payload real (_syncImpresionFirestore, verificado en v1.12 y
+        // RE-verificado contra v1.0.119/v1.0.125). El set+merge reenvía
+        // la MISMA forma: create y update comparten lista. Si la cola
+        // agrega un campo nuevo, AGREGARLO A LA LISTA y documentar (el
+        // catch del cliente es silencioso: un deny acá se ve como cola
+        // que no sincroniza, igual que FIX-R39).
+        allow create, update: if belongsToComercio(comercioId) &&
+                        request.resource.data.keys().hasOnly([
+                          'tipo', 'estado', 'usuario', 'rol',
+                          'dispositivo', 'titulo', 'total', 'creado',
+                          'intentos', 'actualizado'
+                        ]);
         allow delete: if isAdminOf(comercioId);
       }
 
@@ -1797,11 +2140,20 @@ service cloud.firestore {
         // [FIX-R25] read: miembros del comercio, o super-admin con el
         // barrido GLOBAL de todos los comercios (PanelAdmin 910/1817).
         allow read: if belongsToComercio(comercioId) || isSuperAdmin();
-        // [FIX-R35] hasOnly del payload REAL de creación (Mejora2
-        // 20896-20920, 14 campos; la «Vía 2» Data.set('logs_errores')
-        // ya no existe: todo pasa por este payload único). Las
-        // validaciones BUG-R7 se mantienen. Campo nuevo en el payload
-        // → agregarlo a la lista y documentar.
+        // [FIX-R35 + v1.16/FIX-A6 (Paso 1.2)] hasOnly del payload REAL
+        // de creación (Mejora2 20896-20920, 14 campos; la «Vía 2»
+        // Data.set('logs_errores') ya no existe: todo pasa por este
+        // payload único) + TOPES DE TAMAÑO. Las validaciones BUG-R7 se
+        // mantienen. Campo nuevo en el payload → agregarlo a la lista
+        // y documentar.
+        //
+        // Topes v1.16 — verificados contra Data.subirLogError
+        // (index (2).html ~28268): contexto sale como OBJETO (map),
+        // detalles y stack pueden ser NULL, string u objeto. Por eso
+        // NO se exige "is string" (el plan original lo hacía y habría
+        // denegado TODO log legítimo). Como las reglas no miden bytes
+        // de un map, se acota por cantidad de claves (30) — el límite
+        // de doc de 1 MB de Firestore queda como coto final.
         allow create: if belongsToComercio(comercioId) &&
                         request.resource.data.keys().hasOnly([
                           'codigo', 'titulo', 'timestamp', 'contexto',
@@ -1811,6 +2163,29 @@ service cloud.firestore {
                         ]) &&
                         request.resource.data.codigo is string &&
                         request.resource.data.codigo.size() > 0 &&
+                        request.resource.data.codigo.size() <= 40 &&
+                        request.resource.data.titulo is string &&
+                        request.resource.data.titulo.size() <= 500 &&
+                        (
+                          (request.resource.data.contexto is string &&
+                           request.resource.data.contexto.size() <= 4000) ||
+                          (request.resource.data.contexto is map &&
+                           request.resource.data.contexto.keys().size() <= 30)
+                        ) &&
+                        (
+                          request.resource.data.detalles == null ||
+                          (request.resource.data.detalles is string &&
+                           request.resource.data.detalles.size() <= 20000) ||
+                          (request.resource.data.detalles is map &&
+                           request.resource.data.detalles.keys().size() <= 30)
+                        ) &&
+                        (
+                          request.resource.data.stack == null ||
+                          (request.resource.data.stack is string &&
+                           request.resource.data.stack.size() <= 20000) ||
+                          (request.resource.data.stack is map &&
+                           request.resource.data.stack.keys().size() <= 30)
+                        ) &&
                         request.resource.data.timestamp is number &&
                         request.resource.data.estado == 'nuevo' &&
                         request.resource.data.contador is number &&
@@ -1824,21 +2199,86 @@ service cloud.firestore {
         // string 1-50, contador number >= 1, timestamp number): el
         // allowlist FIX-R14 acotaba CAMPOS pero no VALORES. Admin y
         // super-admin siguen sin límites.
+        // [v1.15 / FIX-A5 (F7)] Update del miembro en DOS ramas cerradas
+        // (antes una allowlist que mezclaba re-subida y estado):
+        //   · RE-SUBIDA (loop de B11 / migración): los 14 campos del
+        //     payload de create — el set SIN merge de Data.subirLogError
+        //     reenvía la forma completa; antes titulo/contexto/detalles/
+        //     stack/_device quedaban fuera y una re-subida desde OTRO
+        //     device daba deny mudo (log encolado para siempre).
+        //     Valida los mismos valores que el create.
+        //   · ESTADO / ENVÍO: enum CERRADO ['nuevo','revisando',
+        //     'resuelto'] (create 'nuevo' B10; PanelAdmin 'revisando'/
+        //     'resuelto'; la app BORRA al marcar resuelto) +
+        //     enviado_por_usuario booleano.
+        // Admin y super-admin siguen sin límites (sin cambios).
+        // [v1.16 / FIX-A6 (Paso 1.2)] Cambios sobre v1.15: enum del
+        // MIEMBRO cerrado a ['nuevo','revisando'] en AMBAS ramas
+        // ('resuelto' solo admin/super-admin) y la rama de RE-SUBIDA
+        // valida los mismos topes de tamaño que el create.
         allow update: if isAdminOf(comercioId) ||
                         isSuperAdmin() ||
                         (belongsToComercio(comercioId) &&
-                         onlyTouches([
-                           'contador', 'timestamp', '_creado', '_ts',
-                           'enviado_por_usuario', 'fecha_envio',
-                           'version_app', 'firma',
-                           'estado', '_actualizado'
-                         ]) &&
-                         request.resource.data.estado is string &&
-                         request.resource.data.estado.size() > 0 &&
-                         request.resource.data.estado.size() <= 50 &&
-                         request.resource.data.contador is number &&
-                         request.resource.data.contador >= 1 &&
-                         request.resource.data.timestamp is number);
+                         (
+                           (
+                             // [v1.16/FIX-A6] RE-SUBIDA: mismos topes de
+                             // tamaño que el create (si no, el miembro
+                             // podía crear un log chico y agrandarlo por
+                             // update, burlando los topes).
+                             onlyTouches([
+                               'codigo', 'titulo', 'timestamp', 'contexto',
+                               'estado', 'contador', 'nivel', 'detalles',
+                               'stack', 'enviado_por_usuario', '_device',
+                               '_creado', 'version_app', 'firma'
+                             ]) &&
+                             request.resource.data.codigo is string &&
+                             request.resource.data.codigo.size() > 0 &&
+                             request.resource.data.codigo.size() <= 40 &&
+                             request.resource.data.titulo is string &&
+                             request.resource.data.titulo.size() <= 500 &&
+                             (
+                               (request.resource.data.contexto is string &&
+                                request.resource.data.contexto.size() <= 4000) ||
+                               (request.resource.data.contexto is map &&
+                                request.resource.data.contexto.keys().size() <= 30)
+                             ) &&
+                             (
+                               request.resource.data.detalles == null ||
+                               (request.resource.data.detalles is string &&
+                                request.resource.data.detalles.size() <= 20000) ||
+                               (request.resource.data.detalles is map &&
+                                request.resource.data.detalles.keys().size() <= 30)
+                             ) &&
+                             (
+                               request.resource.data.stack == null ||
+                               (request.resource.data.stack is string &&
+                                request.resource.data.stack.size() <= 20000) ||
+                               (request.resource.data.stack is map &&
+                                request.resource.data.stack.keys().size() <= 30)
+                             ) &&
+                             request.resource.data.timestamp is number &&
+                             request.resource.data.contador is number &&
+                             request.resource.data.contador >= 1 &&
+                             // [v1.16/FIX-A6] 'resuelto' es decisión del
+                             // admin/super-admin (Paso 9.3): el miembro
+                             // ya no puede ocultar su error al Panel.
+                             request.resource.data.estado in
+                               ['nuevo', 'revisando'] &&
+                             request.resource.data.version_app is string &&
+                             request.resource.data.firma is string
+                           ) ||
+                           (
+                             onlyTouches([
+                               'estado', '_actualizado',
+                               'enviado_por_usuario', 'fecha_envio'
+                             ]) &&
+                             // [v1.16/FIX-A6] Mismo enum cerrado.
+                             request.resource.data.estado in
+                               ['nuevo', 'revisando'] &&
+                             (!('enviado_por_usuario' in request.resource.data) ||
+                              request.resource.data.enviado_por_usuario is bool)
+                           )
+                         ));
 
         // [FIX-R25] El super-admin elimina logs de cualquier comercio
         // (marcarErrorResuelto/eliminarError, PanelAdmin 2444).
@@ -1890,6 +2330,10 @@ service cloud.firestore {
     // configuracion/documentos_legales se lee desde el login SIN
     // autenticar (Mejora2 23471). configuracion/tutorial_arca se lee
     // desde la app para el tutorial ARCA (Mejora2 38556, T-B16-02).
+    // [v1.15 / F5 — DECISIÓN CONFIRMADA, sin cambio funcional]: el read
+    // público ES requisito del login (_cargarDocumentoLegal corre sin
+    // sesión, Mejora2 30283). Se deja público a propósito; si el login
+    // empezara a exigir sesión, cambiar acá a isSignedIn() y documentar.
     // [FIX-R38] El read público deja de ser genérico: LISTA CERRADA
     // de docs (no hay ningún otro doc de configuracion leído por la
     // app ni por el panel — inventario verificado). Doc nuevo →
