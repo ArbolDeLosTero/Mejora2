@@ -1,8 +1,38 @@
 /* ═══════════════════════════════════════════════════════════ */
 /* MEJORA 2 — Cloud Functions                                 */
-/* v1.1 — Migración a v2 + validaciones + limpieza            */
+/* v1.3 — Secret Manager (ARCA) + unicidad global de email    */
 /* Requiere plan Blaze para deploy                            */
 /* ═══════════════════════════════════════════════════════════ */
+/* Changelog v1.3 (respecto a v1.2):                          */
+/*  [12.1] Helpers guardarSecreto/leerSecreto (Secret         */
+/*            Manager). arcaConectar ya NO deja credenciales  */
+/*            pendientes: cert y key se guardan como          */
+/*            versiones de secreto y en arca_config solo va   */
+/*            la ruta + flags. arcaEmitirFactura los lee del  */
+/*            servidor (nunca del cliente).                   */
+/*            REQUISITO de permiso: la cuenta de servicio de  */
+/*            Cloud Functions (…@cloudservices.iam.gservice…) */
+/*            necesita rol Secret Manager Admin.              */
+/*  [12.2] Nueva Function verificarEmailUnico: unicidad       */
+/*            GLOBAL de email vía Admin SDK (no pasa por las  */
+/*            reglas de Firestore). Complementa el filtrado   */
+/*            por comercioId del paso 1.3.                    */
+/* Changelog v1.2 (respecto a v1.1) — Paso 0.1 del plan:      */
+/*  [LIC-1.1] Nueva Function generarTokenLicencia: firma      */
+/*            tokens de licencia con LICENCIA_SECRET          */
+/*            (Secret Manager). Reemplaza la firma HMAC que   */
+/*            hacía PanelAdmin en el cliente (CLAVE_SECRETA). */
+/*            Token de 3 partes base64url RFC 7515 —          */
+/*            compatible con _decodificarJWT de Mejora2, que  */
+/*            EXIGE 3 partes.                                 */
+/*            Gate: Firebase Auth + whitelist de emails dueños*/
+/*            CORS abierto a propósito (el gate real es Auth; */
+/*            el Panel puede correr desde otros orígenes).    */
+/*            REQUISITO ANTES del deploy:                     */
+/*              firebase functions:secrets:set LICENCIA_SECRET*/
+/*            Los tokens viejos (firmados en cliente) siguen  */
+/*            válidos: Mejora2 valida contra Firestore, no    */
+/*            contra la firma.                                */
 /* Changelog v1.1 (respecto a v1.0):                          */
 /*  [FIX-2.1] Migración a firebase-functions/v2 + región      */
 /*            southamerica-east1 + cors: true                 */
@@ -19,10 +49,13 @@
 /*  [FIX-5.3] health incluye region                           */
 /* ═══════════════════════════════════════════════════════════ */
 
+const crypto = require('crypto'); // [LIC-1.2] HMAC-SHA256 para tokens de licencia
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { logger } = require('firebase-functions/logger');
 const admin = require('firebase-admin');
+// [12.1] Secret Manager: guarda cert/key de ARCA fuera de Firestore
+const { SecretManagerServiceClient } = require('@google-cloud/secret-manager');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -50,6 +83,7 @@ const ENTORNOS_VALIDOS = ['homologacion', 'produccion'];
 const MAX_CERT_BYTES = 100 * 1024; // 100 KB
 const PUNTO_VENTA_MIN = 1;
 const PUNTO_VENTA_MAX = 9999;
+const PROJECT_ID = 'mejora2-9eec7'; // [12.1] proyecto para rutas de Secret Manager
 
 /* ═══════════════════════════════════════════════════════════ */
 /* HELPERS                                                     */
@@ -136,6 +170,44 @@ function validarCertBase64(valor, nombre) {
   }
 }
 
+/**
+ * [12.1] Guarda un valor como NUEVA versión de un secreto de Secret
+ * Manager. Si el secreto no existe, lo crea primero (replicación
+ * automática). Devuelve la ruta "latest" para guardar en arca_config.
+ *
+ * El contenido se envía en base64 tal como viene del cliente
+ * (ya validado por validarCertBase64), así leerSecreto puede
+ * devolverlo en base64 listo para usar.
+ */
+const sm = new SecretManagerServiceClient();
+
+async function guardarSecreto(nombre, valor) {
+  const padre = `projects/${PROJECT_ID}/secrets/${nombre}`;
+  try {
+    await sm.addSecretVersion({ parent: padre, payload: { data: Buffer.from(valor).toString('base64') } });
+  } catch (e) {
+    // 404 = el secreto todavía no existe para este comercio: crearlo.
+    await sm.createSecret({
+      parent: `projects/${PROJECT_ID}`,
+      secretId: nombre,
+      secret: { replication: { automatic: {} } }
+    });
+    await sm.addSecretVersion({ parent: padre, payload: { data: Buffer.from(valor).toString('base64') } });
+  }
+  return `${padre}/versions/latest`;
+}
+
+/**
+ * [12.1] Lee la última versión de un secreto y la devuelve en base64
+ * (el mismo formato en que guardarSecreto la guardó). Nunca se loguea.
+ */
+async function leerSecreto(nombre) {
+  const [v] = await sm.accessSecretVersion({
+    name: `projects/${PROJECT_ID}/secrets/${nombre}/versions/latest`
+  });
+  return v.payload.data.toString('base64');
+}
+
 /* ═══════════════════════════════════════════════════════════ */
 /* ARCA — Probar conexión                                     */
 /* ═══════════════════════════════════════════════════════════ */
@@ -149,7 +221,7 @@ exports.arcaProbarConexion = onCall(async (request) => {
 
   // TODO: implementar handshake con WSAA de ARCA
   // 1. Generar TRA (Ticket de Requerimiento de Acceso)
-  // 2. Firmar con el certificado del comercio
+  // 2. Firmar con el certificado del comercio (leerSecreto desde acá)
   // 3. Llamar a WSAA para obtener TA (Ticket de Acceso)
   // 4. Devolver ok: true si todo funciona
 
@@ -205,8 +277,12 @@ exports.arcaConectar = onCall(async (request) => {
     puntoVenta
   });
 
-  // TODO: validar que el certificado y la key sean X.509 reales (node-forge)
-  // TODO: guardar cert/key en Secret Manager o bucket privado (NO en Firestore)
+  // [12.1-SECRETMANAGER] Cert y key NUNCA en Firestore ni en el cliente:
+  // se guardan como versiones de Secret Manager y en arca_config solo
+  // va la ruta del secreto + flags. (Falta pendiente aparte: validar
+  // que sean X.509 reales con node-forge — ya está en dependencies.)
+  const rutaCert = await guardarSecreto(`arca_cert_${comercioId}`, cert);
+  const rutaKey = key ? await guardarSecreto(`arca_key_${comercioId}`, key) : null;
 
   await db.collection('comercios').doc(comercioId).update({
     arca_config: {
@@ -214,9 +290,9 @@ exports.arcaConectar = onCall(async (request) => {
       entorno: entornoFinal,
       punto_venta: puntoVenta,
       fecha_vinculacion: Date.now(),
-      // NO guardar cert/key acá en producción.
-      // Usar Secret Manager o un bucket privado.
-      _pendiente_implementacion: true,
+      // [12.1] Solo rutas, NUNCA el contenido de cert/key.
+      cert_secreto: rutaCert,
+      key_secreto: rutaKey,
       ultimo_error: null
     }
   });
@@ -269,8 +345,27 @@ exports.arcaEmitirFactura = onCall(async (request) => {
 
   logger.info('arcaEmitirFactura', { comercioId, ventaId });
 
+  // [12.1] Leer cert/key desde Secret Manager (NUNCA del cliente).
+  // Si el comercio no tiene credenciales guardadas, falla con mensaje claro.
+  let certPem;
+  let keyPem = null;
+  try {
+    certPem = await leerSecreto(`arca_cert_${comercioId}`);
+    const configSnap = await db.collection('comercios').doc(comercioId).get();
+    const config = (configSnap.data() && configSnap.data().arca_config) || {};
+    if (config.key_secreto) {
+      keyPem = await leerSecreto(`arca_key_${comercioId}`);
+    }
+  } catch (e) {
+    throw new HttpsError(
+      'failed-precondition',
+      'ARCA no está vinculado para este comercio: faltan las credenciales.'
+    );
+  }
+
   // TODO: implementar WSFE (Web Service de Facturación Electrónica)
-  // 1. Obtener TA (Ticket de Acceso) vigente o pedir uno nuevo
+  // 1. Obtener TA (Ticket de Acceso) vigente o pedir uno nuevo (WSAA,
+  //    firmando el TRA con certPem/keyPem obtenidos arriba)
   // 2. Armar el request de FECAESolicitar con los datos de la venta
   // 3. Enviar a ARCA y esperar CAE
   // 4. Guardar CAE en la venta dentro de una transacción Firestore
@@ -285,14 +380,191 @@ exports.arcaEmitirFactura = onCall(async (request) => {
 });
 
 /* ═══════════════════════════════════════════════════════════ */
+/* LICENCIAS — FIRMA DE TOKENS EN EL SERVIDOR                 */
+/* ═══════════════════════════════════════════════════════════ */
+
+/**
+ * [LIC-1.2 / Paso 0.1a] Firma los tokens de licencia con LICENCIA_SECRET
+ * (Secret Manager). Reemplaza la firma HMAC que el Panel Admin hacía
+ * en el cliente con CLAVE_SECRETA.
+ *
+ * Formato devuelto: header.payload.firma (3 partes, base64url RFC 7515).
+ * El parser de Mejora2 (_decodificarJWT) exige EXACTAMENTE 3 partes:
+ * un token de 2 partes se rechazaría con E-LIC-004.
+ *
+ * La clave NUNCA va en código: se define UNA vez con:
+ *   firebase functions:secrets:set LICENCIA_SECRET
+ * y se declara en las opciones de la función (secrets: [...]) para que
+ * esté disponible como variable de entorno.
+ *
+ * CORS abierto a propósito (cors: true, pisa el cors global): el gate
+ * real es Firebase Auth + whitelist de emails dueños. CORS no es una
+ * frontera de seguridad; así el Panel puede correr desde cualquier
+ * origen (local, GitHub Pages, etc.).
+ *
+ * Los tokens ya emitidos con la clave vieja siguen funcionando: Mejora2
+ * valida contra Firestore (licencia_activa + dispositivos[]), no contra
+ * la firma.
+ */
+exports.generarTokenLicencia = onCall(
+  {
+    secrets: ['LICENCIA_SECRET'],
+    cors: true
+  },
+  async (request) => {
+    /* ── Gate 1: sesión activa ── */
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Sin sesión activa');
+    }
+
+    /* ── Gate 2: solo cuentas dueñas (mismos emails del Panel) ── */
+    const email = String(request.auth.token.email || '').toLowerCase();
+    const DUENIOS = [
+      'potroenlasangreadmin@gmail.com',
+      'walkydeadok@gmail.com',
+      'nienpedox@gmail.com'
+    ];
+    if (!DUENIOS.includes(email)) {
+      logger.warn('generarTokenLicencia: email no autorizado', { email });
+      throw new HttpsError(
+        'permission-denied',
+        'Solo los dueños del sistema pueden generar tokens'
+      );
+    }
+
+    /* ── Gate 3: el secreto debe existir ── */
+    const secreto = process.env.LICENCIA_SECRET;
+    if (!secreto) {
+      throw new HttpsError(
+        'failed-precondition',
+        'LICENCIA_SECRET no está configurado. Ejecutá: ' +
+        'firebase functions:secrets:set LICENCIA_SECRET'
+      );
+    }
+
+    /* ── Validación del payload (whitelist de campos conocidos) ── */
+    const datos = request.data || {};
+
+    // device_id obligatorio (Mejora2 lo compara contra su Device ID local)
+    if (typeof datos.device_id !== 'string' || !datos.device_id.trim()) {
+      throw new HttpsError('invalid-argument', 'Falta device_id');
+    }
+    if (datos.device_id.trim().length > 64) {
+      throw new HttpsError('invalid-argument', 'device_id demasiado largo');
+    }
+
+    // rol: solo admin/cajero (Mejora2 rechaza cualquier otro con E-LIC-004)
+    const rol = datos.rol === 'cajero' ? 'cajero' : 'admin';
+
+    // fecha_expiracion: número en ms o null (el Panel envía 2099 si es permanente)
+    let fechaExpiracion = null;
+    if (datos.fecha_expiracion !== undefined && datos.fecha_expiracion !== null) {
+      if (
+        typeof datos.fecha_expiracion !== 'number' ||
+        !Number.isFinite(datos.fecha_expiracion) ||
+        datos.fecha_expiracion <= 0
+      ) {
+        throw new HttpsError(
+          'invalid-argument',
+          'fecha_expiracion debe ser un número en milisegundos'
+        );
+      }
+      fechaExpiracion = datos.fecha_expiracion;
+    }
+
+    // dias_offline: 0-60 (mismo límite que el input del Panel)
+    let diasOffline = 7;
+    if (datos.dias_offline !== undefined && datos.dias_offline !== null) {
+      if (
+        typeof datos.dias_offline !== 'number' ||
+        !Number.isFinite(datos.dias_offline) ||
+        datos.dias_offline < 0 ||
+        datos.dias_offline > 60
+      ) {
+        throw new HttpsError(
+          'invalid-argument',
+          'dias_offline debe ser un número entre 0 y 60'
+        );
+      }
+      diasOffline = datos.dias_offline;
+    }
+
+    // Campos informativos: solo strings cortos, se recortan.
+    const _texto = (v, max) =>
+      (typeof v === 'string' && v.trim()) ? v.trim().slice(0, max) : undefined;
+
+    /* payload = lo que el Panel enviaba + iat/iss SIEMPRE del servidor.
+     * Mejora2 lee device_id, rol y fecha_expiracion (Licencia.activar);
+     * el resto es informativo para el token viejo / trazabilidad. */
+    const payload = {
+      device_id: datos.device_id.trim(),
+      rol,
+      fecha_expiracion: fechaExpiracion,
+      dias_offline: diasOffline,
+      tipo: _texto(datos.tipo, 20) || 'temporal',
+      cliente: _texto(datos.cliente, 120),
+      negocio: _texto(datos.negocio, 120),
+      emitido_por: 'panel-admin',
+      iat: Math.floor(Date.now() / 1000),
+      iss: 'panel-admin-mejora2'
+    };
+
+    /* ── Firma HMAC-SHA256 sobre "header.payload" (JWT estándar) ── */
+    const headerB64 = Buffer
+      .from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+      .toString('base64url');
+    const payloadB64 = Buffer
+      .from(JSON.stringify(payload))
+      .toString('base64url');
+    const firma = crypto
+      .createHmac('sha256', secreto)
+      .update(`${headerB64}.${payloadB64}`)
+      .digest('base64url');
+
+    logger.info('generarTokenLicencia', {
+      emitido_por_email: email,
+      device_id: payload.device_id,
+      rol: payload.rol
+      // NUNCA loguear el token completo ni el secreto
+    });
+
+    return { token: `${headerB64}.${payloadB64}.${firma}` };
+  }
+);
+
+/* ═══════════════════════════════════════════════════════════ */
+/* UNICIDAD DE EMAIL                                          */
+/* ═══════════════════════════════════════════════════════════ */
+
+/**
+ * [12.2 / FIX-UNICIDAD-EMAIL] Verificación atómica de email único.
+ * Admin SDK no pasa por las reglas de Firestore → unicidad GLOBAL
+ * (detecta cuentas del mismo email en OTRO comercio), lo que la query
+ * filtrada por comercioId del paso 1.3 no puede hacer.
+ *
+ * PRECONDICIÓN: los docs de usuarios/{uid} guardan el email ya en
+ * minúsculas (así lo escribe B16/1.3). El parámetro se normaliza igual.
+ */
+exports.verificarEmailUnico = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sin sesión');
+  const email = String((request.data || {}).email || '').toLowerCase().trim();
+  if (!email) throw new HttpsError('invalid-argument', 'Falta email');
+
+  const snap = await db.collection('usuarios')
+    .where('email', '==', email).limit(1).get();
+
+  return { existe: !snap.empty, uid: snap.empty ? null : snap.docs[0].id };
+});
+
+/* ═══════════════════════════════════════════════════════════ */
 /* Health check (para debugging)                              */
 /* ═══════════════════════════════════════════════════════════ */
 exports.health = onRequest((_req, res) => {
   res.json({
     ok: true,
-    version: '1.1.0',
+    version: '1.3.0',
     region: 'southamerica-east1',
     timestamp: Date.now(),
-    funciones: ['arcaProbarConexion', 'arcaConectar', 'arcaEmitirFactura']
+    funciones: ['arcaProbarConexion', 'arcaConectar', 'arcaEmitirFactura', 'generarTokenLicencia', 'verificarEmailUnico']
   });
 });
